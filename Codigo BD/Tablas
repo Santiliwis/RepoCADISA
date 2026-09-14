@@ -297,7 +297,7 @@ CREATE TABLE CategoriaServicio(
         REFERENCES TipoOrden(TipoOrden)
 );
 GO
-
+/*SERVICIO*/
 CREATE TABLE Servicio(
     ServicoID INT IDENTITY (1,1) PRIMARY KEY,
     CategoriaServicioID INT,
