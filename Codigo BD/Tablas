@@ -351,3 +351,229 @@ CREATE TABLE ProductoVenta (
         FOREIGN KEY (ProductoVentaStok)
         REFERENCES ProductoVentaStok(ProductoVentaStok)
 );
+
+USE CADISADB
+GO
+/*ORDEN UNITARIA*/
+CREATE TABLE OrdenUnitaria(
+    OrdenUnitariaID INT IDENTITY(1,1) PRIMARY KEY,
+    ServicioID INT,
+    ProductoVenta INT,
+    Fecha DATE,
+
+    CONSTRAINT FK_OrdenUnitaria_Servicio
+        FOREIGN KEY (ServicioID)
+        REFERENCES Servicio(ServicoID),
+
+    CONSTRAINT FK_OrdenUnitaria_ProductoVenta
+        FOREIGN KEY (ProductoVenta)
+        REFERENCES ProductoVenta(ProductoVenta)
+)
+GO
+
+/*TIPO MATERIAL*/
+CREATE TABLE TipoMaterial(
+    TipoMaterialID INT IDENTITY(1,1) PRIMARY KEY,
+    Descripción NVARCHAR(100)
+)
+GO
+
+/*MATERIAL*/
+CREATE TABLE Materiales(
+    MaterialID INT IDENTITY(1,1) PRIMARY KEY,
+    TipoMaterialID INT,
+    CantidadDisponible INT,
+    Descripcion NVARCHAR(250),
+    PrecioUnitario DECIMAL(10,2),
+
+    CONSTRAINT FK_Materiales_TipoMaterial
+        FOREIGN KEY (TipoMaterialID)
+        REFERENCES TipoMaterial(TipoMaterialID)
+)
+GO
+
+/*MATERIAL SERVICIO*/
+CREATE TABLE MaterialServicio(
+    ServicioID INT,
+    MaterialID INT,
+
+    CONSTRAINT PK_MaterialServicio
+        PRIMARY KEY (ServicioID, MaterialID),
+
+    CONSTRAINT FK_MaterialServicio_Servicio
+        FOREIGN KEY (ServicioID)
+        REFERENCES Servicio(ServicoID),
+
+    CONSTRAINT FK_MaterialServicio_Materiales
+        FOREIGN KEY (MaterialID)
+        REFERENCES Materiales(MaterialID)
+)
+GO
+
+/*ORDEN COMPLETA*/
+CREATE TABLE OrdenCompleta(
+    OrdenCompletaID INT IDENTITY(1,1) PRIMARY KEY,
+    EstadoID INT,
+    Fecha DATE,
+    HoraInicio TIME,
+    Descripcion NVARCHAR(250),
+    ClienteID INT,
+    EmpresaID INT,
+
+    CONSTRAINT FK_OrdenCompleta_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID),
+
+    CONSTRAINT FK_OrdenCompleta_Cliente
+        FOREIGN KEY (ClienteID)
+        REFERENCES Cliente(ClienteID),
+
+    CONSTRAINT FK_OrdenCompleta_Empresa
+        FOREIGN KEY (EmpresaID)
+        REFERENCES Empresa(EmpresaID)
+)
+GO
+
+/*ORDEN MEDIA*/
+CREATE TABLE OrdenMedia(
+    OrdenUnitariaID INT,
+    OrdenCompletaID INT,
+
+    CONSTRAINT PK_OrdenMedia
+        PRIMARY KEY (OrdenUnitariaID, OrdenCompletaID),
+
+    CONSTRAINT FK_OrdenMedia_OrdenUnitaria
+        FOREIGN KEY (OrdenUnitariaID)
+        REFERENCES OrdenUnitaria(OrdenUnitariaID),
+
+    CONSTRAINT FK_OrdenMedia_OrdenCompleta
+        FOREIGN KEY (OrdenCompletaID)
+        REFERENCES OrdenCompleta(OrdenCompletaID)
+)
+GO
+
+/*TECNICO ORDEN*/
+CREATE TABLE TecnicoOrden(
+    TecnicoOrdenID INT IDENTITY(1,1) PRIMARY KEY,
+    OrdenCompletaID INT,
+    EmpleadoID INT,
+
+    CONSTRAINT FK_TecnicoOrden_OrdenCompleta
+        FOREIGN KEY (OrdenCompletaID)
+        REFERENCES OrdenCompleta(OrdenCompletaID),
+
+    CONSTRAINT FK_TecnicoOrden_Empleado
+        FOREIGN KEY (EmpleadoID)
+        REFERENCES Empleado(EmpleadoID)
+)
+GO
+
+/*OBSERVACIONES*/
+
+/*ESTA TABLA FUE CREADA PENSANDO PRINCIPALMENTE EN LOS REPORTES 
+DE LOS TECNICOS HACIA LAS ORDENES, PERO TAMBIEN PUEDE SER USADA 
+PARA QUE EL GERENTE HAGA SUS OBSERVACIONES*/
+CREATE TABLE Observaciones(
+    ObservacionID INT IDENTITY(1,1) PRIMARY KEY,
+    TecnicoOrdenID INT,
+    Detalles NVARCHAR(350),
+
+    CONSTRAINT FK_Observaciones_TecnicoOrden
+        FOREIGN KEY (TecnicoOrdenID)
+        REFERENCES TecnicoOrden(TecnicoOrdenID)
+)
+GO
+
+/*FACTURA INTERNA*/
+CREATE TABLE FacturaInterna(
+    FacturaInterna INT IDENTITY(1,1) PRIMARY KEY,
+    OrdenCompletaID INT,
+    PrecioTotal DECIMAL(10,2),
+    ClienteID INT,
+    EmpresaID INT,
+    EstadoID INT,
+    FechaEmision DATE,
+    HoraEmision TIME,
+
+    CONSTRAINT FK_FacturaInterna_OrdenCompleta
+        FOREIGN KEY (OrdenCompletaID)
+        REFERENCES OrdenCompleta(OrdenCompletaID),
+
+    CONSTRAINT FK_FacturaInterna_Cliente
+        FOREIGN KEY (ClienteID)
+        REFERENCES Cliente(ClienteID),
+
+    CONSTRAINT FK_FacturaInterna_Empresa
+        FOREIGN KEY (EmpresaID)
+        REFERENCES Empresa(EmpresaID),
+
+    CONSTRAINT FK_FacturaInterna_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+)
+GO
+
+/*TIPO PAGO*/
+CREATE TABLE TipoPago(
+    TipoPagoID INT IDENTITY(1,1) PRIMARY KEY,
+    Descripcion NVARCHAR(100)
+)
+GO
+
+/*ESTAS TABLAS SON COMO PARA DECIR SE PAGA DE CONTADO O POR PAGOS
+  SI SE PAGA POR SIMPE, TARGETA O EFECTIVO, REALMENTE SON INTERCAMBIABLES
+  SOLO HAY QUE ACORDAR CUAL EL CUAL*/
+
+/*TIPO TRANSACCION*/
+CREATE TABLE TipoTransaccion(
+    TipoTransaccionID INT IDENTITY(1,1) PRIMARY KEY,
+    Descripcion NVARCHAR(100)
+)
+GO
+
+/*PAGO*/
+CREATE TABLE Pago(
+    PagoID INT IDENTITY(1,1) PRIMARY KEY,
+    TipoTransaccionID INT,
+    TipoPagoID INT
+
+    CONSTRAINT FK_Pago_TipoTransaccion
+        FOREIGN KEY (TipoTransaccionID)
+        REFERENCES TipoTransaccion(TipoTransaccionID),
+
+    CONSTRAINT FK_Pago_TipoPago
+        FOREIGN KEY (TipoPagoID)
+        REFERENCES TipoPago(TipoPagoID),
+)
+GO
+
+/*FACTURA CLIENTE*/
+CREATE TABLE FacturaCliente(
+    FacturaClienteID INT IDENTITY(1,1) PRIMARY KEY,
+    PagoID INT,
+    ClienteID INT,
+    EmpresaID INT,
+    FacturaInterna INT,
+    EstadoID INT,
+
+    CONSTRAINT FK_FacturaCliente_Pago
+        FOREIGN KEY (PagoID)
+        REFERENCES Pago(PagoID),
+
+    CONSTRAINT FK_FacturaCliente_Cliente
+        FOREIGN KEY (ClienteID)
+        REFERENCES Cliente(ClienteID),
+
+    CONSTRAINT FK_FacturaCliente_Empresa
+        FOREIGN KEY (EmpresaID)
+        REFERENCES Empresa(EmpresaID),
+
+    CONSTRAINT FK_FacturaCliente_FacturaInterna
+        FOREIGN KEY (FacturaInterna)
+        REFERENCES FacturaInterna(FacturaInterna),
+
+    CONSTRAINT FK_FacturaCliente_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+)
+GO
