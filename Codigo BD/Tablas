@@ -352,8 +352,6 @@ CREATE TABLE ProductoVenta (
         REFERENCES ProductoVentaStok(ProductoVentaStok)
 );
 
-USE CADISADB
-GO
 /*ORDEN UNITARIA*/
 CREATE TABLE OrdenUnitaria(
     OrdenUnitariaID INT IDENTITY(1,1) PRIMARY KEY,
