@@ -1,1 +1,279 @@
+IF DB_ID('CADISADB') IS NULL
+BEGIN
+    CREATE DATABASE CADISADB;
+END
+GO
 
+USE CADISADB;
+GO
+
+
+/*TIPO DE CLIENTE*/
+CREATE TABLE TipoCliente
+(
+    TipoClienteID INT IDENTITY(1,1) PRIMARY KEY,
+    Descripcion NVARCHAR(100) NOT NULL
+);
+GO
+
+
+/*CATEGORÍA DE ESTADO*/
+CREATE TABLE CategoriaEstado
+(
+    CategoriaEstadoID INT IDENTITY(1,1) PRIMARY KEY,
+    DescripcionCategoria NVARCHAR(150),
+    Nombre NVARCHAR(100) NOT NULL
+);
+GO
+
+
+/*PROVINCIA*/
+CREATE TABLE Provincia
+(
+    ProvinciaID INT IDENTITY(1,1) PRIMARY KEY,
+    NombreProvincia NVARCHAR(100) NOT NULL
+);
+GO
+
+
+/*ESTADO*/
+CREATE TABLE Estado
+(
+    EstadoID INT IDENTITY(1,1) PRIMARY KEY,
+    CategoriaEstadoID INT NOT NULL,
+    NombreEstado NVARCHAR(100) NOT NULL,
+    Descripcion NVARCHAR(200),
+
+    CONSTRAINT FK_Estado_CategoriaEstado
+        FOREIGN KEY (CategoriaEstadoID)
+        REFERENCES CategoriaEstado(CategoriaEstadoID)
+);
+GO
+
+
+/* 5. CANTÓN*/
+CREATE TABLE Canton
+(
+    CantonID INT IDENTITY(1,1) PRIMARY KEY,
+    ProvinciaID INT NOT NULL,
+    NombreCanton NVARCHAR(100) NOT NULL,
+
+    CONSTRAINT FK_Canton_Provincia
+        FOREIGN KEY (ProvinciaID)
+        REFERENCES Provincia(ProvinciaID)
+);
+GO
+
+
+/*DISTRITO*/
+CREATE TABLE Distrito
+(
+    DistritoID INT IDENTITY(1,1) PRIMARY KEY,
+    CantonID INT NOT NULL,
+    NombreDistrito NVARCHAR(100) NOT NULL,
+
+    CONSTRAINT FK_Distrito_Canton
+        FOREIGN KEY (CantonID)
+        REFERENCES Canton(CantonID)
+);
+GO
+
+
+/*CORREO*/
+CREATE TABLE Correo
+(
+    CorreoID INT IDENTITY(1,1) PRIMARY KEY,
+    TipoCorreo NVARCHAR(50),
+    Correo NVARCHAR(150) NOT NULL
+);
+GO
+
+
+/*TELÉFONO*/
+CREATE TABLE Telefono
+(
+    NumeroTelefono VARCHAR(20) PRIMARY KEY,
+    TipoNumero NVARCHAR(50)
+);
+GO
+
+
+/*DIRECCIÓN*/
+CREATE TABLE Direccion
+(
+    DireccionID INT IDENTITY(1,1) PRIMARY KEY,
+    DistritoID INT NOT NULL,
+    DireccionExacta NVARCHAR(300),
+
+    CONSTRAINT FK_Direccion_Distrito
+        FOREIGN KEY (DistritoID)
+        REFERENCES Distrito(DistritoID)
+);
+GO
+
+
+/*PERSONA*/
+CREATE TABLE Persona
+(
+    Cedula VARCHAR(20) PRIMARY KEY,
+    Nombre NVARCHAR(100) NOT NULL,
+    Apellido1 NVARCHAR(100) NOT NULL,
+    Apellido2 NVARCHAR(100) NOT NULL,
+    NumeroTelefono VARCHAR(20),
+    CorreoID INT,
+    EstadoID INT,
+
+    CONSTRAINT FK_Persona_Telefono
+        FOREIGN KEY (NumeroTelefono)
+        REFERENCES Telefono(NumeroTelefono),
+    CONSTRAINT FK_Persona_Correo
+        FOREIGN KEY (CorreoID)
+        REFERENCES Correo(CorreoID),
+    CONSTRAINT FK_Persona_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+);
+GO
+
+
+/*EMPRESA*/
+
+CREATE TABLE Empresa
+(
+    EmpresaID INT IDENTITY(1,1) PRIMARY KEY,
+    TipoClienteID INT NOT NULL,
+    CantonID INT,
+    NumeroTelefono VARCHAR(20),
+    EstadoID INT,
+    DireccionID INT,
+
+    CONSTRAINT FK_Empresa_TipoCliente
+        FOREIGN KEY (TipoClienteID)
+        REFERENCES TipoCliente(TipoClienteID),
+
+    CONSTRAINT FK_Empresa_Canton
+        FOREIGN KEY (CantonID)
+        REFERENCES Canton(CantonID),
+
+    CONSTRAINT FK_Empresa_Telefono
+        FOREIGN KEY (NumeroTelefono)
+        REFERENCES Telefono(NumeroTelefono),
+
+    CONSTRAINT FK_Empresa_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID),
+
+    CONSTRAINT FK_Empresa_Direccion
+        FOREIGN KEY (DireccionID)
+        REFERENCES Direccion(DireccionID)
+);
+GO
+
+
+/*CLIENTE*/
+
+CREATE TABLE Cliente
+(
+    ClienteID INT IDENTITY(1,1) PRIMARY KEY,
+    TipoClienteID INT NOT NULL,
+    Cedula VARCHAR(20),
+    DireccionID INT,
+    EstadoID INT,
+
+    CONSTRAINT FK_Cliente_TipoCliente
+        FOREIGN KEY (TipoClienteID)
+        REFERENCES TipoCliente(TipoClienteID),
+
+    CONSTRAINT FK_Cliente_Persona
+        FOREIGN KEY (Cedula)
+        REFERENCES Persona(Cedula),
+
+    CONSTRAINT FK_Cliente_Direccion
+        FOREIGN KEY (DireccionID)
+        REFERENCES Direccion(DireccionID),
+
+    CONSTRAINT FK_Cliente_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+);
+GO
+
+
+/* DIRECCIÓN - CLIENTE*/
+CREATE TABLE DireccionCliente
+(
+    DireccionID INT NOT NULL,
+    ClienteID INT NOT NULL,
+    EmpresaID INT NOT NULL,
+
+    CONSTRAINT PK_DireccionCliente
+        PRIMARY KEY (DireccionID, ClienteID, EmpresaID),
+
+    CONSTRAINT FK_DireccionCliente_Direccion
+        FOREIGN KEY (DireccionID)
+        REFERENCES Direccion(DireccionID),
+
+    CONSTRAINT FK_DireccionCliente_Cliente
+        FOREIGN KEY (ClienteID)
+        REFERENCES Cliente(ClienteID),
+
+    CONSTRAINT FK_DireccionCliente_Empresa
+        FOREIGN KEY (EmpresaID)
+        REFERENCES Empresa(EmpresaID)
+);
+GO
+
+
+/*EMPLEADO*/
+CREATE TABLE Empleado
+(
+    EmpleadoID INT IDENTITY(1,1) PRIMARY KEY,
+
+    Cedula VARCHAR(20) NOT NULL,
+    EstadoID INT NOT NULL,
+    Salario DECIMAL(12,2),
+
+    CONSTRAINT FK_Empleado_Persona
+        FOREIGN KEY (Cedula)
+        REFERENCES Persona(Cedula),
+
+    CONSTRAINT FK_Empleado_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+);
+GO
+
+
+/*ROLES*/
+CREATE TABLE Roles
+(
+    RolID INT IDENTITY(1,1) PRIMARY KEY,
+    Descripcion NVARCHAR(100) NOT NULL,
+    Accesos NVARCHAR(500)
+);
+GO
+
+
+/*USUARIO*/
+
+CREATE TABLE Usuario
+(
+    UsuarioID INT IDENTITY(1,1) PRIMARY KEY,
+
+    EstadoID INT NOT NULL,
+    EmpreadoID INT,
+    RolID INT NOT NULL,
+
+    CONSTRAINT FK_Usuario_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID),
+
+    CONSTRAINT FK_Usuario_Empresa
+        FOREIGN KEY (EmpreadoID)
+        REFERENCES Empresa(EmpresaID),
+
+    CONSTRAINT FK_Usuario_Roles
+        FOREIGN KEY (RolID)
+        REFERENCES Roles(RolID)
+);
+GO
