@@ -316,3 +316,38 @@ CREATE TABLE Servicio(
         REFERENCES Estado(EstadoID)
 );
 GO
+
+/*TIPO PRODUCTO VENTA*/
+CREATE TABLE TipoProductoVenta(
+	TipoProductoVenta INT IDENTITY (1,1) PRIMARY KEY,
+	EstadoID INT,
+	Descripcion NVARCHAR (250),
+
+	CONSTRAINT FK_TipoProductoVenta_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+);
+GO
+
+
+/*PRODUCTO VENTA*/
+CREATE TABLE ProductoVenta (
+	ProductoVenta INT IDENTITY (1,1) PRIMARY KEY,
+	TipoOrden INT,
+	EstadoID INT,
+	ProductoVentaStok INT,
+	NombreProductoVenta NVARCHAR(100),
+	PrecioUnitario FLOAT,
+
+	    CONSTRAINT FK_ProductoVenta_TipoOrden
+        FOREIGN KEY (TipoOrden)
+        REFERENCES TipoOrden(TipoOrden),
+
+    CONSTRAINT FK_ProductoVenta_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID),
+
+    CONSTRAINT FK_ProductoVenta_ProductoVentaStock
+        FOREIGN KEY (ProductoVentaStok)
+        REFERENCES ProductoVentaStok(ProductoVentaStok)
+);
