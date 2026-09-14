@@ -277,3 +277,42 @@ CREATE TABLE Usuario
         REFERENCES Roles(RolID)
 );
 GO
+
+GO
+/*TIPO ORDEN*/
+CREATE TABLE TipoOrden(
+	TipoOrden INT IDENTITY(1,1) PRIMARY KEY, 
+	Nombre Varchar(20),
+);
+GO
+
+/*CATEGORIA SERVICIO*/
+CREATE TABLE CategoriaServicio(
+    CategoriaServicioID INT IDENTITY(1,1) PRIMARY KEY,
+    DescripcionCategoriaServicio VARCHAR(250),
+    TipoOrden INT,
+
+    CONSTRAINT FK_CategoriaServicio_TipoOrden
+        FOREIGN KEY (TipoOrden)
+        REFERENCES TipoOrden(TipoOrden)
+);
+GO
+
+CREATE TABLE Servicio(
+    ServicoID INT IDENTITY (1,1) PRIMARY KEY,
+    CategoriaServicioID INT,
+    EstadoID INT,
+    NombreServicio NVARCHAR(20),
+    DescripcionServicio NVARCHAR(250),
+    PrecioUnitarioEstimado VARCHAR(10),
+    TiempoEstimado NVARCHAR(35),
+
+   CONSTRAINT FK_Servicio_CategoriaServicio
+        FOREIGN KEY (CategoriaServicioID)
+        REFERENCES CategoriaServicio(CategoriaServicioID),
+
+    CONSTRAINT FK_Servicio_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+);
+GO
