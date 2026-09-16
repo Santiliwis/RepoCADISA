@@ -1,6 +1,6 @@
 IF DB_ID('CADISADB') IS NULL
 BEGIN
-    CREATE DATABASE CADISADB;
+    EXEC('CREATE DATABASE CADISADB');
 END
 GO
 
@@ -261,16 +261,16 @@ CREATE TABLE Usuario
     UsuarioID INT IDENTITY(1,1) PRIMARY KEY,
 
     EstadoID INT NOT NULL,
-    EmpreadoID INT,
+    EmpleadoID INT,
     RolID INT NOT NULL,
 
     CONSTRAINT FK_Usuario_Estado
         FOREIGN KEY (EstadoID)
         REFERENCES Estado(EstadoID),
 
-    CONSTRAINT FK_Usuario_Empresa
-        FOREIGN KEY (EmpreadoID)
-        REFERENCES Empresa(EmpresaID),
+    CONSTRAINT FK_Usuario_Empleado
+        FOREIGN KEY (EmpleadoID)
+        REFERENCES Empleado(EmpleadoID),
 
     CONSTRAINT FK_Usuario_Roles
         FOREIGN KEY (RolID)
@@ -281,8 +281,8 @@ GO
 GO
 /*TIPO ORDEN*/
 CREATE TABLE TipoOrden(
-	TipoOrden INT IDENTITY(1,1) PRIMARY KEY, 
-	Nombre Varchar(20),
+	TipoOrden INT IDENTITY(1,1) PRIMARY KEY,
+	Nombre VARCHAR(20)
 );
 GO
 
@@ -304,7 +304,7 @@ CREATE TABLE Servicio(
     EstadoID INT,
     NombreServicio NVARCHAR(20),
     DescripcionServicio NVARCHAR(250),
-    PrecioUnitarioEstimado VARCHAR(10),
+    PrecioUnitarioEstimado DECIMAL(18,2),
     TiempoEstimado NVARCHAR(35),
 
    CONSTRAINT FK_Servicio_CategoriaServicio
@@ -324,6 +324,27 @@ CREATE TABLE TipoProductoVenta(
 	Descripcion NVARCHAR (250),
 
 	CONSTRAINT FK_TipoProductoVenta_Estado
+        FOREIGN KEY (EstadoID)
+        REFERENCES Estado(EstadoID)
+);
+GO
+
+/*PRODUCTO VENTA STOCK*/
+CREATE TABLE ProductoVentaStok(
+    ProductoVentaStok INT IDENTITY(1,1) PRIMARY KEY,
+    TipoProductoVenta INT NOT NULL,
+    EstadoID INT NOT NULL,
+    NombreProducto NVARCHAR(100) NOT NULL,
+    CantidadDisponible INT NOT NULL,
+
+    CONSTRAINT CK_ProductoVentaStok_Cantidad
+        CHECK (CantidadDisponible >= 0),
+
+    CONSTRAINT FK_ProductoVentaStok_TipoProductoVenta
+        FOREIGN KEY (TipoProductoVenta)
+        REFERENCES TipoProductoVenta(TipoProductoVenta),
+
+    CONSTRAINT FK_ProductoVentaStok_Estado
         FOREIGN KEY (EstadoID)
         REFERENCES Estado(EstadoID)
 );
@@ -372,7 +393,7 @@ GO
 /*TIPO MATERIAL*/
 CREATE TABLE TipoMaterial(
     TipoMaterialID INT IDENTITY(1,1) PRIMARY KEY,
-    Descripción NVARCHAR(100)
+    Descripcion NVARCHAR(100)
 )
 GO
 
@@ -533,7 +554,7 @@ GO
 CREATE TABLE Pago(
     PagoID INT IDENTITY(1,1) PRIMARY KEY,
     TipoTransaccionID INT,
-    TipoPagoID INT
+    TipoPagoID INT,
 
     CONSTRAINT FK_Pago_TipoTransaccion
         FOREIGN KEY (TipoTransaccionID)
@@ -541,7 +562,7 @@ CREATE TABLE Pago(
 
     CONSTRAINT FK_Pago_TipoPago
         FOREIGN KEY (TipoPagoID)
-        REFERENCES TipoPago(TipoPagoID),
+        REFERENCES TipoPago(TipoPagoID)
 )
 GO
 
