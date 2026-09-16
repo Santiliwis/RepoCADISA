@@ -1,0 +1,29 @@
+# .NET
+**/bin/
+**/obj/
+*.user
+*.suo
+
+# Frontend
+**/node_modules/
+**/dist/
+**/coverage/
+*.tsbuildinfo
+*.local
+.env
+.env.*
+!.env.example
+
+# Local configuration and databases
+appsettings.Local.json
+*.mdf
+*.ldf
+*.bak
+
+# Tooling
+.vs/
+.vscode/
+.idea/
+
+# Local-only project context
+_contexto/

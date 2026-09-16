@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Codigo VSC/">
+    <Project Path="Codigo VSC/Backend/SGO.CADISA.Api/SGO.CADISA.Api.csproj" />
+    <Project Path="Codigo VSC/Backend/SGO.CADISA.Application/SGO.CADISA.Application.csproj" />
+    <Project Path="Codigo VSC/Backend/SGO.CADISA.Infrastructure/SGO.CADISA.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Pruebas/">
+    <Project Path="Pruebas/SGO.CADISA.Application.Tests/SGO.CADISA.Application.Tests.csproj" />
+  </Folder>
+</Solution>
