@@ -263,6 +263,7 @@ CREATE TABLE Usuario
     EstadoID INT NOT NULL,
     EmpleadoID INT,
     RolID INT NOT NULL,
+	Contraseña NVARCHAR(12),
 
     CONSTRAINT FK_Usuario_Estado
         FOREIGN KEY (EstadoID)
