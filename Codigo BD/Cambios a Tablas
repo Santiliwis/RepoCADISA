@@ -30,9 +30,7 @@ GO
       - CorreoID
       - EstadoID
 
-   Y agrega:
-      - TipoClienteID
-*/
+
 
 ALTER TABLE Persona
 DROP CONSTRAINT FK_Persona_Correo;
@@ -42,15 +40,7 @@ ALTER TABLE Persona
 DROP CONSTRAINT FK_Persona_Estado;
 GO
 
-ALTER TABLE Persona
-ADD TipoClienteID INT NULL;
-GO
 
-ALTER TABLE Persona
-ADD CONSTRAINT FK_Persona_TipoCliente
-    FOREIGN KEY (TipoClienteID)
-    REFERENCES TipoCliente(TipoClienteID);
-GO
 
 ALTER TABLE Persona
 DROP COLUMN CorreoID;
@@ -191,3 +181,12 @@ ADD CONSTRAINT FK_Telefono_Empresa
     FOREIGN KEY (EmpresaID)
     REFERENCES Empresa(EmpresaID);
 GO
+
+ALTER TABLE Persona
+DROP CONSTRAINT FK_Persona_TipoCliente;
+
+ALTER TABLE Persona
+DROP CONSTRAINT FK_Persona_Telefono;
+
+ALTER TABLE Persona
+DROP COLUMN NumeroTelefono, TipoClienteID;
