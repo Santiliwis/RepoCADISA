@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<Compile Include="..\Logicas\Soporte\Objetos\Empleado.cs" Link="Objetos\Empleado.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\Persona.cs" Link="Objetos\Persona.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\Estado.cs" Link="Objetos\Estado.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\Contacto.cs" Link="Objetos\Contacto.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\Usuario.cs" Link="Objetos\Usuario.cs" />
 		<Compile Include="..\Logicas\Soporte\InterfazAD\IEmpleadoAD.cs" Link="InterfazAD\IEmpleadoAD.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IPersonaAD.cs" Link="InterfazAD\IPersonaAD.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IEstadoAD.cs" Link="InterfazAD\IEstadoAD.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IContactoAD.cs" Link="InterfazAD\IContactoAD.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IUsuarioAD.cs" Link="InterfazAD\IUsuarioAD.cs" />
 	</ItemGroup>
 </Project>

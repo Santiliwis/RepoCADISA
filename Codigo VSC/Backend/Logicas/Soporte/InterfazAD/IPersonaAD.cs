@@ -1,4 +1,6 @@
-namespace SGO.CADISA.Application.Personas;
+using SGO.CADISA.Application.Objetos;
+
+namespace SGO.CADISA.Application.InterfazAD;
 
 public interface IPersonaAD
 {
