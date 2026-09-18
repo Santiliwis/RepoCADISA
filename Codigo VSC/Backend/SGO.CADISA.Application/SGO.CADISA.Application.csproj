@@ -1,2 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<Compile Include="..\Logicas\Soporte\ModuloDePersonas\Empleado.cs" Link="Personas\Empleado.cs" />
+		<Compile Include="..\Logicas\Soporte\ModuloDePersonas\IEmpleadoAD.cs" Link="Personas\IEmpleadoAD.cs" />
+	</ItemGroup>
 </Project>
