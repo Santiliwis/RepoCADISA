@@ -1,3 +1,5 @@
+namespace SGO.CADISA.Application.Objetos;
+
 public class Estado
 {
     public int EstadoID { get; set; }

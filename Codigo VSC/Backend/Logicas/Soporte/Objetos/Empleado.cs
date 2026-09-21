@@ -1,4 +1,5 @@
-namespace SGO.CADISA.Application.Personas;
+namespace SGO.CADISA.Application.Objetos;
+
 public class Empleado
 {
     public int EmpleadoId { get; set; }

@@ -1,8 +1,14 @@
-namespace SGO.CADISA.Application.Personas;
+using SGO.CADISA.Application.Objetos;
+
+namespace SGO.CADISA.Application.InterfazAD;
 
 public interface IUsuarioAD
 {
     Task<int> AgregarUsuarioAsync(
+        Usuario usuario,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> ActualizarUsuarioAsync(
         Usuario usuario,
         CancellationToken cancellationToken = default);
 }
