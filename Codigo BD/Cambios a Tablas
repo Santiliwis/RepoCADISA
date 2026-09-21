@@ -182,6 +182,10 @@ ADD CONSTRAINT FK_Telefono_Empresa
     REFERENCES Empresa(EmpresaID);
 GO
 
+/*Esto es para corregir un error que habia cometido que chat me agrego unas columnas 
+que no debia a la tabla de personas, me parece que habia eliminado el escript incorrecto
+pero en caso de que no lo haya hecho o ustedes ya hubieran cambiado sus bases de datos acá esta es script para corregirlo*/
+
 ALTER TABLE Persona
 DROP CONSTRAINT FK_Persona_TipoCliente;
 
@@ -190,3 +194,18 @@ DROP CONSTRAINT FK_Persona_Telefono;
 
 ALTER TABLE Persona
 DROP COLUMN NumeroTelefono, TipoClienteID;
+
+/*por una peticion del compañero roberto agregue estas columnas a la tabla de Empresa, en este momento no hay
+que cambiar nada en el codigo por que por el momento no existe el objeto Empresa*/
+
+USE CADISADB
+GO
+
+ALTER TABLE Empresa
+ADD Cedula VARCHAR(20),
+	RazonSocial VARCHAR(100);
+
+ALTER TABLE Empresa
+ADD CONSTRAINT FK_Empresa_Cedula 
+FOREIGN KEY (Cedula)
+REFERENCES Persona (Cedula);
