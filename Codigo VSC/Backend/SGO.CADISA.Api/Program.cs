@@ -48,6 +48,8 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     Predicate = registration => registration.Tags.Contains("ready")
 });
 app.MapSystemEndpoints();
+app.MapClientesEndpoints();
+app.MapCatalogosEndpoints();
 
 app.Run();
 
