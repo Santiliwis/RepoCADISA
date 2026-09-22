@@ -5,9 +5,11 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SGO.CADISA.Api;
 using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure;
+using SGO.CADISA.Application.Logicas;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddScoped<RegistroClienteLogica>();
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails();

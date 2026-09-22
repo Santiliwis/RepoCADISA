@@ -1,4 +1,4 @@
-namespace SGO.CADISA.Api.Contracts;
+namespace SGO.CADISA.Application.Objetos;
 
 public sealed class RegistrarClienteRequest
 {
