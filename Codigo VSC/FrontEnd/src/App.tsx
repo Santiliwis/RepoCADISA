@@ -14,7 +14,7 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route
             path="/usuarios/cambiar-contraseña"
-            element={<CambiarContraseña usuarioId={1} />}
+            element={<CambiarContraseña />}
           />
 
           {modules.map((module) => (

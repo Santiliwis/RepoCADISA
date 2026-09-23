@@ -31,7 +31,6 @@ export type verUsuarioRequest = {
 
 
 export type cambiarContraseñaRequest = {
-    UsuarioId: number;
     ContraseñaActual: string;
     ContraseñaNueva: string;
 };

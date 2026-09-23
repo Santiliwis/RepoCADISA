@@ -1,12 +1,12 @@
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.LogicaNegocio.UserModule;
+using System.Security.Claims;
 
 namespace SGO.CADISA.Api;
 
 public static class UsuarioEndpoint
 {
     private sealed record CambiarContraseñaRequest(
-        int UsuarioId,
         string ContraseñaActual,
         string ContraseñaNueva);
 
@@ -41,11 +41,21 @@ public static class UsuarioEndpoint
 
         app.MapPut("/api/usuarios/cambiar-contraseña", async (
             CambiarContraseñaRequest request,
+            ClaimsPrincipal usuarioAutenticado,
             CambiarContraseña cambiarContraseña,
             CancellationToken cancellationToken) =>
         {
+            var usuarioIdTexto = usuarioAutenticado.FindFirstValue(
+                ClaimTypes.NameIdentifier)
+                ?? usuarioAutenticado.FindFirstValue("sub");
+
+            if (!int.TryParse(usuarioIdTexto, out var usuarioId))
+            {
+                return Results.Unauthorized();
+            }
+
             var actualizado = await cambiarContraseña.CambiarContraseñaAsync(
-                request.UsuarioId,
+                usuarioId,
                 request.ContraseñaActual,
                 request.ContraseñaNueva,
                 cancellationToken);
@@ -63,7 +73,7 @@ public static class UsuarioEndpoint
             {
                 mensaje = "La contraseña se actualizó correctamente."
             });
-        });
+        }).RequireAuthorization();
 
         return app;
     }

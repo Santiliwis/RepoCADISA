@@ -43,7 +43,7 @@ export function Usuario() {
 	);
 }
 
-export function CambiarContraseña({ usuarioId }: UsuarioProps) {
+export function CambiarContraseña() {
 	const [contraseñaActual, setContraseñaActual] = useState("");
 	const [contraseñaNueva, setContraseñaNueva] = useState("");
 	const [confirmarContraseña, setConfirmarContraseña] = useState("");
@@ -64,7 +64,6 @@ export function CambiarContraseña({ usuarioId }: UsuarioProps) {
 		try {
 			setGuardando(true);
 			const respuesta = await cambiarContraseña({
-				UsuarioId: usuarioId,
 				ContraseñaActual: contraseñaActual,
 				ContraseñaNueva: contraseñaNueva,
 			});
