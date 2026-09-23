@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSystemStatus } from "../api/systemApi";
 import { modules } from "../modules";
+import { Link } from "react-router-dom";
 import type { Availability, SystemStatusState } from "../types/systemStatus";
 
 const availabilityLabel: Record<Availability, string> = {

@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SGO.CADISA.Api;
+using SGO.CADISA.Application.InterfazLN;
+using SGO.CADISA.Application.LogicaNegocio.UserModule;
 using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure;
 
@@ -15,6 +17,8 @@ builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddScoped<ISystemStatusService, SystemStatusService>();
+builder.Services.AddScoped<IUsuarioLN, ComprobarUsuario>();
+builder.Services.AddScoped<CambiarContraseña>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHealthChecks()
     .AddCheck<CadisaDatabaseHealthCheck>("database", tags: ["ready"]);
@@ -50,6 +54,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 app.MapSystemEndpoints();
 app.MapClientesEndpoints();
 app.MapCatalogosEndpoints();
+app.MapUsuarioEndpoints();
 
 app.Run();
 

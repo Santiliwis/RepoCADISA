@@ -24,6 +24,16 @@ public sealed class UsuarioAD(CadisaDbContext dbContext) : IUsuarioAD
         return await dbContext.Usuarios.FindAsync(new object[] { usuarioId }, cancellationToken);
     }
 
+    public async Task<string?> ObtenerPasswordHashAsync(
+        int usuarioId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Usuarios
+            .Where(usuario => usuario.UsuarioId == usuarioId)
+            .Select(usuario => usuario.PasswordHash)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<bool> ActualizarUsuarioAsync(
         Usuario usuario,
         CancellationToken cancellationToken = default)
@@ -49,4 +59,18 @@ public sealed class UsuarioAD(CadisaDbContext dbContext) : IUsuarioAD
         }
             
     } 
+    public async Task<bool> ActualizarContraseñaAsync(
+        Usuario usuario,
+        CancellationToken cancellationToken = default)
+    {
+        var existeUsuario = await dbContext.Usuarios
+            .FirstAsync(
+                actual => actual.UsuarioId == usuario.UsuarioId,
+                cancellationToken);
+
+        existeUsuario.PasswordHash = usuario.PasswordHash;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 }
