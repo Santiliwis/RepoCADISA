@@ -38,6 +38,7 @@ export type cambiarContraseñaRequest = {
 
 export type cambiarContraseñaResponse = {
     mensaje: string;
+    criteriosIncumplidos?: string[];
 };
 
 export type verificarContraseñaRequest = {
