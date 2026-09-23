@@ -6,6 +6,8 @@
 		<Compile Include="..\Logicas\LogicaNegocio\UserModule\Comprobarusuario.cs" Link="LogicaNegocio\UserModule\Comprobarusuario.cs" />
 		<Compile Include="..\Logicas\LogicaNegocio\UserModule\CambiarContraseña.cs" Link="LogicaNegocio\UserModule\CambiarContraseña.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Empleado.cs" Link="Objetos\Empleado.cs" />
+		<Compile Include="..\Logicas\Clientes\RegistroClienteLogica.cs" Link="Logicas\RegistroClienteLogica.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\RegistrarClienteRequest.cs" Link="Objetos\RegistrarClienteRequest.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Persona.cs" Link="Objetos\Persona.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Estado.cs" Link="Objetos\Estado.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Cliente.cs" Link="Objetos\Cliente.cs" />

@@ -7,9 +7,11 @@ using SGO.CADISA.Application.InterfazLN;
 using SGO.CADISA.Application.LogicaNegocio.UserModule;
 using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure;
+using SGO.CADISA.Application.Logicas;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddScoped<RegistroClienteLogica>();
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails();
