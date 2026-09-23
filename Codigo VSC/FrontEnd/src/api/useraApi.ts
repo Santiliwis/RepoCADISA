@@ -31,13 +31,13 @@ export type verUsuarioRequest = {
 
 
 export type cambiarContraseñaRequest = {
-    UsuarioId: number;
     ContraseñaActual: string;
     ContraseñaNueva: string;
 };
 
 export type cambiarContraseñaResponse = {
     mensaje: string;
+    criteriosIncumplidos?: string[];
 };
 
 export type verificarContraseñaRequest = {
