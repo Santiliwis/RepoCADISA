@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<IPersonaAD, PersonaAD>();
         services.AddScoped<IClienteCatalogosAD, ClienteCatalogosAD>();
         services.AddScoped<IRegistroClienteAD, RegistroClienteAD>();
+        services.AddScoped<IBusquedaClienteAD, BusquedaClienteAD>();
         return services;
     }
 }

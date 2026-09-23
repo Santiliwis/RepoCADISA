@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
+		<Compile Include="..\Logicas\Clientes\BusquedaClienteLogica.cs" Link="Logicas\BusquedaClienteLogica.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IBusquedaClienteAD.cs" Link="InterfazAD\IBusquedaClienteAD.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\BusquedaClientes.cs" Link="Objetos\BusquedaClientes.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Empleado.cs" Link="Objetos\Empleado.cs" />
 		<Compile Include="..\Logicas\Clientes\RegistroClienteLogica.cs" Link="Logicas\RegistroClienteLogica.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\RegistrarClienteRequest.cs" Link="Objetos\RegistrarClienteRequest.cs" />

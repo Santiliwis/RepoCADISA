@@ -10,6 +10,7 @@ using SGO.CADISA.Application.Logicas;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<RegistroClienteLogica>();
+builder.Services.AddScoped<BusquedaClienteLogica>();
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails();

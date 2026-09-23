@@ -40,6 +40,42 @@ export type RegistrarClienteResponse = {
   mensaje: string;
 };
 
+//BÚSQUEDA DE CLIENTES
+export interface DireccionClienteBusqueda {
+  direccionID: number;
+  provinciaID: number;
+  provincia: string;
+  cantonID: number;
+  canton: string;
+  distritoID: number;
+  distrito: string;
+  direccionExacta: string;
+}
+
+export interface ClienteBusquedaResultado {
+  clienteID: number;
+  tipoClienteID: number;
+  tipoCliente: string;
+  identificacion: string;
+  nombre: string;
+  telefono: string;
+  correo: string;
+  estadoID: number | null;
+  estado: string;
+  tipoPagoID: number | null;
+  tipoPago: string;
+  direcciones: DireccionClienteBusqueda[];
+}
+
+export interface ResultadoBusquedaClientes {
+  clientes: ClienteBusquedaResultado[];
+  pagina: number;
+  tamanoPagina: number;
+  totalRegistros: number;
+  totalPaginas: number;
+  coincidenciaExacta: boolean;
+}
+
 const API_URL = "https://localhost:7043";
 
 async function procesarRespuesta<T>(
@@ -93,6 +129,7 @@ export async function obtenerTiposPago(): Promise<TipoPago[]> {
   return procesarRespuesta<TipoPago[]>(response);
 }
 
+//REGISTRAR CLIENTE
 export async function registrarCliente(
   cliente: RegistrarClienteRequest
 ): Promise<RegistrarClienteResponse> {
@@ -108,6 +145,29 @@ export async function registrarCliente(
   );
 
   return procesarRespuesta<RegistrarClienteResponse>(
+    response
+  );
+}
+
+// RM-02-03 - BUSCAR CLIENTES
+
+
+export async function buscarClientes(
+  termino: string,
+  pagina = 1,
+  tamanoPagina = 10
+): Promise<ResultadoBusquedaClientes> {
+  const parametros = new URLSearchParams({
+    termino,
+    pagina: pagina.toString(),
+    tamanoPagina: tamanoPagina.toString(),
+  });
+
+  const response = await fetch(
+    `${API_URL}/api/clientes/buscar?${parametros.toString()}`
+  );
+
+  return procesarRespuesta<ResultadoBusquedaClientes>(
     response
   );
 }
