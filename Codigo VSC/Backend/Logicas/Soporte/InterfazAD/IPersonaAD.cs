@@ -7,4 +7,12 @@ public interface IPersonaAD
     Task<string> AgregarPersonaAsync(
         Persona persona,
         CancellationToken cancellationToken = default);
+
+    Task<Persona?> ObtenerPorCedulaAsync(
+        string cedula,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> EditarPersonaAsync(
+        Persona persona,
+        CancellationToken cancellationToken = default);
 }

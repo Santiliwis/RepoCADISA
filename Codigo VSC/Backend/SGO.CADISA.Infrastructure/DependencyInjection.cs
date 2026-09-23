@@ -1,8 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure.Persistence;
+using SGO.CADISA.Application.InterfazAD;
+using SGO.CADISA.Infrastructure.Persistence.AccesoDatos;
 
 namespace SGO.CADISA.Infrastructure;
 
@@ -20,7 +24,12 @@ public static class DependencyInjection
 
         services.AddDbContext<CadisaDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IDatabaseProbe, SqlServerDatabaseProbe>();
-
+        services.AddScoped<IClienteAD, ClienteAD>();
+        services.AddScoped<IPersonaAD, PersonaAD>();
+        services.AddScoped<IClienteCatalogosAD, ClienteCatalogosAD>();
+        services.AddScoped<IRegistroClienteAD, RegistroClienteAD>();
+        services.AddScoped<IUsuarioAD, UsuarioAD>();
+        services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
         return services;
     }
 }

@@ -1,8 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.11" />
+	</ItemGroup>
+	<ItemGroup>
+		<Compile Include="..\Logicas\LogicaNegocio\UserModule\Comprobarusuario.cs" Link="LogicaNegocio\UserModule\Comprobarusuario.cs" />
+		<Compile Include="..\Logicas\LogicaNegocio\UserModule\CambiarContraseña.cs" Link="LogicaNegocio\UserModule\CambiarContraseña.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Empleado.cs" Link="Objetos\Empleado.cs" />
+		<Compile Include="..\Logicas\Clientes\RegistroClienteLogica.cs" Link="Logicas\RegistroClienteLogica.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\RegistrarClienteRequest.cs" Link="Objetos\RegistrarClienteRequest.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Persona.cs" Link="Objetos\Persona.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Estado.cs" Link="Objetos\Estado.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\Cliente.cs" Link="Objetos\Cliente.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Contacto.cs" Link="Objetos\Contacto.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Usuario.cs" Link="Objetos\Usuario.cs" />
 		<Compile Include="..\Logicas\Soporte\InterfazAD\IEmpleadoAD.cs" Link="InterfazAD\IEmpleadoAD.cs" />
@@ -10,5 +18,12 @@
 		<Compile Include="..\Logicas\Soporte\InterfazAD\IEstadoAD.cs" Link="InterfazAD\IEstadoAD.cs" />
 		<Compile Include="..\Logicas\Soporte\InterfazAD\IContactoAD.cs" Link="InterfazAD\IContactoAD.cs" />
 		<Compile Include="..\Logicas\Soporte\InterfazAD\IUsuarioAD.cs" Link="InterfazAD\IUsuarioAD.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazLN\IUsuarioLN.cs" Link="InterfazLN\IUsuarioLN.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IClienteAD.cs" Link="InterfazAD\IClienteAD.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\CatalogosCliente.cs" Link="Objetos\CatalogosCliente.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IClienteCatalogosAD.cs" Link="InterfazAD\IClienteCatalogosAD.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\Empresa.cs" Link="Objetos\Empresa.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\Direccion.cs" Link="Objetos\Direccion.cs" />
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IRegistroClienteAD.cs" Link="InterfazAD\IRegistroClienteAD.cs" />
 	</ItemGroup>
 </Project>

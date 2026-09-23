@@ -11,4 +11,11 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
     public DbSet<Correo> Correos => Set<Correo>();
     public DbSet<Telefono> Telefonos => Set<Telefono>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Provincia> Provincias => Set<Provincia>();
+    public DbSet<Canton> Cantones => Set<Canton>();
+    public DbSet<Distrito> Distritos => Set<Distrito>();
+    public DbSet<TipoPago> TiposPago => Set<TipoPago>();
+    public DbSet<Empresa> Empresas => Set<Empresa>();
+    public DbSet<Direccion> Direcciones => Set<Direccion>();           
 }
