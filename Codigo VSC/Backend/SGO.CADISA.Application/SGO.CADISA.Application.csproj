@@ -5,7 +5,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Compile Include="..\Logicas\Clientes\BusquedaClienteLogica.cs" Link="Logicas\BusquedaClienteLogica.cs" />
+		<Compile Include="..\Logicas\LogicaNegocio\Clientes\BusquedaClienteLogica.cs" Link="LogicaNegocio\Clientes\BusquedaClienteLogica.cs" />
 		<Compile Include="..\Logicas\Soporte\InterfazAD\IBusquedaClienteAD.cs" Link="InterfazAD\IBusquedaClienteAD.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\BusquedaClientes.cs" Link="Objetos\BusquedaClientes.cs" />
 
