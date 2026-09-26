@@ -36,7 +36,6 @@ public static class DependencyInjection
 
         services.AddScoped<IUsuarioAD, UsuarioAD>();
         services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
-        services.AddScoped<IBusquedaClienteAD, BusquedaClienteAD>();
         return services;
     }
 }
