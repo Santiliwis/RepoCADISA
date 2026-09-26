@@ -5,14 +5,23 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Compile Include="..\Logicas\Soporte\InterfazAD\IActualizarClienteAD.cs" Link="InterfazAD\IActualizarClienteAD.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\ActualizarClienteRequest.cs" Link="Objetos\ActualizarClienteRequest.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\CambioCliente.cs" Link="Objetos\CambioCliente.cs" />
+		<Compile Include="..\Logicas\Soporte\Objetos\ResultadoActualizacionCliente.cs" Link="Objetos\ResultadoActualizacionCliente.cs" />
+
 		<Compile Include="..\Logicas\LogicaNegocio\UserModule\Comprobarusuario.cs" Link="LogicaNegocio\UserModule\Comprobarusuario.cs" />
 		<Compile Include="..\Logicas\LogicaNegocio\UserModule\CambiarContraseña.cs" Link="LogicaNegocio\UserModule\CambiarContraseña.cs" />
 		<Compile Include="..\Logicas\LogicaNegocio\Clientes\BusquedaClienteLogica.cs" Link="LogicaNegocio\Clientes\BusquedaClienteLogica.cs" />
+		<Compile Include="..\Logicas\LogicaNegocio\Clientes\ActualizarClienteLogica.cs" Link="LogicaNegocio\Clientes\ActualizarClienteLogica.cs" />
+
 		<Compile Include="..\Logicas\Soporte\InterfazAD\IBusquedaClienteAD.cs" Link="InterfazAD\IBusquedaClienteAD.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\BusquedaClientes.cs" Link="Objetos\BusquedaClientes.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Empleado.cs" Link="Objetos\Empleado.cs" />
+
 		<Compile Include="..\Logicas\LogicaNegocio\Clientes\RegistroClienteLogica.cs" Link="LogicaNegocio\Clientes\RegistroClienteLogica.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\RegistrarClienteRequest.cs" Link="Objetos\RegistrarClienteRequest.cs" />
+
 		<Compile Include="..\Logicas\Soporte\Objetos\Persona.cs" Link="Objetos\Persona.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Estado.cs" Link="Objetos\Estado.cs" />
 		<Compile Include="..\Logicas\Soporte\Objetos\Cliente.cs" Link="Objetos\Cliente.cs" />
