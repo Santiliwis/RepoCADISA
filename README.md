@@ -28,9 +28,10 @@ GUIA_INICIO.md                           Configuración e inicio local
 
 - Conexión real de la API con `CADISADB`.
 - Comprobaciones de disponibilidad de API y base de datos.
-- Navegación base de los diez módulos planificados.
-- Estados vacíos para funcionalidad que todavía no pertenece a este incremento.
-- Sin autenticación, permisos ni CRUD completo de negocio.
+- Inicio de sesión, creación y activación de cuentas, y asignación de roles.
+- Interfaz de CADISA con navegación según el rol y estilos preparados para los módulos del negocio.
+- Estados vacíos para módulos que todavía no tienen implementación funcional.
+- Registro y búsqueda de clientes, con acceso según el rol. El resto de operaciones de negocio sigue pendiente.
 
 ## Puntos de entrada locales
 

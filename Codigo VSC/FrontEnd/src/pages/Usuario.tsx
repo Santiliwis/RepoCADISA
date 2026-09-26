@@ -3,11 +3,7 @@ import { Link } from "react-router-dom";
 import { cambiarContraseña } from "../api/useraApi";
 
 
-type UsuarioProps = {
-	usuarioId: number;
-};
-
-export function BotonCambiarContraseña() {
+function BotonCambiarContrasena() {
 	return (
 		<section className="security-panel">
 			<div className="security-panel-heading">
@@ -27,23 +23,22 @@ export function BotonCambiarContraseña() {
 export function Usuario() {
 	return (
 		<div className="content">
-			<section className="module-intro">
-				<div className="module-number">US</div>
+			<section className="page-heading">
 				<div>
-					<span className="eyebrow">USUARIOS Y SEGURIDAD</span>
-					<h1>Control de acceso</h1>
+					<p className="overline">MI CUENTA</p>
+					<h1>Seguridad de la cuenta</h1>
 					<p>
-						Administra las credenciales y protege el acceso a la operación.
+						Actualiza tu contraseña de acceso.
 					</p>
 				</div>
 			</section>
 
-			<BotonCambiarContraseña />
+			<BotonCambiarContrasena />
 		</div>
 	);
 }
 
-export function CambiarContraseña() {
+export function CambiarContrasenaPage() {
 	const [contraseñaActual, setContraseñaActual] = useState("");
 	const [contraseñaNueva, setContraseñaNueva] = useState("");
 	const [confirmarContraseña, setConfirmarContraseña] = useState("");
@@ -83,10 +78,9 @@ export function CambiarContraseña() {
 
 	return (
 		<div className="content">
-			<section className="module-intro password-hero">
-				<div className="module-number">01</div>
+			<section className="page-heading">
 				<div>
-					<span className="eyebrow">SEGURIDAD DE LA CUENTA</span>
+					<p className="overline">MI CUENTA</p>
 					<h1>Cambiar contraseña</h1>
 					<p>
 						Actualiza tu credencial de acceso de forma segura.
@@ -144,7 +138,7 @@ export function CambiarContraseña() {
 				</div>
 
 				<div className="password-actions">
-					<Link className="secondary-button" to="/usuarios">
+					<Link className="secondary-button" to="/mi-cuenta">
 						Cancelar
 					</Link>
 					<button
@@ -174,10 +168,10 @@ export function CambiarContraseña() {
 				<span className="eyebrow">POLÍTICA DE SEGURIDAD</span>
 				<h2>Tu contraseña debe incluir</h2>
 				<ul>
-					<li>Al menos 8 caracteres</li>
+					<li>Al menos 12 caracteres</li>
 					<li>Una letra mayúscula y una minúscula</li>
 					<li>Un número y un carácter especial</li>
-					<li>No reutilizar credenciales anteriores</li>
+					<li>Una contraseña distinta a la actual</li>
 				</ul>
 			</aside>
 			</div>

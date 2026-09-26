@@ -4,7 +4,7 @@ import {
     type ResultadoBusquedaClientes,
     } from "../api/clientesApi";
 
-    export function BusquedaClientesPanel() {
+    export function BusquedaClientesPanel({ canRegister }: { canRegister: boolean }) {
     const [termino, setTermino] = useState("");
     const [resultado, setResultado] =
         useState<ResultadoBusquedaClientes | null>(null);
@@ -150,13 +150,13 @@ import {
                     Limpiar filtros
                 </button>
 
-                <button
+                {canRegister && <button
                     type="button"
                     className="primary-button"
                     onClick={irARegistro}
                 >
                     Registrar cliente
-                </button>
+                </button>}
                 </div>
             </div>
             )}

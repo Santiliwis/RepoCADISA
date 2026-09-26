@@ -17,6 +17,8 @@ import {
 } from "../api/clientesApi";
 
 import { BusquedaClientesPanel } from "../components/BusquedaClientesPanel";
+import { useRouteLoaderData } from "react-router-dom";
+import type { Session } from "../api/authApi";
 
 type TipoCliente =
   | "fisica"
@@ -55,6 +57,8 @@ const formularioInicial: FormularioCliente = {
 };
 
 export function ClientesPage() {
+  const session = useRouteLoaderData("app") as Session;
+  const canRegister = session.role === "Administrador";
   const [formulario, setFormulario] =
     useState<FormularioCliente>(
       formularioInicial
@@ -372,8 +376,9 @@ export function ClientesPage() {
 
   return (
     <div className="content">
-      <BusquedaClientesPanel />
+      <BusquedaClientesPanel canRegister={canRegister} />
 
+      {canRegister && (
       <section
         id="registro-cliente"
         className="client-panel"
@@ -796,6 +801,7 @@ export function ClientesPage() {
           </div>
         </form>
       </section>
+      )}
     </div>
   );
 }

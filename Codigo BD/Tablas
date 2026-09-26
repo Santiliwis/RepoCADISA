@@ -7,6 +7,10 @@ GO
 USE CADISADB;
 GO
 
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
 
 /*TIPO DE CLIENTE*/
 CREATE TABLE TipoCliente
@@ -259,11 +263,13 @@ GO
 CREATE TABLE Usuario
 (
     UsuarioID INT IDENTITY(1,1) PRIMARY KEY,
-
+    Nombre NVARCHAR(150) NOT NULL,
+    Correo NVARCHAR(254) NOT NULL,
+    CorreoNormalizado AS UPPER(LTRIM(RTRIM(Correo))) PERSISTED,
+    PasswordHash NVARCHAR(500) NULL,
     EstadoID INT NOT NULL,
     EmpleadoID INT,
     RolID INT NOT NULL,
-	Contraseña NVARCHAR(12),
 
     CONSTRAINT FK_Usuario_Estado
         FOREIGN KEY (EstadoID)
@@ -328,6 +334,52 @@ CREATE TABLE TipoProductoVenta(
         FOREIGN KEY (EstadoID)
         REFERENCES Estado(EstadoID)
 );
+GO
+
+CREATE UNIQUE INDEX UX_Usuario_CorreoNormalizado ON Usuario(CorreoNormalizado);
+GO
+
+CREATE TABLE ActivacionUsuario
+(
+    ActivacionUsuarioID INT IDENTITY(1,1) PRIMARY KEY,
+    UsuarioID INT NOT NULL,
+    TokenHash CHAR(64) NOT NULL,
+    ExpiraUtc DATETIME2 NOT NULL,
+    UsadoUtc DATETIME2 NULL,
+    CONSTRAINT FK_ActivacionUsuario_Usuario FOREIGN KEY (UsuarioID) REFERENCES Usuario(UsuarioID)
+);
+GO
+
+CREATE UNIQUE INDEX UX_ActivacionUsuario_TokenHash ON ActivacionUsuario(TokenHash);
+GO
+
+CREATE TABLE BitacoraSeguridad
+(
+    BitacoraSeguridadID BIGINT IDENTITY(1,1) PRIMARY KEY,
+    UsuarioID INT NULL,
+    CorreoIntentado NVARCHAR(254) NULL,
+    ActorUsuarioID INT NULL,
+    Evento NVARCHAR(50) NOT NULL,
+    Detalle NVARCHAR(200) NULL,
+    FechaUtc DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT FK_BitacoraSeguridad_Usuario FOREIGN KEY (UsuarioID) REFERENCES Usuario(UsuarioID),
+    CONSTRAINT FK_BitacoraSeguridad_Actor FOREIGN KEY (ActorUsuarioID) REFERENCES Usuario(UsuarioID)
+);
+GO
+
+INSERT INTO CategoriaEstado(DescripcionCategoria, Nombre)
+VALUES (N'Estados de cuentas de usuario', N'Acceso');
+GO
+
+INSERT INTO Estado(CategoriaEstadoID, NombreEstado)
+SELECT CategoriaEstadoID, estado.NombreEstado
+FROM CategoriaEstado
+CROSS JOIN (VALUES (N'Pendiente'), (N'Activo'), (N'Inactivo')) estado(NombreEstado)
+WHERE Nombre = N'Acceso';
+GO
+
+INSERT INTO Roles(Descripcion)
+VALUES (N'Administrador'), (N'Operaciones'), (N'Técnico'), (N'Gerente'), (N'Facturación');
 GO
 
 /*PRODUCTO VENTA STOCK*/
