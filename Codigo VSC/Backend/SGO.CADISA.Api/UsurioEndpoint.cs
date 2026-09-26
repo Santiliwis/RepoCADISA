@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.LogicaNegocio.UserModule;
 using System.Security.Claims;
@@ -6,7 +7,7 @@ namespace SGO.CADISA.Api;
 
 public static class UsuarioEndpoint
 {
-    private sealed record CambiarContraseñaRequest(
+    public sealed record CambiarContraseñaRequest(
         string ContraseñaActual,
         string ContraseñaNueva);
 
@@ -16,8 +17,13 @@ public static class UsuarioEndpoint
         app.MapGet("/api/usuarios/obtener-usuario", async (
             int usuarioId,
             IUsuarioAD usuarioAD,
+            ClaimsPrincipal principal,
             CancellationToken cancellationToken) =>
         {
+            var currentId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (currentId != usuarioId.ToString(System.Globalization.CultureInfo.InvariantCulture) && !principal.IsInRole("Administrador"))
+                return Results.Forbid();
+
             var usuario = await usuarioAD.ObtenerUsuarioPorIdAsync(
                 usuarioId,
                 cancellationToken);
@@ -37,14 +43,19 @@ public static class UsuarioEndpoint
                 usuario.EmpleadoId,
                 usuario.RolId
             });
-        });
+        }).RequireAuthorization();
 
         app.MapPut("/api/usuarios/cambiar-contraseña", async (
             CambiarContraseñaRequest request,
             ClaimsPrincipal usuarioAutenticado,
             CambiarContraseña cambiarContraseña,
+            HttpContext http,
+            IAntiforgery antiforgery,
             CancellationToken cancellationToken) =>
         {
+            try { await antiforgery.ValidateRequestAsync(http); }
+            catch (AntiforgeryValidationException) { return Results.BadRequest(); }
+
             var usuarioIdTexto = usuarioAutenticado.FindFirstValue(
                 ClaimTypes.NameIdentifier)
                 ?? usuarioAutenticado.FindFirstValue("sub");

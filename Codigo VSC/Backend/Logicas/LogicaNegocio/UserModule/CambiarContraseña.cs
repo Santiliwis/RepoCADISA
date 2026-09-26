@@ -84,9 +84,9 @@ public class CambiarContraseña(
     {
         var criterios = new List<string>();
 
-        if (contraseñaNueva.Length < 8)
+        if (contraseñaNueva.Length < 12)
         {
-            criterios.Add("Debe tener al menos 8 caracteres.");
+            criterios.Add("Debe tener al menos 12 caracteres.");
         }
 
         if (!Regex.IsMatch(contraseñaNueva, "[A-Z]"))

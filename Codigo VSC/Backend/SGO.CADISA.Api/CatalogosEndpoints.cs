@@ -7,7 +7,10 @@ public static class CatalogosEndpoints
     public static IEndpointRouteBuilder MapCatalogosEndpoints(
         this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/catalogos/provincias", async (
+        var catalogos = app.MapGroup("/api/catalogos")
+            .RequireAuthorization(policy => policy.RequireRole("Administrador", "Operaciones"));
+
+        catalogos.MapGet("/provincias", async (
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
         {
@@ -18,7 +21,7 @@ public static class CatalogosEndpoints
             return Results.Ok(provincias);
         });
 
-        app.MapGet("/api/catalogos/cantones", async (
+        catalogos.MapGet("/cantones", async (
             int provinciaId,
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
@@ -31,7 +34,7 @@ public static class CatalogosEndpoints
             return Results.Ok(cantones);
         });
 
-        app.MapGet("/api/catalogos/distritos", async (
+        catalogos.MapGet("/distritos", async (
             int cantonId,
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
@@ -44,7 +47,7 @@ public static class CatalogosEndpoints
             return Results.Ok(distritos);
         });
 
-        app.MapGet("/api/catalogos/tipos-pago", async (
+        catalogos.MapGet("/tipos-pago", async (
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
         {

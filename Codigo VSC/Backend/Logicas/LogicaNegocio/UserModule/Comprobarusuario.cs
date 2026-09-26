@@ -35,6 +35,6 @@ public class ComprobarUsuario(
 			passwordHash,
 			contraseñaIngresada);
 
-		return resultado == PasswordVerificationResult.Success;
+        return resultado != PasswordVerificationResult.Failed;
 	}
 }

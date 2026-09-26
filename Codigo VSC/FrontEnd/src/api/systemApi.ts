@@ -1,9 +1,7 @@
 import type { SystemStatus } from "../types/systemStatus";
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
-
 export async function getSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {
-  const response = await fetch(`${apiBaseUrl}/api/system/status`, {
+  const response = await fetch("/api/system/status", {
     headers: { Accept: "application/json" },
     signal,
   });

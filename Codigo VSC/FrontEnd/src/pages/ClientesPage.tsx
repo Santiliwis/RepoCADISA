@@ -1,4 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
+
 import {
   obtenerCantones,
   obtenerDistritos,
@@ -11,7 +16,13 @@ import {
   type TipoPago,
 } from "../api/clientesApi";
 
-type TipoCliente = "fisica" | "juridica";
+import { BusquedaClientesPanel } from "../components/BusquedaClientesPanel";
+import { useRouteLoaderData } from "react-router-dom";
+import type { Session } from "../api/authApi";
+
+type TipoCliente =
+  | "fisica"
+  | "juridica";
 
 type FormularioCliente = {
   tipoCliente: TipoCliente;
@@ -46,26 +57,46 @@ const formularioInicial: FormularioCliente = {
 };
 
 export function ClientesPage() {
+  const session = useRouteLoaderData("app") as Session;
+  const canRegister = session.role === "Administrador";
   const [formulario, setFormulario] =
-    useState<FormularioCliente>(formularioInicial);
+    useState<FormularioCliente>(
+      formularioInicial
+    );
 
-  const [provincias, setProvincias] = useState<Provincia[]>([]);
-  const [cantones, setCantones] = useState<Canton[]>([]);
-  const [distritos, setDistritos] = useState<Distrito[]>([]);
-  const [tiposPago, setTiposPago] = useState<TipoPago[]>([]);
-  const [guardando, setGuardando] = useState(false);
+  const [provincias, setProvincias] =
+    useState<Provincia[]>([]);
+
+  const [cantones, setCantones] =
+    useState<Canton[]>([]);
+
+  const [distritos, setDistritos] =
+    useState<Distrito[]>([]);
+
+  const [tiposPago, setTiposPago] =
+    useState<TipoPago[]>([]);
+
+  const [guardando, setGuardando] =
+    useState(false);
 
   useEffect(() => {
     async function cargarCatalogosIniciales() {
       try {
-        const [datosProvincias, datosTiposPago] =
-          await Promise.all([
-            obtenerProvincias(),
-            obtenerTiposPago(),
-          ]);
+        const [
+          datosProvincias,
+          datosTiposPago,
+        ] = await Promise.all([
+          obtenerProvincias(),
+          obtenerTiposPago(),
+        ]);
 
-        setProvincias(datosProvincias);
-        setTiposPago(datosTiposPago);
+        setProvincias(
+          datosProvincias
+        );
+
+        setTiposPago(
+          datosTiposPago
+        );
       } catch (error) {
         const mensaje =
           error instanceof Error
@@ -87,9 +118,12 @@ export function ClientesPage() {
       }
 
       try {
-        const datos = await obtenerCantones(
-          Number(formulario.provincia)
-        );
+        const datos =
+          await obtenerCantones(
+            Number(
+              formulario.provincia
+            )
+          );
 
         setCantones(datos);
       } catch (error) {
@@ -109,9 +143,12 @@ export function ClientesPage() {
       }
 
       try {
-        const datos = await obtenerDistritos(
-          Number(formulario.canton)
-        );
+        const datos =
+          await obtenerDistritos(
+            Number(
+              formulario.canton
+            )
+          );
 
         setDistritos(datos);
       } catch (error) {
@@ -127,21 +164,27 @@ export function ClientesPage() {
     campo: keyof FormularioCliente,
     valor: string
   ) {
-    setFormulario((actual) => ({
-      ...actual,
-      [campo]: valor,
-    }));
+    setFormulario(
+      (actual) => ({
+        ...actual,
+        [campo]: valor,
+      })
+    );
   }
 
-  function cambiarTipoCliente(tipoCliente: TipoCliente) {
-    setFormulario((actual) => ({
-      ...actual,
-      tipoCliente,
-      nombre: "",
-      apellido1: "",
-      apellido2: "",
-      razonSocial: "",
-    }));
+  function cambiarTipoCliente(
+    tipoCliente: TipoCliente
+  ) {
+    setFormulario(
+      (actual) => ({
+        ...actual,
+        tipoCliente,
+        nombre: "",
+        apellido1: "",
+        apellido2: "",
+        razonSocial: "",
+      })
+    );
   }
 
   async function manejarEnvio(
@@ -149,37 +192,58 @@ export function ClientesPage() {
   ) {
     event.preventDefault();
 
-    if (!formulario.identificacion.trim()) {
-      alert("La identificación es obligatoria.");
+    if (
+      !formulario.identificacion.trim()
+    ) {
+      alert(
+        "La identificación es obligatoria."
+      );
+
       return;
     }
 
     if (
-      formulario.tipoCliente === "fisica" &&
+      formulario.tipoCliente ===
+        "fisica" &&
       (!formulario.nombre.trim() ||
         !formulario.apellido1.trim())
     ) {
       alert(
         "El nombre y el primer apellido son obligatorios."
       );
+
       return;
     }
 
     if (
-      formulario.tipoCliente === "juridica" &&
+      formulario.tipoCliente ===
+        "juridica" &&
       !formulario.razonSocial.trim()
     ) {
-      alert("La razón social es obligatoria.");
+      alert(
+        "La razón social es obligatoria."
+      );
+
       return;
     }
 
-    if (!formulario.telefono.trim()) {
-      alert("El teléfono es obligatorio.");
+    if (
+      !formulario.telefono.trim()
+    ) {
+      alert(
+        "El teléfono es obligatorio."
+      );
+
       return;
     }
 
-    if (!formulario.correo.trim()) {
-      alert("El correo electrónico es obligatorio.");
+    if (
+      !formulario.correo.trim()
+    ) {
+      alert(
+        "El correo electrónico es obligatorio."
+      );
+
       return;
     }
 
@@ -189,77 +253,113 @@ export function ClientesPage() {
       );
 
     if (!correoValido) {
-      alert("Ingrese un correo electrónico válido.");
+      alert(
+        "Ingrese un correo electrónico válido."
+      );
+
       return;
     }
 
     if (!formulario.provincia) {
-      alert("Seleccione una provincia.");
+      alert(
+        "Seleccione una provincia."
+      );
+
       return;
     }
 
     if (!formulario.canton) {
-      alert("Seleccione un cantón.");
+      alert(
+        "Seleccione un cantón."
+      );
+
       return;
     }
 
     if (!formulario.distrito) {
-      alert("Seleccione un distrito.");
+      alert(
+        "Seleccione un distrito."
+      );
+
       return;
     }
 
     if (!formulario.tipoPago) {
-      alert("Seleccione una condición de pago.");
+      alert(
+        "Seleccione una condición de pago."
+      );
+
       return;
     }
 
     try {
       setGuardando(true);
 
-      const respuesta = await registrarCliente({
-        tipoClienteID:
-          formulario.tipoCliente === "fisica" ? 1 : 2,
+      const respuesta =
+        await registrarCliente({
+          tipoClienteID:
+            formulario.tipoCliente ===
+            "fisica"
+              ? 1
+              : 2,
 
-        cedula: formulario.identificacion.trim(),
+          cedula:
+            formulario.identificacion.trim(),
 
-        nombre:
-          formulario.tipoCliente === "fisica"
-            ? formulario.nombre.trim()
-            : "",
+          nombre:
+            formulario.tipoCliente ===
+            "fisica"
+              ? formulario.nombre.trim()
+              : "",
 
-        apellido1:
-          formulario.tipoCliente === "fisica"
-            ? formulario.apellido1.trim()
-            : "",
+          apellido1:
+            formulario.tipoCliente ===
+            "fisica"
+              ? formulario.apellido1.trim()
+              : "",
 
-        apellido2:
-          formulario.tipoCliente === "fisica"
-            ? formulario.apellido2.trim()
-            : "",
+          apellido2:
+            formulario.tipoCliente ===
+            "fisica"
+              ? formulario.apellido2.trim()
+              : "",
 
-        razonSocial:
-          formulario.tipoCliente === "juridica"
-            ? formulario.razonSocial.trim()
-            : "",
+          razonSocial:
+            formulario.tipoCliente ===
+            "juridica"
+              ? formulario.razonSocial.trim()
+              : "",
 
-        telefono: formulario.telefono.trim(),
-        correo: formulario.correo.trim(),
+          telefono:
+            formulario.telefono.trim(),
 
-        distritoID: Number(formulario.distrito),
+          correo:
+            formulario.correo.trim(),
 
-        direccionExacta:
-          formulario.direccionExacta.trim(),
+          distritoID:
+            Number(
+              formulario.distrito
+            ),
 
-        tipoPagoID: Number(formulario.tipoPago),
+          direccionExacta:
+            formulario.direccionExacta.trim(),
 
-        estadoID: 1,
-      });
+          tipoPagoID:
+            Number(
+              formulario.tipoPago
+            ),
+
+          estadoID: 1,
+        });
 
       alert(
         `${respuesta.mensaje}\nCliente ID: ${respuesta.clienteId}`
       );
 
-      setFormulario(formularioInicial);
+      setFormulario(
+        formularioInicial
+      );
+
       setCantones([]);
       setDistritos([]);
     } catch (error) {
@@ -276,13 +376,26 @@ export function ClientesPage() {
 
   return (
     <div className="content">
-      <section className="client-panel">
+      <BusquedaClientesPanel canRegister={canRegister} />
+
+      {canRegister && (
+      <section
+        id="registro-cliente"
+        className="client-panel"
+      >
         <div className="client-panel-heading">
-          <span className="eyebrow">CLIENTES</span>
-          <h2>Registro de cliente</h2>
+          <span className="eyebrow">
+            CLIENTES
+          </span>
+
+          <h2>
+            Registro de cliente
+          </h2>
+
           <p>
-            Registre una persona física o jurídica para
-            incorporarla al sistema CADISA.
+            Registre una persona física
+            o jurídica para incorporarla
+            al sistema CADISA.
           </p>
         </div>
 
@@ -297,16 +410,20 @@ export function ClientesPage() {
 
             <select
               id="tipoCliente"
-              value={formulario.tipoCliente}
+              value={
+                formulario.tipoCliente
+              }
               onChange={(event) =>
                 cambiarTipoCliente(
-                  event.target.value as TipoCliente
+                  event.target
+                    .value as TipoCliente
                 )
               }
             >
               <option value="fisica">
                 Persona física
               </option>
+
               <option value="juridica">
                 Persona jurídica
               </option>
@@ -315,7 +432,8 @@ export function ClientesPage() {
 
           <div className="form-field">
             <label htmlFor="identificacion">
-              {formulario.tipoCliente === "fisica"
+              {formulario.tipoCliente ===
+              "fisica"
                 ? "Cédula"
                 : "Cédula jurídica"}
             </label>
@@ -323,7 +441,9 @@ export function ClientesPage() {
             <input
               id="identificacion"
               type="text"
-              value={formulario.identificacion}
+              value={
+                formulario.identificacion
+              }
               onChange={(event) =>
                 actualizarCampo(
                   "identificacion",
@@ -333,15 +453,20 @@ export function ClientesPage() {
             />
           </div>
 
-          {formulario.tipoCliente === "fisica" ? (
+          {formulario.tipoCliente ===
+          "fisica" ? (
             <>
               <div className="form-field">
-                <label htmlFor="nombre">Nombre</label>
+                <label htmlFor="nombre">
+                  Nombre
+                </label>
 
                 <input
                   id="nombre"
                   type="text"
-                  value={formulario.nombre}
+                  value={
+                    formulario.nombre
+                  }
                   onChange={(event) =>
                     actualizarCampo(
                       "nombre",
@@ -359,7 +484,9 @@ export function ClientesPage() {
                 <input
                   id="apellido1"
                   type="text"
-                  value={formulario.apellido1}
+                  value={
+                    formulario.apellido1
+                  }
                   onChange={(event) =>
                     actualizarCampo(
                       "apellido1",
@@ -377,7 +504,9 @@ export function ClientesPage() {
                 <input
                   id="apellido2"
                   type="text"
-                  value={formulario.apellido2}
+                  value={
+                    formulario.apellido2
+                  }
                   onChange={(event) =>
                     actualizarCampo(
                       "apellido2",
@@ -396,7 +525,9 @@ export function ClientesPage() {
               <input
                 id="razonSocial"
                 type="text"
-                value={formulario.razonSocial}
+                value={
+                  formulario.razonSocial
+                }
                 onChange={(event) =>
                   actualizarCampo(
                     "razonSocial",
@@ -412,12 +543,16 @@ export function ClientesPage() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="telefono">Teléfono</label>
+            <label htmlFor="telefono">
+              Teléfono
+            </label>
 
             <input
               id="telefono"
               type="tel"
-              value={formulario.telefono}
+              value={
+                formulario.telefono
+              }
               onChange={(event) =>
                 actualizarCampo(
                   "telefono",
@@ -436,7 +571,9 @@ export function ClientesPage() {
             <input
               id="correo"
               type="email"
-              value={formulario.correo}
+              value={
+                formulario.correo
+              }
               onChange={(event) =>
                 actualizarCampo(
                   "correo",
@@ -448,7 +585,9 @@ export function ClientesPage() {
           </div>
 
           <div className="form-section-title">
-            <h3>Ubicación y pago</h3>
+            <h3>
+              Ubicación y pago
+            </h3>
           </div>
 
           <div className="form-field">
@@ -458,14 +597,19 @@ export function ClientesPage() {
 
             <select
               id="provincia"
-              value={formulario.provincia}
+              value={
+                formulario.provincia
+              }
               onChange={(event) => {
-                setFormulario((actual) => ({
-                  ...actual,
-                  provincia: event.target.value,
-                  canton: "",
-                  distrito: "",
-                }));
+                setFormulario(
+                  (actual) => ({
+                    ...actual,
+                    provincia:
+                      event.target.value,
+                    canton: "",
+                    distrito: "",
+                  })
+                );
 
                 setDistritos([]);
               }}
@@ -474,44 +618,69 @@ export function ClientesPage() {
                 Seleccione una provincia
               </option>
 
-              {provincias.map((provincia) => (
-                <option
-                  key={provincia.provinciaID}
-                  value={provincia.provinciaID}
-                >
-                  {provincia.nombreProvincia}
-                </option>
-              ))}
+              {provincias.map(
+                (provincia) => (
+                  <option
+                    key={
+                      provincia.provinciaID
+                    }
+                    value={
+                      provincia.provinciaID
+                    }
+                  >
+                    {
+                      provincia.nombreProvincia
+                    }
+                  </option>
+                )
+              )}
             </select>
           </div>
 
           <div className="form-field">
-            <label htmlFor="canton">Cantón</label>
+            <label htmlFor="canton">
+              Cantón
+            </label>
 
             <select
               id="canton"
-              value={formulario.canton}
-              disabled={!formulario.provincia}
+              value={
+                formulario.canton
+              }
+              disabled={
+                !formulario.provincia
+              }
               onChange={(event) =>
-                setFormulario((actual) => ({
-                  ...actual,
-                  canton: event.target.value,
-                  distrito: "",
-                }))
+                setFormulario(
+                  (actual) => ({
+                    ...actual,
+                    canton:
+                      event.target.value,
+                    distrito: "",
+                  })
+                )
               }
             >
               <option value="">
                 Seleccione un cantón
               </option>
 
-              {cantones.map((canton) => (
-                <option
-                  key={canton.cantonID}
-                  value={canton.cantonID}
-                >
-                  {canton.nombreCanton}
-                </option>
-              ))}
+              {cantones.map(
+                (canton) => (
+                  <option
+                    key={
+                      canton.cantonID
+                    }
+                    value={
+                      canton.cantonID
+                    }
+                  >
+                    {
+                      canton.nombreCanton
+                    }
+                  </option>
+                )
+              )}
             </select>
           </div>
 
@@ -522,8 +691,12 @@ export function ClientesPage() {
 
             <select
               id="distrito"
-              value={formulario.distrito}
-              disabled={!formulario.canton}
+              value={
+                formulario.distrito
+              }
+              disabled={
+                !formulario.canton
+              }
               onChange={(event) =>
                 actualizarCampo(
                   "distrito",
@@ -535,14 +708,22 @@ export function ClientesPage() {
                 Seleccione un distrito
               </option>
 
-              {distritos.map((distrito) => (
-                <option
-                  key={distrito.distritoID}
-                  value={distrito.distritoID}
-                >
-                  {distrito.nombreDistrito}
-                </option>
-              ))}
+              {distritos.map(
+                (distrito) => (
+                  <option
+                    key={
+                      distrito.distritoID
+                    }
+                    value={
+                      distrito.distritoID
+                    }
+                  >
+                    {
+                      distrito.nombreDistrito
+                    }
+                  </option>
+                )
+              )}
             </select>
           </div>
 
@@ -553,7 +734,9 @@ export function ClientesPage() {
 
             <select
               id="tipoPago"
-              value={formulario.tipoPago}
+              value={
+                formulario.tipoPago
+              }
               onChange={(event) =>
                 actualizarCampo(
                   "tipoPago",
@@ -565,14 +748,22 @@ export function ClientesPage() {
                 Seleccione una condición
               </option>
 
-              {tiposPago.map((tipoPago) => (
-                <option
-                  key={tipoPago.tipoPagoID}
-                  value={tipoPago.tipoPagoID}
-                >
-                  {tipoPago.descripcion}
-                </option>
-              ))}
+              {tiposPago.map(
+                (tipoPago) => (
+                  <option
+                    key={
+                      tipoPago.tipoPagoID
+                    }
+                    value={
+                      tipoPago.tipoPagoID
+                    }
+                  >
+                    {
+                      tipoPago.descripcion
+                    }
+                  </option>
+                )
+              )}
             </select>
           </div>
 
@@ -584,7 +775,9 @@ export function ClientesPage() {
             <textarea
               id="direccionExacta"
               rows={4}
-              value={formulario.direccionExacta}
+              value={
+                formulario.direccionExacta
+              }
               onChange={(event) =>
                 actualizarCampo(
                   "direccionExacta",
@@ -608,6 +801,7 @@ export function ClientesPage() {
           </div>
         </form>
       </section>
+      )}
     </div>
   );
 }
