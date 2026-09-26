@@ -76,6 +76,40 @@ export interface ResultadoBusquedaClientes {
   coincidenciaExacta: boolean;
 }
 
+//RM-02-02 - ACTUALIZAR CLIENTE
+export type ActualizarClienteRequest = {
+  identificacion: string;
+  telefono: string;
+  correo: string;
+  distritoID: number;
+  direccionExacta: string;
+  tipoPagoID: number;
+};
+
+export type CambioCliente = {
+  campo: string;
+  valorAnterior: string;
+  valorNuevo: string;
+};
+
+export type ActualizarClienteResponse = {
+  mensaje: string;
+  cambios: CambioCliente[];
+};
+
+export class ClienteValidationError extends Error {
+  errores: Record<string, string>;
+
+  constructor(
+    mensaje: string,
+    errores: Record<string, string>
+  ) {
+    super(mensaje);
+    this.name = "ClienteValidationError";
+    this.errores = errores;
+  }
+}
+
 const API_URL = "";
 
 async function procesarRespuesta<T>(
@@ -155,7 +189,6 @@ export async function registrarCliente(
 
 // RM-02-03 - BUSCAR CLIENTES
 
-
 export async function buscarClientes(
   termino: string,
   pagina = 1,
@@ -175,4 +208,67 @@ export async function buscarClientes(
     response
   );
 }
+
 import { getCsrfToken } from "./authApi";
+
+//RM-02-02 - OBTENER EXPEDIENTE
+export async function obtenerCliente(
+  clienteId: number
+): Promise<ClienteBusquedaResultado> {
+  const response = await fetch(
+    `${API_URL}/api/clientes/${clienteId}`,
+    { credentials: "same-origin" }
+  );
+
+  return procesarRespuesta<ClienteBusquedaResultado>(
+    response
+  );
+}
+
+//RM-02-02 - ACTUALIZAR CLIENTE
+export async function actualizarCliente(
+  clienteId: number,
+  cliente: ActualizarClienteRequest
+): Promise<ActualizarClienteResponse> {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${API_URL}/api/clientes/${clienteId}`,
+    {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify(cliente),
+    }
+  );
+
+  const datos = await response.json().catch(() => null) as {
+    mensaje?: string;
+    message?: string;
+    detail?: string;
+    errores?: Record<string, string>;
+    cambios?: CambioCliente[];
+  } | null;
+
+  if (!response.ok) {
+    const mensaje =
+      datos?.mensaje ??
+      datos?.message ??
+      datos?.detail ??
+      "No fue posible actualizar el cliente.";
+
+    if (datos?.errores) {
+      throw new ClienteValidationError(
+        mensaje,
+        datos.errores
+      );
+    }
+
+    throw new Error(mensaje);
+  }
+
+  return datos as ActualizarClienteResponse;
+}

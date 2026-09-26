@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SGO.CADISA.Api;
 using SGO.CADISA.Application.InterfazLN;
 using SGO.CADISA.Application.LogicaNegocio.UserModule;
@@ -14,11 +13,13 @@ using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure;
 using SGO.CADISA.Application.Logicas;
 using SGO.CADISA.Infrastructure.Persistence;
+using SGO.CADISA.Application.LogicaNegocio.Clientes;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<RegistroClienteLogica>();
 builder.Services.AddScoped<BusquedaClienteLogica>();
+builder.Services.AddScoped<ActualizarClienteLogica>();
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails();

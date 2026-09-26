@@ -31,9 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IPersonaAD, PersonaAD>();
         services.AddScoped<IClienteCatalogosAD, ClienteCatalogosAD>();
         services.AddScoped<IRegistroClienteAD, RegistroClienteAD>();
-
         services.AddScoped<IBusquedaClienteAD, BusquedaClienteAD>();
-
+        services.AddScoped<IActualizarClienteAD, ActualizarClienteAD>();
         services.AddScoped<IUsuarioAD, UsuarioAD>();
         services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
         return services;
