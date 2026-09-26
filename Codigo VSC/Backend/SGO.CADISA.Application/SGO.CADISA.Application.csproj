@@ -5,10 +5,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Compile Include="..\Logicas\LogicaNegocio\Clientes\BusquedaClienteLogica.cs" Link="LogicaNegocio\Clientes\BusquedaClienteLogica.cs" />
-		<Compile Include="..\Logicas\Soporte\InterfazAD\IBusquedaClienteAD.cs" Link="InterfazAD\IBusquedaClienteAD.cs" />
-		<Compile Include="..\Logicas\Soporte\Objetos\BusquedaClientes.cs" Link="Objetos\BusquedaClientes.cs" />
-
 		<Compile Include="..\Logicas\LogicaNegocio\UserModule\Comprobarusuario.cs" Link="LogicaNegocio\UserModule\Comprobarusuario.cs" />
 		<Compile Include="..\Logicas\LogicaNegocio\UserModule\CambiarContraseña.cs" Link="LogicaNegocio\UserModule\CambiarContraseña.cs" />
 		<Compile Include="..\Logicas\LogicaNegocio\Clientes\BusquedaClienteLogica.cs" Link="LogicaNegocio\Clientes\BusquedaClienteLogica.cs" />
