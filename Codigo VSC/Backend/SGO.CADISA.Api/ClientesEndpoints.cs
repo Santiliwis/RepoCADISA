@@ -76,6 +76,29 @@ public static class ClientesEndpoints
             return Results.Ok(resultado);
         }).RequireAuthorization(policy => policy.RequireRole("Administrador", "Operaciones"));
 
+        //BUSCAR CLIENTES
+        app.MapGet("/api/clientes/buscar", async (
+            string? termino,
+            int? pagina,
+            int? tamanoPagina,
+            BusquedaClienteLogica busquedaClienteLogica,
+            CancellationToken cancellationToken) =>
+        {
+            var filtro = new BuscarClientesFiltro
+            {
+                Termino = termino ?? string.Empty,
+                Pagina = pagina ?? 1,
+                TamanoPagina = tamanoPagina ?? 10
+            };
+
+            var resultado =
+                await busquedaClienteLogica.BuscarAsync(
+                    filtro,
+                    cancellationToken);
+
+            return Results.Ok(resultado);
+        });
+
         return app;
     }
 }

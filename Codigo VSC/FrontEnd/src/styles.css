@@ -98,6 +98,7 @@ td select { min-width: 145px; }
 .status-card.unavailable strong { color: var(--danger); }
 
 /* Clientes */
+
 .client-panel {
   margin-top: 34px;
   padding: 28px 0;
