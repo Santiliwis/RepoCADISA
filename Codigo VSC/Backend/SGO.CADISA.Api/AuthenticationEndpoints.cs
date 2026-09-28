@@ -21,9 +21,10 @@ public static class AuthenticationEndpoints
     {
         var auth = endpoints.MapGroup("/api/auth").WithTags("Acceso");
         auth.MapGet("/csrf", (HttpContext http, IAntiforgery antiforgery) =>
-            Results.Ok(new { token = antiforgery.GetAndStoreTokens(http).RequestToken }));
-        auth.MapPost("/login", LoginAsync).RequireRateLimiting("login");
-        auth.MapPost("/activate", ActivateAsync);
+            Results.Ok(new { token = antiforgery.GetAndStoreTokens(http).RequestToken }))
+            .AllowAnonymous();
+        auth.MapPost("/login", LoginAsync).RequireRateLimiting("login").AllowAnonymous();
+        auth.MapPost("/activate", ActivateAsync).AllowAnonymous();
         auth.MapPost("/logout", LogoutAsync).RequireAuthorization();
         auth.MapGet("/me", (ClaimsPrincipal principal) => Results.Ok(ToSession(principal)))
             .RequireAuthorization();

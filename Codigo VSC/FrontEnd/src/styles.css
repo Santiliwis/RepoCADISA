@@ -63,6 +63,7 @@ input:focus, select:focus { border-color: var(--blue); }
 .secondary-button { border: 1px solid #aebdb4; color: #315400; background: #fff; }
 button:disabled { opacity: .65; cursor: wait; }
 .inline-error { margin: 14px 0; padding: 12px 14px; color: var(--danger); background: #fff1ef; border-left: 3px solid var(--danger); }
+.inline-success { margin: 14px 0; padding: 12px 14px; color: #315400; background: #f3f7ee; border-left: 3px solid var(--green); }
 .notice { margin-top: 22px; padding: 16px 18px; border-left: 3px solid var(--green); background: #f3f7ee; }
 .notice p { margin: 6px 0; }
 .notice.error { color: var(--danger); background: #fff1ef; border-color: var(--danger); }

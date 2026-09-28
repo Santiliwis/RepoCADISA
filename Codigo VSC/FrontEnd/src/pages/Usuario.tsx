@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { cambiarContraseña } from "../api/useraApi";
 
 function BotonCambiarContrasena() {
@@ -34,10 +34,12 @@ export function Usuario() {
 }
 
 export function CambiarContrasenaPage() {
+  const navigate = useNavigate();
   const [contraseñaActual, setContraseñaActual] = useState("");
   const [contraseñaNueva, setContraseñaNueva] = useState("");
   const [confirmarContraseña, setConfirmarContraseña] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [mensajeExitoso, setMensajeExitoso] = useState(false);
   const [criterios, setCriterios] = useState<string[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [erroresCampos, setErroresCampos] = useState<Record<string, string>>({});
@@ -45,6 +47,7 @@ export function CambiarContrasenaPage() {
   async function enviarContraseña(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setMensaje("");
+    setMensajeExitoso(false);
     setCriterios([]);
     setErroresCampos({});
 
@@ -78,7 +81,9 @@ export function CambiarContrasenaPage() {
       });
 
       setMensaje(respuesta.mensaje);
+      setMensajeExitoso(true);
       setCriterios(respuesta.criteriosIncumplidos ?? []);
+      window.setTimeout(() => navigate("/mi-cuenta"), 1200);
     } catch (error) {
       setMensaje(
         error instanceof Error
@@ -115,7 +120,10 @@ export function CambiarContrasenaPage() {
           </div>
 
           {mensaje && (
-            <div className="inline-error" role="alert">
+            <div
+              className={mensajeExitoso ? "inline-success" : "inline-error"}
+              role={mensajeExitoso ? "status" : "alert"}
+            >
               {mensaje}
               {criterios.length > 0 && (
                 <ul>
