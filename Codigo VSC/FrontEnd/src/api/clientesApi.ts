@@ -121,7 +121,7 @@ async function procesarRespuesta<T>(
     const problema = datos as { mensaje?: string; message?: string; detail?: string } | null;
     throw new Error(
       problema?.mensaje ?? problema?.message ?? problema?.detail ??
-        "Ocurrió un error al procesar la solicitud."
+      "Ocurrió un error al procesar la solicitud."
     );
   }
 
@@ -182,9 +182,29 @@ export async function registrarCliente(
     }
   );
 
-  return procesarRespuesta<RegistrarClienteResponse>(
-    response
-  );
+  const datos = await response.json().catch(() => null) as {
+    mensaje?: string;
+    message?: string;
+    detail?: string;
+    errores?: Record<string, string>;
+    clienteId?: number;
+  } | null;
+
+  if (!response.ok) {
+    const mensaje =
+      datos?.mensaje ??
+      datos?.message ??
+      datos?.detail ??
+      "No fue posible registrar el cliente.";
+
+    if (datos?.errores) {
+      throw new ClienteValidationError(mensaje, datos.errores);
+    }
+
+    throw new Error(mensaje);
+  }
+
+  return datos as RegistrarClienteResponse;
 }
 
 // RM-02-03 - BUSCAR CLIENTES

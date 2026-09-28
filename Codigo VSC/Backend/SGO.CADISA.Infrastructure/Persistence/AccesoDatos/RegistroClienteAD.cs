@@ -220,6 +220,20 @@ public sealed class RegistroClienteAD(CadisaDbContext dbContext)
         }
     }
 
+    public async Task<bool> ExisteDistritoAsync(
+        int distritoId,
+        CancellationToken cancellationToken = default)
+        => await dbContext.Distritos
+            .AsNoTracking()
+            .AnyAsync(d => d.DistritoID == distritoId, cancellationToken);
+
+    public async Task<bool> ExisteTipoPagoAsync(
+        int tipoPagoId,
+        CancellationToken cancellationToken = default)
+        => await dbContext.TiposPago
+            .AsNoTracking()
+            .AnyAsync(t => t.TipoPagoID == tipoPagoId, cancellationToken);
+
     private async Task AsegurarTelefonoAsync(
         Telefono telefono,
         CancellationToken cancellationToken)

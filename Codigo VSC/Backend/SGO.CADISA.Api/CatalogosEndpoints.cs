@@ -1,3 +1,4 @@
+using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazAD;
 
 namespace SGO.CADISA.Api;
@@ -8,16 +9,14 @@ public static class CatalogosEndpoints
         this IEndpointRouteBuilder app)
     {
         var catalogos = app.MapGroup("/api/catalogos")
-            .RequireAuthorization(policy => policy.RequireRole("Administrador", "Operaciones"));
+            .RequireAuthorization(CadisaPolicies.ClientManagement);
 
         catalogos.MapGet("/provincias", async (
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
         {
             var provincias =
-                await catalogosAD.ObtenerProvinciasAsync(
-                    cancellationToken);
-
+                await catalogosAD.ObtenerProvinciasAsync(cancellationToken);
             return Results.Ok(provincias);
         });
 
@@ -28,9 +27,7 @@ public static class CatalogosEndpoints
         {
             var cantones =
                 await catalogosAD.ObtenerCantonesPorProvinciaAsync(
-                    provinciaId,
-                    cancellationToken);
-
+                    provinciaId, cancellationToken);
             return Results.Ok(cantones);
         });
 
@@ -41,9 +38,7 @@ public static class CatalogosEndpoints
         {
             var distritos =
                 await catalogosAD.ObtenerDistritosPorCantonAsync(
-                    cantonId,
-                    cancellationToken);
-
+                    cantonId, cancellationToken);
             return Results.Ok(distritos);
         });
 
@@ -52,9 +47,7 @@ public static class CatalogosEndpoints
             CancellationToken cancellationToken) =>
         {
             var tiposPago =
-                await catalogosAD.ObtenerTiposPagoAsync(
-                    cancellationToken);
-
+                await catalogosAD.ObtenerTiposPagoAsync(cancellationToken);
             return Results.Ok(tiposPago);
         });
 

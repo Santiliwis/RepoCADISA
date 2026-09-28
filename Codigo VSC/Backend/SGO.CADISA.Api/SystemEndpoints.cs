@@ -1,3 +1,4 @@
+using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.SystemStatus;
 
 namespace SGO.CADISA.Api;
@@ -13,6 +14,7 @@ public static class SystemEndpoints
             var status = await service.GetAsync(cancellationToken);
             return Results.Ok(status);
         })
+        .RequireAuthorization(CadisaPolicies.AdministratorOnly)
         .WithName("GetSystemStatus")
         .WithTags("System");
 

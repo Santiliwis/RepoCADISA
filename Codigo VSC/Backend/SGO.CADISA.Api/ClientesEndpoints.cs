@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
+using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.LogicaNegocio.Clientes;
 using SGO.CADISA.Application.Logicas;
 using SGO.CADISA.Application.Objetos;
@@ -11,8 +12,7 @@ public static class ClientesEndpoints
     public static IEndpointRouteBuilder MapClientesEndpoints(
         this IEndpointRouteBuilder app)
     {
-
-        //REGISTRAR CLIENTE
+        // REGISTRAR CLIENTE
         app.MapPost("/api/clientes", async (
             RegistrarClienteRequest request,
             RegistroClienteLogica registroClienteLogica,
@@ -38,6 +38,16 @@ public static class ClientesEndpoints
 
             if (!resultado.EsExitoso)
             {
+                // Devuelve errores por campo cuando existen
+                if (resultado.Errores.Count > 0)
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = resultado.Mensaje,
+                        errores = resultado.Errores
+                    });
+                }
+
                 return Results.BadRequest(new
                 {
                     mensaje = resultado.Mensaje
@@ -53,10 +63,9 @@ public static class ClientesEndpoints
                     clienteId,
                     mensaje = resultado.Mensaje
                 });
-        }).RequireAuthorization(policy => policy.RequireRole("Administrador"));
+        }).RequireAuthorization(CadisaPolicies.AdministratorOnly);
 
-
-        //BUSCAR CLIENTES
+        // BUSCAR CLIENTES
         app.MapGet("/api/clientes/buscar", async (
             string? termino,
             int? pagina,
@@ -77,12 +86,9 @@ public static class ClientesEndpoints
                     cancellationToken);
 
             return Results.Ok(resultado);
-        }).RequireAuthorization(policy => policy.RequireRole(
-            "Administrador",
-            "Operaciones"));
+        }).RequireAuthorization(CadisaPolicies.ClientManagement);
 
-
-        //OBTENER EXPEDIENTE DEL CLIENTE
+        // OBTENER EXPEDIENTE
         app.MapGet("/api/clientes/{clienteId:int}", async (
             int clienteId,
             ActualizarClienteLogica actualizarClienteLogica,
@@ -102,12 +108,9 @@ public static class ClientesEndpoints
             }
 
             return Results.Ok(cliente);
-        }).RequireAuthorization(policy => policy.RequireRole(
-            "Administrador",
-            "Operaciones"));
+        }).RequireAuthorization(CadisaPolicies.ClientManagement);
 
-
-        //ACTUALIZAR CLIENTE
+        // ACTUALIZAR CLIENTE
         app.MapPut("/api/clientes/{clienteId:int}", async (
             int clienteId,
             ActualizarClienteRequest request,
@@ -129,12 +132,9 @@ public static class ClientesEndpoints
             }
 
             var usuarioIdTexto =
-                http.User.FindFirstValue(
-                    ClaimTypes.NameIdentifier);
+                http.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            if (!int.TryParse(
-                usuarioIdTexto,
-                out var usuarioId))
+            if (!int.TryParse(usuarioIdTexto, out var usuarioId))
             {
                 return Results.Unauthorized();
             }
@@ -148,10 +148,7 @@ public static class ClientesEndpoints
 
             if (resultado.NoEncontrado)
             {
-                return Results.NotFound(new
-                {
-                    mensaje = resultado.Mensaje
-                });
+                return Results.NotFound(new { mensaje = resultado.Mensaje });
             }
 
             if (resultado.Errores.Count > 0)
@@ -165,10 +162,7 @@ public static class ClientesEndpoints
 
             if (!resultado.EsExitoso)
             {
-                return Results.BadRequest(new
-                {
-                    mensaje = resultado.Mensaje
-                });
+                return Results.BadRequest(new { mensaje = resultado.Mensaje });
             }
 
             return Results.Ok(new
@@ -176,9 +170,7 @@ public static class ClientesEndpoints
                 mensaje = resultado.Mensaje,
                 cambios = resultado.Cambios
             });
-        }).RequireAuthorization(policy => policy.RequireRole(
-            "Administrador"));
-
+        }).RequireAuthorization(CadisaPolicies.AdministratorOnly);
 
         return app;
     }

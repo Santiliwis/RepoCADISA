@@ -1,4 +1,5 @@
 using SGO.CADISA.Application.InterfazAD;
+using SGO.CADISA.Application.LogicaNegocio.Clientes.Validaciones;
 using SGO.CADISA.Application.Objetos;
 
 namespace SGO.CADISA.Application.Logicas;
@@ -10,49 +11,36 @@ public sealed class RegistroClienteLogica(
         RegistrarClienteRequest request,
         CancellationToken cancellationToken = default)
     {
-        var identificacion = request.Cedula.Trim();
+        var errores = Validar(request);
 
-        if (request.TipoClienteID is not 1 and not 2)
+        if (errores.Count == 0)
         {
-            return ResultadoRegistroCliente.Error(
-                "El tipo de cliente no es válido.");
+            var distritoExiste = await registroClienteAD.ExisteDistritoAsync(
+                request.DistritoID, cancellationToken);
+
+            if (!distritoExiste)
+                errores["distritoID"] = "El distrito seleccionado no existe.";
+
+            var tipoPagoExiste = await registroClienteAD.ExisteTipoPagoAsync(
+                request.TipoPagoID, cancellationToken);
+
+            if (!tipoPagoExiste)
+                errores["tipoPagoID"] = "La condición de pago seleccionada no existe.";
         }
 
-        if (string.IsNullOrWhiteSpace(identificacion))
+        if (errores.Count > 0)
         {
-            return ResultadoRegistroCliente.Error(
-                "La identificación es obligatoria.");
+            return ResultadoRegistroCliente.ErrorConCampos(
+                "Revise los datos indicados antes de guardar.",
+                errores);
         }
 
-        if (string.IsNullOrWhiteSpace(request.Telefono))
-        {
-            return ResultadoRegistroCliente.Error(
-                "El teléfono es obligatorio.");
-        }
+        var identificacion = (request.Cedula ?? string.Empty).Trim();
 
-        if (string.IsNullOrWhiteSpace(request.Correo))
-        {
-            return ResultadoRegistroCliente.Error(
-                "El correo electrónico es obligatorio.");
-        }
-
-        if (request.DistritoID <= 0)
-        {
-            return ResultadoRegistroCliente.Error(
-                "Debe seleccionar un distrito.");
-        }
-
-        if (request.TipoPagoID <= 0)
-        {
-            return ResultadoRegistroCliente.Error(
-                "Debe seleccionar una condición de pago.");
-        }
-
-        var existe =
-            await registroClienteAD.ExisteClientePorIdentificacionAsync(
-                identificacion,
-                request.TipoClienteID,
-                cancellationToken);
+        var existe = await registroClienteAD.ExisteClientePorIdentificacionAsync(
+            identificacion,
+            request.TipoClienteID,
+            cancellationToken);
 
         if (existe)
         {
@@ -89,39 +77,20 @@ public sealed class RegistroClienteLogica(
 
         if (request.TipoClienteID == 1)
         {
-            if (string.IsNullOrWhiteSpace(request.Nombre) ||
-                string.IsNullOrWhiteSpace(request.Apellido1))
-            {
-                return ResultadoRegistroCliente.Error(
-                    "El nombre y el primer apellido son obligatorios.");
-            }
-
             var persona = new Persona
             {
                 Cedula = identificacion,
                 Nombre = request.Nombre.Trim(),
                 Apellido1 = request.Apellido1.Trim(),
-                Apellido2 = request.Apellido2.Trim(),
+                Apellido2 = (request.Apellido2 ?? string.Empty).Trim(),
                 EstadoID = request.EstadoID ?? 1
             };
 
-            clienteId =
-                await registroClienteAD.RegistrarPersonaFisicaAsync(
-                    persona,
-                    telefono,
-                    correo,
-                    direccion,
-                    cliente,
-                    cancellationToken);
+            clienteId = await registroClienteAD.RegistrarPersonaFisicaAsync(
+                persona, telefono, correo, direccion, cliente, cancellationToken);
         }
         else
         {
-            if (string.IsNullOrWhiteSpace(request.RazonSocial))
-            {
-                return ResultadoRegistroCliente.Error(
-                    "La razón social es obligatoria.");
-            }
-
             var empresa = new Empresa
             {
                 Cedula = identificacion,
@@ -130,48 +99,78 @@ public sealed class RegistroClienteLogica(
                 EstadoID = request.EstadoID ?? 1
             };
 
-            clienteId =
-                await registroClienteAD.RegistrarPersonaJuridicaAsync(
-                    empresa,
-                    telefono,
-                    correo,
-                    direccion,
-                    cliente,
-                    cancellationToken);
+            clienteId = await registroClienteAD.RegistrarPersonaJuridicaAsync(
+                empresa, telefono, correo, direccion, cliente, cancellationToken);
         }
 
         return ResultadoRegistroCliente.Exito(clienteId);
+    }
+
+    private static Dictionary<string, string> Validar(RegistrarClienteRequest request)
+    {
+        var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (request.TipoClienteID is not 1 and not 2)
+            errores["tipoClienteID"] = "Seleccione un tipo de cliente válido.";
+
+        if (request.TipoClienteID == 1 && !ValidacionesCliente.EsCedulaFisicaValida(request.Cedula))
+            errores["cedula"] = $"La cédula de persona física debe tener {ValidacionesCliente.LongitudCedulaFisica} dígitos.";
+        else if (request.TipoClienteID == 2 && !ValidacionesCliente.EsCedulaJuridicaValida(request.Cedula))
+            errores["cedula"] = $"La cédula jurídica debe tener {ValidacionesCliente.LongitudCedulaJuridica} dígitos.";
+
+        if (request.TipoClienteID == 1)
+        {
+            if (!ValidacionesCliente.EsTextoObligatorioValido(request.Nombre, ValidacionesCliente.LongitudMaxNombre))
+                errores["nombre"] = $"El nombre es obligatorio y no puede exceder {ValidacionesCliente.LongitudMaxNombre} caracteres.";
+
+            if (!ValidacionesCliente.EsTextoObligatorioValido(request.Apellido1, ValidacionesCliente.LongitudMaxApellido))
+                errores["apellido1"] = $"El primer apellido es obligatorio y no puede exceder {ValidacionesCliente.LongitudMaxApellido} caracteres.";
+
+            if (!ValidacionesCliente.EsTextoOpcionalValido(request.Apellido2, ValidacionesCliente.LongitudMaxApellido))
+                errores["apellido2"] = $"El segundo apellido no puede exceder {ValidacionesCliente.LongitudMaxApellido} caracteres.";
+        }
+        else
+        {
+            if (!ValidacionesCliente.EsTextoObligatorioValido(request.RazonSocial, ValidacionesCliente.LongitudMaxRazonSocial))
+                errores["razonSocial"] = $"La razón social es obligatoria y no puede exceder {ValidacionesCliente.LongitudMaxRazonSocial} caracteres.";
+        }
+
+        if (!ValidacionesCliente.EsTelefonoValido(request.Telefono))
+            errores["telefono"] = $"El teléfono debe tener {ValidacionesCliente.LongitudTelefono} dígitos.";
+
+        if (!ValidacionesCliente.EsCorreoValido(request.Correo))
+            errores["correo"] = "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
+
+        if (request.DistritoID <= 0)
+            errores["distritoID"] = "Seleccione un distrito válido.";
+
+        if (!ValidacionesCliente.EsTextoObligatorioValido(request.DireccionExacta, ValidacionesCliente.LongitudMaxDireccion))
+            errores["direccionExacta"] = $"La dirección es obligatoria y no puede exceder {ValidacionesCliente.LongitudMaxDireccion} caracteres.";
+
+        if (request.TipoPagoID <= 0)
+            errores["tipoPagoID"] = "Seleccione una condición de pago válida.";
+
+        return errores;
     }
 }
 
 public sealed class ResultadoRegistroCliente
 {
     public bool EsExitoso { get; init; }
-
     public bool EsConflicto { get; init; }
-
     public int? ClienteId { get; init; }
-
     public string Mensaje { get; init; } = string.Empty;
+    public Dictionary<string, string> Errores { get; init; } = new();
 
     public static ResultadoRegistroCliente Exito(int clienteId) =>
-        new()
-        {
-            EsExitoso = true,
-            ClienteId = clienteId,
-            Mensaje = "Cliente registrado correctamente."
-        };
+        new() { EsExitoso = true, ClienteId = clienteId, Mensaje = "Cliente registrado correctamente." };
 
     public static ResultadoRegistroCliente Error(string mensaje) =>
-        new()
-        {
-            Mensaje = mensaje
-        };
+        new() { Mensaje = mensaje };
+
+    public static ResultadoRegistroCliente ErrorConCampos(string mensaje, Dictionary<string, string> errores) =>
+        new() { Mensaje = mensaje, Errores = errores };
 
     public static ResultadoRegistroCliente Conflicto(string mensaje) =>
-        new()
-        {
-            EsConflicto = true,
-            Mensaje = mensaje
-        };
+        new() { EsConflicto = true, Mensaje = mensaje };
 }
