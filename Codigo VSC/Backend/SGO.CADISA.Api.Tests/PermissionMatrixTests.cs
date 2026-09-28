@@ -1,0 +1,84 @@
+﻿using System.Net;
+using SGO.CADISA.Api.Authorization;
+using Xunit;
+
+namespace SGO.CADISA.Api.Tests;
+
+public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
+{
+    private static readonly string[] AdministratorOnly = [CadisaRoles.Administrador];
+    private static readonly string[] ClientManagement  = [CadisaRoles.Administrador, CadisaRoles.Operaciones];
+    private static readonly string[] AnyAuthenticated  = CadisaRoles.All;
+
+    private readonly CadisaApiFactory _factory;
+
+    public PermissionMatrixTests(CadisaApiFactory factory) => _factory = factory;
+
+    public static TheoryData<string, string, string[]> Matrix => new()
+    {
+        { "GET",  "/api/users",                                    AdministratorOnly },
+        { "POST", "/api/users",                                    AdministratorOnly },
+        { "PUT",  "/api/users/1/role",                             AdministratorOnly },
+        { "POST", "/api/users/1/activation",                       AdministratorOnly },
+        { "POST", "/api/clientes",                                 AdministratorOnly },
+        { "PUT",  "/api/clientes/1",                               AdministratorOnly },
+        { "GET",  "/api/system/status",                            AdministratorOnly },
+
+        { "GET", "/api/clientes/buscar?termino=ana",               ClientManagement },
+        { "GET", "/api/clientes/1",                                ClientManagement },
+        { "GET", "/api/catalogos/provincias",                      ClientManagement },
+        { "GET", "/api/catalogos/cantones?provinciaId=1",          ClientManagement },
+        { "GET", "/api/catalogos/distritos?cantonId=1",            ClientManagement },
+        { "GET", "/api/catalogos/tipos-pago",                      ClientManagement },
+
+        { "GET",  "/api/auth/me",                                  AnyAuthenticated },
+        { "POST", "/api/auth/logout",                              AnyAuthenticated },
+        { "GET",  "/api/usuarios/obtener-usuario?usuarioId=1",     AnyAuthenticated },
+        { "PUT",  "/api/usuarios/cambiar-contrase\u00f1a",          AnyAuthenticated },
+    };
+
+    [Theory]
+    [MemberData(nameof(Matrix))]
+    public async Task RolesNoAutorizadosRecibenRechazo(string method, string path, string[] allowedRoles)
+    {
+        foreach (var role in CadisaRoles.All.Except(allowedRoles))
+        {
+            using var client = _factory.CreateClientForRole(role);
+            using var request = new HttpRequestMessage(new HttpMethod(method), path);
+            var response = await client.SendAsync(request);
+
+            Assert.True(
+                response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized,
+                $"El rol '{role}' no debe acceder a {method} {path}, pero la API respondio {(int)response.StatusCode}.");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Matrix))]
+    public async Task RolesAutorizadosNOrecibenRechazoDeAutorizacion(string method, string path, string[] allowedRoles)
+    {
+        foreach (var role in allowedRoles)
+        {
+            using var client = _factory.CreateClientForRole(role);
+            using var request = new HttpRequestMessage(new HttpMethod(method), path);
+            var response = await client.SendAsync(request);
+
+            Assert.False(
+                response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
+                $"El rol '{role}' SI debe poder acceder a {method} {path}, pero la API respondio {(int)response.StatusCode}.");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Matrix))]
+    public async Task SolicitudesAnonimasRecibenRechazo(string method, string path, string[] _)
+    {
+        using var client = _factory.CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        var response = await client.SendAsync(request);
+
+        Assert.True(
+            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
+            $"Una solicitud anonima a {method} {path} debe rechazarse, pero la API respondio {(int)response.StatusCode}.");
+    }
+}

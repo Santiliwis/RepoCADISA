@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -8,14 +7,15 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using SGO.CADISA.Api.Authorization;
+using SGO.CADISA.Application.LogicaNegocio.Clientes.Validaciones;
 using SGO.CADISA.Infrastructure.Persistence;
 
 namespace SGO.CADISA.Api;
 
 public static class AuthenticationEndpoints
 {
-    private static readonly string[] AllowedRoles =
-        ["Administrador", "Operaciones", "Técnico", "Gerente", "Facturación"];
+    private static readonly string[] AllowedRoles = CadisaRoles.All;
 
     public static IEndpointRouteBuilder MapAuthenticationEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -29,7 +29,7 @@ public static class AuthenticationEndpoints
             .RequireAuthorization();
 
         var users = endpoints.MapGroup("/api/users").WithTags("Usuarios")
-            .RequireAuthorization(policy => policy.RequireRole("Administrador"));
+            .RequireAuthorization(CadisaPolicies.AdministratorOnly);
         users.MapGet("", ListUsersAsync);
         users.MapPost("", CreateUserAsync);
         users.MapPut("/{id:int}/role", AssignRoleAsync);
@@ -62,12 +62,14 @@ public static class AuthenticationEndpoints
         CadisaDbContext db, CancellationToken cancellationToken)
     {
         if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
-        var email = request.Email?.Trim().ToUpperInvariant();
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(request.Password))
+
+        var emailIngresado = request.Email?.Trim();
+        if (string.IsNullOrWhiteSpace(emailIngresado) || string.IsNullOrEmpty(request.Password))
             return Results.BadRequest(new { message = "Ingrese correo y contraseña." });
 
+        var normalizedEmail = emailIngresado.ToUpperInvariant();
         var user = await db.Users.Include(u => u.Role)
-            .FirstOrDefaultAsync(u => u.NormalizedEmail == email, cancellationToken);
+            .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken);
         var validPassword = user is not null && user.PasswordHash is not null &&
             new PasswordHasher<SecurityUser>().VerifyHashedPassword(user, user.PasswordHash, request.Password)
                 != PasswordVerificationResult.Failed;
@@ -75,7 +77,7 @@ public static class AuthenticationEndpoints
         db.SecurityAudits.Add(new SecurityAudit
         {
             UserId = user?.Id,
-            AttemptedEmail = request.Email?.Trim(),
+            AttemptedEmail = emailIngresado,
             Event = validPassword && active ? "InicioSesion" : "AccesoRechazado"
         });
         await db.SaveChangesAsync(cancellationToken);
@@ -101,15 +103,28 @@ public static class AuthenticationEndpoints
         CadisaDbContext db, CancellationToken cancellationToken)
     {
         if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
-        if (request.Token?.Length != 64 || !GoodPassword(request.Password))
-            return Results.BadRequest(new { message = "Enlace inválido o contraseña insuficiente." });
 
-        var hash = HashToken(request.Token);
+        var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!ValidacionesUsuario.EsTokenValido(request.Token))
+            errores["token"] = "El código de activación no es válido.";
+        if (!ValidacionesUsuario.EsPasswordValido(request.Password))
+            errores["password"] = $"La contraseña debe tener al menos {ValidacionesUsuario.LongitudMinPassword} caracteres, con mayúscula, minúscula y número.";
+
+        if (errores.Count > 0)
+        {
+            return Results.BadRequest(new
+            {
+                mensaje = "Revise los datos indicados antes de continuar.",
+                errores
+            });
+        }
+
+        var hash = HashToken(request.Token!);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var activation = await db.Activations.FirstOrDefaultAsync(a => a.TokenHash == hash,
             cancellationToken);
         if (activation is null || activation.UsedAtUtc is not null || activation.ExpiresAtUtc <= DateTime.UtcNow)
-            return Results.BadRequest(new { message = "El enlace de activación no es válido o venció." });
+            return Results.BadRequest(new { mensaje = "El enlace de activación no es válido o venció." });
 
         var updated = await db.Activations.Where(a => a.Id == activation.Id && a.UsedAtUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(a => a.UsedAtUtc, DateTime.UtcNow),
@@ -141,17 +156,34 @@ public static class AuthenticationEndpoints
         CadisaDbContext db, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
         if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
-        var name = request.Name?.Trim();
-        var email = request.Email?.Trim();
-        if (string.IsNullOrWhiteSpace(name) || name.Length > 150 ||
-            string.IsNullOrWhiteSpace(email) || email.Length > 254 ||
-            !new EmailAddressAttribute().IsValid(email) || !AllowedRoles.Contains(request.Role))
-            return Results.BadRequest(new { message = "Revise nombre, correo y rol." });
-        // La comparación se traduce a SQL y usa el índice de la columna calculada.
+
+        var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (!ValidacionesUsuario.EsNombreValido(request.Name))
+            errores["nombre"] = $"El nombre es obligatorio y no puede exceder {ValidacionesUsuario.LongitudMaxNombre} caracteres.";
+
+        if (!ValidacionesUsuario.EsCorreoValido(request.Email))
+            errores["correo"] = "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
+
+        if (!ValidacionesUsuario.EsRolValido(request.Role, AllowedRoles))
+            errores["rol"] = "Seleccione un rol válido.";
+
+        if (errores.Count > 0)
+        {
+            return Results.BadRequest(new
+            {
+                mensaje = "Revise los datos indicados antes de guardar.",
+                errores
+            });
+        }
+
+        var name = request.Name!.Trim();
+        var email = request.Email!.Trim();
+
 #pragma warning disable CA1862
         if (await db.Users.AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant(), cancellationToken))
 #pragma warning restore CA1862
-            return Results.Conflict(new { message = "Ese correo ya está registrado." });
+            return Results.Conflict(new { mensaje = "Ese correo ya está registrado." });
 
         var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken);
         var pendingId = await StateIdAsync(db, "Pendiente", cancellationToken);
@@ -181,7 +213,7 @@ public static class AuthenticationEndpoints
         }
         catch (DbUpdateException)
         {
-            return Results.Conflict(new { message = "No se pudo crear la cuenta; revise si el correo ya existe." });
+            return Results.Conflict(new { mensaje = "No se pudo crear la cuenta; revise si el correo ya existe." });
         }
         return Results.Created($"/api/users/{user.Id}",
             new { user.Id, user.Name, user.Email, role = role.Name, activationToken = token });
@@ -192,21 +224,27 @@ public static class AuthenticationEndpoints
         CadisaDbContext db, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
         if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
-        if (!AllowedRoles.Contains(request.Role)) return Results.BadRequest();
+
+        if (!ValidacionesUsuario.EsRolValido(request.Role, AllowedRoles))
+            return Results.BadRequest(new
+            {
+                mensaje = "Rol inválido.",
+                errores = new Dictionary<string, string> { ["rol"] = "Seleccione un rol válido." }
+            });
+
         var user = await db.Users.Include(u => u.Role)
-            .FirstOrDefaultAsync(u => u.Id == id,
-            cancellationToken);
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null) return Results.NotFound();
         var activeId = await StateIdAsync(db, "Activo", cancellationToken);
         if (user.StateId != activeId)
-            return Results.Conflict(new { message = "La cuenta debe estar activa para cambiar su rol." });
+            return Results.Conflict(new { mensaje = "La cuenta debe estar activa para cambiar su rol." });
         var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken);
         if (role is null) return Results.BadRequest();
         if (user.RoleId == role.Id) return Results.NoContent();
         if (user.Role.Name == "Administrador" && role.Name != "Administrador" &&
             !await db.Users.AnyAsync(u => u.Id != id && u.Role.Name == "Administrador" &&
                 u.StateId == activeId, cancellationToken))
-            return Results.Conflict(new { message = "Debe quedar al menos un administrador activo." });
+            return Results.Conflict(new { mensaje = "Debe quedar al menos un administrador activo." });
 
         var previousRole = user.Role.Name;
         user.RoleId = role.Id;
@@ -230,7 +268,7 @@ public static class AuthenticationEndpoints
         if (user is null) return Results.NotFound();
         var pendingId = await StateIdAsync(db, "Pendiente", cancellationToken);
         if (user.StateId != pendingId)
-            return Results.Conflict(new { message = "Solo las cuentas pendientes necesitan un código nuevo." });
+            return Results.Conflict(new { mensaje = "Solo las cuentas pendientes necesitan un código nuevo." });
 
         var now = DateTime.UtcNow;
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -265,10 +303,6 @@ public static class AuthenticationEndpoints
                where category.Name == "Acceso" && state.NombreEstado == name
                select (int?)state.EstadoID).FirstOrDefaultAsync(cancellationToken);
 
-    private static bool GoodPassword(string? password) =>
-        password is { Length: >= 12 } && password.Any(char.IsUpper) &&
-        password.Any(char.IsLower) && password.Any(char.IsDigit);
-
     private static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
@@ -285,9 +319,9 @@ public static class AuthenticationEndpoints
         var email = configuration["BootstrapAdmin:Email"]?.Trim();
         var password = configuration["BootstrapAdmin:Password"];
         if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(password)) return;
-        if (string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email) ||
-            !GoodPassword(password))
-            throw new InvalidOperationException("Configure BootstrapAdmin:Email y una contraseña de 12+ caracteres con mayúscula, minúscula y número.");
+        if (!ValidacionesUsuario.EsCorreoValido(email) ||
+            !ValidacionesUsuario.EsPasswordValido(password))
+            throw new InvalidOperationException($"Configure BootstrapAdmin:Email y una contraseña de {ValidacionesUsuario.LongitudMinPassword}+ caracteres con mayúscula, minúscula y número.");
 
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CadisaDbContext>();
@@ -298,7 +332,10 @@ public static class AuthenticationEndpoints
             ?? throw new InvalidOperationException("Falta el estado Activo de acceso en la base de datos.");
         var user = new SecurityUser
         {
-            Name = "Administrador inicial", Email = email!, RoleId = role.Id, StateId = activeId
+            Name = "Administrador inicial",
+            Email = email!,
+            RoleId = role.Id,
+            StateId = activeId
         };
         user.PasswordHash = new PasswordHasher<SecurityUser>().HashPassword(user, password!);
         db.Users.Add(user);

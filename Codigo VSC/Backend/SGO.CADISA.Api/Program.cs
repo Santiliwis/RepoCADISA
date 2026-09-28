@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Api;
+using SGO.CADISA.Api.Authorization;
+using SGO.CADISA.Api.ErrorHandling;
 using SGO.CADISA.Application.InterfazLN;
 using SGO.CADISA.Application.LogicaNegocio.UserModule;
 using SGO.CADISA.Application.SystemStatus;
@@ -22,7 +24,16 @@ builder.Services.AddScoped<BusquedaClienteLogica>();
 builder.Services.AddScoped<ActualizarClienteLogica>();
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        if (context.HttpContext.Items.TryGetValue("TrackingId", out var trackingId))
+        {
+            context.ProblemDetails.Extensions["trackingId"] = trackingId;
+        }
+    };
+});
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
@@ -83,7 +94,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             context.ShouldRenew = true;
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddCadisaAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -111,6 +122,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseRateLimiter();

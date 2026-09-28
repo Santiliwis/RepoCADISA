@@ -13,6 +13,16 @@ export interface CreatedUser extends Session {
   activationToken: string;
 }
 
+export class ValidationError extends Error {
+  errores: Record<string, string>;
+
+  constructor(mensaje: string, errores: Record<string, string>) {
+    super(mensaje);
+    this.name = "ValidationError";
+    this.errores = errores;
+  }
+}
+
 export async function getCsrfToken(): Promise<string> {
   const response = await fetch("/api/auth/csrf", { credentials: "same-origin" });
   if (!response.ok) throw new Error("No se pudo preparar la solicitud.");
@@ -28,18 +38,59 @@ async function request<T>(path: string, method: string, body?: unknown): Promise
     headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": token },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+
   if (!response.ok) {
-    const error = await response.json().catch(() => null) as { message?: string; detail?: string } | null;
-    throw new Error(error?.message ?? error?.detail ?? "No se pudo completar la operación.");
+    const error = await response.json().catch(() => null) as {
+      message?: string;
+      mensaje?: string;
+      detail?: string;
+      errores?: Record<string, string>;
+      trackingId?: string;
+    } | null;
+
+    const mensajeBase =
+      error?.mensaje ??
+      error?.message ??
+      error?.detail ??
+      "No se pudo completar la operación.";
+
+    const mensaje = error?.trackingId
+      ? `${mensajeBase} (Código de seguimiento: ${error.trackingId})`
+      : mensajeBase;
+
+    if (error?.errores) {
+      throw new ValidationError(mensaje, error.errores);
+    }
+
+    throw new Error(mensaje);
   }
+
   return response.status === 204 ? undefined as T : await response.json() as T;
 }
 
 export async function getSession(): Promise<Session | null> {
-  const response = await fetch("/api/auth/me", { credentials: "same-origin" });
-  if (response.status === 401) return null;
-  if (!response.ok) throw new Error("No se pudo comprobar la sesión.");
-  return response.json() as Promise<Session>;
+  // Reintenta hasta 10 veces con 500ms de espera entre intentos.
+  // Cubre el arranque con `iniciar-desarrollo`, donde el frontend
+  // está listo antes que la API y falla con ECONNREFUSED.
+  let ultimoError: unknown = null;
+
+  for (let intento = 0; intento < 10; intento++) {
+    try {
+      const response = await fetch("/api/auth/me", {
+        credentials: "same-origin",
+      });
+
+      if (response.status === 401) return null;
+      if (!response.ok) throw new Error("No se pudo comprobar la sesión.");
+
+      return (await response.json()) as Session;
+    } catch (error) {
+      ultimoError = error;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+
+  throw ultimoError ?? new Error("No se pudo comprobar la sesión.");
 }
 
 export function login(email: string, password: string): Promise<Session> {

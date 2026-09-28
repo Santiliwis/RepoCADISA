@@ -1,5 +1,5 @@
-using System.Net.Mail;
 using SGO.CADISA.Application.InterfazAD;
+using SGO.CADISA.Application.LogicaNegocio.Clientes.Validaciones;
 using SGO.CADISA.Application.Objetos;
 
 namespace SGO.CADISA.Application.LogicaNegocio.Clientes;
@@ -113,13 +113,17 @@ public sealed class ActualizarClienteLogica(
             request.Identificacion,
             errores);
 
-        ValidarTelefono(
-            request.Telefono,
-            errores);
+        if (!ValidacionesCliente.EsTelefonoValido(request.Telefono))
+        {
+            errores["telefono"] =
+                $"Ingrese un teléfono válido de {ValidacionesCliente.LongitudTelefono} dígitos, por ejemplo 8888-8888.";
+        }
 
-        ValidarCorreo(
-            request.Correo,
-            errores);
+        if (!ValidacionesCliente.EsCorreoValido(request.Correo))
+        {
+            errores["correo"] =
+                "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
+        }
 
         if (request.DistritoID <= 0)
         {
@@ -127,11 +131,12 @@ public sealed class ActualizarClienteLogica(
                 "Seleccione un distrito válido.";
         }
 
-        if (string.IsNullOrWhiteSpace(
-            request.DireccionExacta))
+        if (!ValidacionesCliente.EsTextoObligatorioValido(
+                request.DireccionExacta,
+                ValidacionesCliente.LongitudMaxDireccion))
         {
             errores["direccionExacta"] =
-                "Ingrese la dirección exacta del cliente.";
+                $"La dirección es obligatoria y no puede exceder {ValidacionesCliente.LongitudMaxDireccion} caracteres.";
         }
 
         if (request.TipoPagoID <= 0)
@@ -156,8 +161,8 @@ public sealed class ActualizarClienteLogica(
 
         var longitudEsperada =
             clienteActual.TipoClienteID == 1
-                ? 9
-                : 10;
+                ? ValidacionesCliente.LongitudCedulaFisica
+                : ValidacionesCliente.LongitudCedulaJuridica;
 
         if (soloDigitos.Length != longitudEsperada)
         {
@@ -182,40 +187,6 @@ public sealed class ActualizarClienteLogica(
         {
             errores["identificacion"] =
                 "La identificación pertenece al expediente y no puede modificarse desde esta opción.";
-        }
-    }
-
-    private static void ValidarTelefono(
-        string telefono,
-        Dictionary<string, string> errores)
-    {
-        var soloDigitos =
-            new string(
-                telefono
-                    .Where(char.IsDigit)
-                    .ToArray());
-
-        if (soloDigitos.Length != 8)
-        {
-            errores["telefono"] =
-                "Ingrese un teléfono válido de 8 dígitos, por ejemplo 8888-8888.";
-        }
-    }
-
-    private static void ValidarCorreo(
-        string correo,
-        Dictionary<string, string> errores)
-    {
-        if (!MailAddress.TryCreate(
-            correo,
-            out var direccionCorreo)
-            || !string.Equals(
-                direccionCorreo.Address,
-                correo,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            errores["correo"] =
-                "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
         }
     }
 }
