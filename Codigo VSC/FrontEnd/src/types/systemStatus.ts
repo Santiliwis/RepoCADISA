@@ -6,7 +6,6 @@ export interface SystemStatus {
   checkedAtUtc: string;
 }
 
-export type SystemStatusState =
-  | { state: "loading" }
+export type SystemStatusResult =
   | { state: "loaded"; value: SystemStatus }
   | { state: "error" };

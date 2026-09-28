@@ -3,8 +3,7 @@ USE CADISADB;
 GO
 
 
-ALTER TABLE Usuario
-ADD Contraseña VARCHAR(12) ;
+-- Las credenciales de Usuario se gestionan con PasswordHash en Sprint1Seguridad.sql.
 
 /* =========================================================
    1. DISTRITO

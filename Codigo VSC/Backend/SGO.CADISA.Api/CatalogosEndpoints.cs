@@ -1,3 +1,4 @@
+using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazAD;
 
 namespace SGO.CADISA.Api;
@@ -7,51 +8,46 @@ public static class CatalogosEndpoints
     public static IEndpointRouteBuilder MapCatalogosEndpoints(
         this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/catalogos/provincias", async (
+        var catalogos = app.MapGroup("/api/catalogos")
+            .RequireAuthorization(CadisaPolicies.ClientManagement);
+
+        catalogos.MapGet("/provincias", async (
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
         {
             var provincias =
-                await catalogosAD.ObtenerProvinciasAsync(
-                    cancellationToken);
-
+                await catalogosAD.ObtenerProvinciasAsync(cancellationToken);
             return Results.Ok(provincias);
         });
 
-        app.MapGet("/api/catalogos/cantones", async (
+        catalogos.MapGet("/cantones", async (
             int provinciaId,
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
         {
             var cantones =
                 await catalogosAD.ObtenerCantonesPorProvinciaAsync(
-                    provinciaId,
-                    cancellationToken);
-
+                    provinciaId, cancellationToken);
             return Results.Ok(cantones);
         });
 
-        app.MapGet("/api/catalogos/distritos", async (
+        catalogos.MapGet("/distritos", async (
             int cantonId,
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
         {
             var distritos =
                 await catalogosAD.ObtenerDistritosPorCantonAsync(
-                    cantonId,
-                    cancellationToken);
-
+                    cantonId, cancellationToken);
             return Results.Ok(distritos);
         });
 
-        app.MapGet("/api/catalogos/tipos-pago", async (
+        catalogos.MapGet("/tipos-pago", async (
             IClienteCatalogosAD catalogosAD,
             CancellationToken cancellationToken) =>
         {
             var tiposPago =
-                await catalogosAD.ObtenerTiposPagoAsync(
-                    cancellationToken);
-
+                await catalogosAD.ObtenerTiposPagoAsync(cancellationToken);
             return Results.Ok(tiposPago);
         });
 
