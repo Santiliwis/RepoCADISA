@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { cambiarContraseña } from "../api/useraApi";
+import { CambioContraseñaError, cambiarContraseña } from "../api/useraApi";
 
 function BotonCambiarContrasena() {
   return (
@@ -41,6 +41,7 @@ export function CambiarContrasenaPage() {
   const [mensaje, setMensaje] = useState("");
   const [mensajeExitoso, setMensajeExitoso] = useState(false);
   const [criterios, setCriterios] = useState<string[]>([]);
+  const [contraseñaActualIncorrecta, setContraseñaActualIncorrecta] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [erroresCampos, setErroresCampos] = useState<Record<string, string>>({});
 
@@ -49,6 +50,7 @@ export function CambiarContrasenaPage() {
     setMensaje("");
     setMensajeExitoso(false);
     setCriterios([]);
+    setContraseñaActualIncorrecta(false);
     setErroresCampos({});
 
     const errores: Record<string, string> = {};
@@ -85,11 +87,19 @@ export function CambiarContrasenaPage() {
       setCriterios(respuesta.criteriosIncumplidos ?? []);
       window.setTimeout(() => navigate("/mi-cuenta"), 1200);
     } catch (error) {
-      setMensaje(
-        error instanceof Error
-          ? error.message
-          : "No fue posible cambiar la contraseña."
-      );
+      if (error instanceof CambioContraseñaError) {
+        setMensaje(error.message);
+        setCriterios(error.criteriosIncumplidos);
+        setContraseñaActualIncorrecta(
+          error.criteriosIncumplidos.includes("La contraseña actual no es correcta.")
+        );
+      } else {
+        setMensaje(
+          error instanceof Error
+            ? error.message
+            : "No fue posible cambiar la contraseña."
+        );
+      }
     } finally {
       setGuardando(false);
     }
@@ -131,6 +141,11 @@ export function CambiarContrasenaPage() {
                     <li key={criterio}>{criterio}</li>
                   ))}
                 </ul>
+              )}
+              {contraseñaActualIncorrecta && (
+                <p>
+                  ¿Olvidó su contraseña? <Link to="/olvide-contrasena">Recupérela aquí</Link>.
+                </p>
               )}
             </div>
           )}

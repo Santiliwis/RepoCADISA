@@ -7,8 +7,10 @@ import { modules } from "./modules";
 import { ActivatePage } from "./pages/ActivatePage";
 import { ClientesPage } from "./pages/ClientesPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ModulePage } from "./pages/ModulePage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
 import { UsersPage } from "./pages/UsersPage";
 import { CambiarContrasenaPage, Usuario } from "./pages/Usuario";
@@ -45,6 +47,8 @@ export async function systemStatusLoader({ request }: LoaderFunctionArgs): Promi
 export const routes: RouteObject[] = [
   { path: "/iniciar-sesion", element: <LoginPage /> },
   { path: "/activar-cuenta", element: <ActivatePage /> },
+  { path: "/olvide-contrasena", element: <ForgotPasswordPage /> },
+  { path: "/restablecer-contrasena", element: <ResetPasswordPage /> },
   {
     id: "app",
     loader: requireSession,

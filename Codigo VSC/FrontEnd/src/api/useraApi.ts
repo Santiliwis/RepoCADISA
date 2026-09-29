@@ -10,6 +10,16 @@ export type cambiarContraseñaResponse = {
   criteriosIncumplidos?: string[];
 };
 
+export class CambioContraseñaError extends Error {
+  criteriosIncumplidos: string[];
+
+  constructor(mensaje: string, criteriosIncumplidos: string[]) {
+    super(mensaje);
+    this.name = "CambioContraseñaError";
+    this.criteriosIncumplidos = criteriosIncumplidos;
+  }
+}
+
 export async function cambiarContraseña(
   solicitud: cambiarContraseñaRequest,
 ): Promise<cambiarContraseñaResponse> {
@@ -22,7 +32,10 @@ export async function cambiarContraseña(
   });
   const datos = await response.json().catch(() => null) as cambiarContraseñaResponse | null;
   if (!response.ok) {
-    throw new Error(datos?.mensaje ?? "No fue posible cambiar la contraseña.");
+    throw new CambioContraseñaError(
+      datos?.mensaje ?? "No fue posible cambiar la contraseña.",
+      datos?.criteriosIncumplidos ?? [],
+    );
   }
   return datos ?? { mensaje: "Contraseña actualizada." };
 }

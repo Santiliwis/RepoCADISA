@@ -91,6 +91,10 @@ export function LoginPage() {
             <ErrorCampo campo="password" />
           </div>
 
+          <p className="helper-text">
+            <Link to="/olvide-contrasena">¿Olvidó su contraseña?</Link>
+          </p>
+
           <button className="primary-button" disabled={busy}>
             {busy ? "Ingresando…" : "Ingresar"}
           </button>

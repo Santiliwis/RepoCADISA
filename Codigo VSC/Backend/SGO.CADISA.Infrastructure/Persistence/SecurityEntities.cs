@@ -47,3 +47,12 @@ public sealed class SecurityAudit
     public string? Detail { get; set; }
     public DateTime AtUtc { get; set; } = DateTime.UtcNow;
 }
+
+public sealed class PasswordReset
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? UsedAtUtc { get; set; }
+}

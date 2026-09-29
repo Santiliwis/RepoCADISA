@@ -105,6 +105,14 @@ export function activate(token: string, password: string): Promise<void> {
   return request("/api/auth/activate", "POST", { token, password });
 }
 
+export function forgotPassword(email: string): Promise<{ mensaje: string }> {
+  return request("/api/auth/forgot-password", "POST", { email });
+}
+
+export function resetPassword(token: string, password: string): Promise<void> {
+  return request("/api/auth/reset-password", "POST", { token, password });
+}
+
 export async function listUsers(): Promise<UserSummary[]> {
   const response = await fetch("/api/users", { credentials: "same-origin" });
   if (!response.ok) throw new Error("No se pudieron cargar los usuarios.");

@@ -7,4 +7,5 @@
   <Folder Name="/Pruebas/">
     <Project Path="Pruebas/SGO.CADISA.Application.Tests/SGO.CADISA.Application.Tests.csproj" />
   </Folder>
+  <Project Path="../hash-temp-tool/hash-temp-tool.csproj" />
 </Solution>

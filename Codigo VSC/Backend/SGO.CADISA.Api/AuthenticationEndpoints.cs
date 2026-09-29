@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Api.Authorization;
+using SGO.CADISA.Application.InterfazServicios;
 using SGO.CADISA.Application.LogicaNegocio.Clientes.Validaciones;
 using SGO.CADISA.Infrastructure.Persistence;
 
@@ -17,6 +18,12 @@ public static class AuthenticationEndpoints
 {
     private static readonly string[] AllowedRoles = CadisaRoles.All;
 
+    private static readonly Action<ILogger, Exception?> LogFalloEnvioRecuperacion =
+        LoggerMessage.Define(
+            LogLevel.Error,
+            new EventId(1, nameof(AuthenticationEndpoints)),
+            "No se pudo enviar el correo de recuperación de contraseña.");
+
     public static IEndpointRouteBuilder MapAuthenticationEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/auth").WithTags("Acceso");
@@ -25,6 +32,8 @@ public static class AuthenticationEndpoints
             .AllowAnonymous();
         auth.MapPost("/login", LoginAsync).RequireRateLimiting("login").AllowAnonymous();
         auth.MapPost("/activate", ActivateAsync).AllowAnonymous();
+        auth.MapPost("/forgot-password", ForgotPasswordAsync).RequireRateLimiting("password-reset").AllowAnonymous();
+        auth.MapPost("/reset-password", ResetPasswordAsync).RequireRateLimiting("password-reset").AllowAnonymous();
         auth.MapPost("/logout", LogoutAsync).RequireAuthorization();
         auth.MapGet("/me", (ClaimsPrincipal principal) => Results.Ok(ToSession(principal)))
             .RequireAuthorization();
@@ -138,6 +147,117 @@ public static class AuthenticationEndpoints
         user.PasswordHash = new PasswordHasher<SecurityUser>().HashPassword(user, request.Password!);
         user.StateId = activeId.Value;
         db.SecurityAudits.Add(new SecurityAudit { UserId = user.Id, Event = "CuentaActivada" });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> ForgotPasswordAsync(
+        ForgotPasswordRequest request, HttpContext http, IAntiforgery antiforgery,
+        CadisaDbContext db, IEmailService emailService, IConfiguration configuration,
+        ILogger<Program> logger, CancellationToken cancellationToken)
+    {
+        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+
+        var emailIngresado = request.Email?.Trim();
+        if (!ValidacionesUsuario.EsCorreoValido(emailIngresado))
+        {
+            return Results.BadRequest(new
+            {
+                mensaje = "Revise los datos indicados antes de continuar.",
+                errores = new Dictionary<string, string> { ["correo"] = "Ingrese un correo válido, por ejemplo nombre@dominio.com." }
+            });
+        }
+
+        const string mensajeGenerico = "Si el correo está registrado, recibirá instrucciones para restablecer su contraseña.";
+        var normalizedEmail = emailIngresado!.ToUpperInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellationToken);
+        var active = await IsActiveAsync(db, user, cancellationToken);
+
+        if (user is not null && active)
+        {
+            var now = DateTime.UtcNow;
+            var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await db.PasswordResets.Where(r => r.UserId == user.Id && r.UsedAtUtc == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.UsedAtUtc, now), cancellationToken);
+            db.PasswordResets.Add(new PasswordReset
+            {
+                UserId = user.Id,
+                TokenHash = HashToken(token),
+                ExpiresAtUtc = now.AddMinutes(30)
+            });
+            db.SecurityAudits.Add(new SecurityAudit { UserId = user.Id, Event = "SolicitudResetContrasena" });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            var frontendOrigin = configuration["Frontend:Origin"] ?? "http://localhost:5173";
+            var enlace = $"{frontendOrigin}/restablecer-contrasena?token={token}";
+            try
+            {
+                await emailService.EnviarAsync(user.Email, "Recuperación de contraseña - CADISA",
+                    $"<p>Recibimos una solicitud para restablecer su contraseña.</p>" +
+                    $"<p><a href=\"{enlace}\">Haga clic aquí para crear una nueva contraseña</a>. El enlace vence en 30 minutos.</p>" +
+                    "<p>Si usted no solicitó este cambio, ignore este correo.</p>",
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // No se debe filtrar al cliente si el envío falla; el token ya quedó guardado y sigue siendo válido.
+                LogFalloEnvioRecuperacion(logger, ex);
+            }
+        }
+        else
+        {
+            db.SecurityAudits.Add(new SecurityAudit { AttemptedEmail = emailIngresado, Event = "SolicitudResetContrasenaRechazada" });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return Results.Ok(new { mensaje = mensajeGenerico });
+    }
+
+    private static async Task<IResult> ResetPasswordAsync(
+        ResetPasswordRequest request, HttpContext http, IAntiforgery antiforgery,
+        CadisaDbContext db, CancellationToken cancellationToken)
+    {
+        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+
+        var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!ValidacionesUsuario.EsTokenValido(request.Token))
+            errores["token"] = "El enlace de recuperación no es válido.";
+        if (!ValidacionesUsuario.EsPasswordValido(request.Password))
+            errores["password"] = $"La contraseña debe tener al menos {ValidacionesUsuario.LongitudMinPassword} caracteres, con mayúscula, minúscula y número.";
+
+        if (errores.Count > 0)
+        {
+            return Results.BadRequest(new
+            {
+                mensaje = "Revise los datos indicados antes de continuar.",
+                errores
+            });
+        }
+
+        var hash = HashToken(request.Token!);
+        var now = DateTime.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var reset = await db.PasswordResets.FirstOrDefaultAsync(r => r.TokenHash == hash, cancellationToken);
+        if (reset is null || reset.UsedAtUtc is not null || reset.ExpiresAtUtc <= now)
+        {
+            db.SecurityAudits.Add(new SecurityAudit { UserId = reset?.UserId, Event = "ResetContrasenaFracaso" });
+            await db.SaveChangesAsync(cancellationToken);
+            return Results.BadRequest(new { mensaje = "El enlace de recuperación no es válido o venció. Solicite uno nuevo." });
+        }
+
+        var updated = await db.PasswordResets.Where(r => r.Id == reset.Id && r.UsedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.UsedAtUtc, now), cancellationToken);
+        if (updated != 1) return Results.Conflict();
+        await db.PasswordResets.Where(r => r.UserId == reset.UserId && r.Id != reset.Id && r.UsedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.UsedAtUtc, now), cancellationToken);
+
+        var user = await db.Users.FindAsync([reset.UserId], cancellationToken);
+        if (user is null) return Results.Problem(statusCode: 500);
+        user.PasswordHash = new PasswordHasher<SecurityUser>().HashPassword(user, request.Password!);
+        db.SecurityAudits.Add(new SecurityAudit { UserId = user.Id, Event = "ResetContrasenaExitoso" });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Results.NoContent();
@@ -346,6 +466,8 @@ public static class AuthenticationEndpoints
 
 public sealed record LoginRequest(string? Email, string? Password);
 public sealed record ActivateRequest(string? Token, string? Password);
+public sealed record ForgotPasswordRequest(string? Email);
+public sealed record ResetPasswordRequest(string? Token, string? Password);
 public sealed record CreateUserRequest(string? Name, string? Email, string? Role);
 public sealed record AssignRoleRequest(string? Role);
 public sealed record UserSummary(int Id, string Name, string Email, string Role, string Status);

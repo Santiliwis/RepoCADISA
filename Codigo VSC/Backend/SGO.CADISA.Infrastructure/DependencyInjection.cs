@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SGO.CADISA.Application.InterfazAD;
+using SGO.CADISA.Application.InterfazServicios;
 using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure.Persistence;
 using SGO.CADISA.Infrastructure.Persistence.AccesoDatos;
+using SGO.CADISA.Infrastructure.Servicios;
 
 namespace SGO.CADISA.Infrastructure;
 
@@ -35,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IActualizarClienteAD, ActualizarClienteAD>();
         services.AddScoped<IUsuarioAD, UsuarioAD>();
         services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+        services.AddScoped<IEmailService, SmtpEmailService>();
         return services;
     }
 }

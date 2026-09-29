@@ -35,6 +35,7 @@
         <Compile Include="..\Logicas\Soporte\InterfazAD\IContactoAD.cs" Link="InterfazAD\IContactoAD.cs" />
         <Compile Include="..\Logicas\Soporte\InterfazAD\IUsuarioAD.cs" Link="InterfazAD\IUsuarioAD.cs" />
         <Compile Include="..\Logicas\Soporte\InterfazLN\IUsuarioLN.cs" Link="InterfazLN\IUsuarioLN.cs" />
+        <Compile Include="..\Logicas\Soporte\InterfazServicios\IEmailService.cs" Link="InterfazServicios\IEmailService.cs" />
 
         <Compile Include="..\Logicas\Soporte\InterfazAD\IClienteAD.cs" Link="InterfazAD\IClienteAD.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\CatalogosCliente.cs" Link="Objetos\CatalogosCliente.cs" />

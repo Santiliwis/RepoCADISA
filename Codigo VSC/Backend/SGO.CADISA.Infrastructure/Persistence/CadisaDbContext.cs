@@ -23,6 +23,7 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
     public DbSet<StateCategory> StateCategories => Set<StateCategory>();
     public DbSet<UserActivation> Activations => Set<UserActivation>();
     public DbSet<SecurityAudit> SecurityAudits => Set<SecurityAudit>();
+    public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,6 +80,17 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(audit => audit.Event).HasColumnName("Evento");
             entity.Property(audit => audit.Detail).HasColumnName("Detalle");
             entity.Property(audit => audit.AtUtc).HasColumnName("FechaUtc");
+        });
+        modelBuilder.Entity<PasswordReset>(entity =>
+        {
+            entity.ToTable("RecuperacionContrasena");
+            entity.HasKey(reset => reset.Id);
+            entity.Property(reset => reset.Id).HasColumnName("RecuperacionContrasenaID");
+            entity.Property(reset => reset.UserId).HasColumnName("UsuarioID");
+            entity.Property(reset => reset.TokenHash).HasColumnName("TokenHash");
+            entity.Property(reset => reset.ExpiresAtUtc).HasColumnName("ExpiraUtc");
+            entity.Property(reset => reset.UsedAtUtc).HasColumnName("UsadoUtc");
+            entity.HasIndex(reset => reset.TokenHash).IsUnique();
         });
     }
 }
