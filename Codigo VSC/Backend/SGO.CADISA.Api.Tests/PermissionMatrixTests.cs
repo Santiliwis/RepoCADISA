@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
 using SGO.CADISA.Api.Authorization;
 using Xunit;
 
@@ -35,6 +36,15 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "POST", "/api/auth/logout",                              AnyAuthenticated },
         { "GET",  "/api/usuarios/obtener-usuario?usuarioId=1",     AnyAuthenticated },
         { "PUT",  "/api/usuarios/cambiar-contrase\u00f1a",          AnyAuthenticated },
+    };
+
+    public static TheoryData<string, string> PublicEndpoints => new()
+    {
+        { "GET",  "/api/auth/csrf" },
+        { "POST", "/api/auth/login" },
+        { "POST", "/api/auth/activate" },
+        { "GET",  "/health/live" },
+        { "GET",  "/health/ready" },
     };
 
     [Theory]
@@ -80,5 +90,21 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         Assert.True(
             response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
             $"Una solicitud anonima a {method} {path} debe rechazarse, pero la API respondio {(int)response.StatusCode}.");
+    }
+
+    [Theory]
+    [MemberData(nameof(PublicEndpoints))]
+    public async Task EndpointsPublicosNoRequierenAutenticacion(string method, string path)
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        var response = await client.SendAsync(request);
+
+        Assert.False(
+            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.InternalServerError,
+            $"El endpoint publico {method} {path} no debe rechazar por falta de autenticacion.");
     }
 }

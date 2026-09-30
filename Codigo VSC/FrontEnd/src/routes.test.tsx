@@ -4,6 +4,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./routes";
 
 const administrator = { id: 1, name: "Ana Admin", email: "ana@cadisa.test", role: "Administrador" };
+const protectedRoutes = [
+  "/",
+  "/usuarios",
+  "/mi-cuenta",
+  "/usuarios/cambiar-contraseña",
+  "/clientes",
+  "/estado",
+  "/servicios",
+  "/ordenes",
+  "/agenda",
+  "/tecnicos",
+  "/facturacion",
+  "/cuentas-por-cobrar",
+  "/reportes",
+  "/administracion",
+];
 
 function respond(body: unknown, status = 200) {
   return { ok: status < 400, status, json: async () => body };
@@ -19,9 +35,9 @@ afterEach(() => {
 });
 
 describe("rutas de SGO-CADISA", () => {
-  it("redirige a iniciar sesión cuando no hay una sesión activa", async () => {
+  it.each(protectedRoutes)("redirige a iniciar sesión desde %s sin sesión", async (path) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(null, 401)));
-    renderAt("/");
+    renderAt(path);
     expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
   });
 

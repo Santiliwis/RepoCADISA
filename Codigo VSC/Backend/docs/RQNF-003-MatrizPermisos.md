@@ -34,22 +34,32 @@ aún no están implementados. La política por defecto es denegar.
 
 - Cadisa.AdministratorOnly → Administrador.
 - Cadisa.ClientManagement  → Administrador, Operaciones.
+- La política de respaldo exige un usuario autenticado en todo endpoint sin excepción explícita.
+
+## Endpoints públicos
+
+Estas rutas son excepciones intencionales y no forman parte del conjunto protegido:
+
+- `GET /api/auth/csrf`, `POST /api/auth/login` y `POST /api/auth/activate`.
+- `GET /health/live` y `GET /health/ready`.
+- `GET /openapi/v1.json`, solo en Development.
+
+Las pruebas verifican que los endpoints públicos no respondan `401` o `403` por falta de autenticación.
 
 ## Evidencia de ejecución
 
-Comando: dotnet test
+Comando desde `Codigo VSC/Backend`: `dotnet test ".\SGO.CADISA.Api.Tests\SGO.CADISA.Api.Tests.csproj" --configuration Release --filter "FullyQualifiedName~PermissionMatrixTests"`
 
-Resultado:
-  Resumen de pruebas: total: 51; con errores: 0; correcto: 51; omitido: 0.
+Resultado esperado: 56 pruebas aprobadas: 51 casos de matriz protegida y 5 casos de endpoints públicos.
 
-Las pruebas están en SGO.CADISA.Api.Tests/PermissionMatrixTests.cs. Cada
-fila se valida en 3 direcciones: (1) roles no autorizados deben recibir
-401/403, (2) roles autorizados NO deben recibir 401/403, (3) anónimos
-deben recibir 401/403.
+Las pruebas están en `SGO.CADISA.Api.Tests/PermissionMatrixTests.cs`. Cada fila
+protegida se valida en 3 direcciones: (1) roles no autorizados deben recibir
+401/403, (2) roles autorizados NO deben recibir 401/403, (3) anónimos deben
+recibir 401/403.
 
 ## Cómo reproducir esta evidencia
 
 1. Abrir la solución SGO.CADISA.slnx en Visual Studio.
 2. Abrir la terminal integrada (View > Terminal).
-3. Ejecutar: dotnet test
-4. Resultado esperado: Resumen de pruebas: total: 51; con errores: 0; correcto: 51
+3. Ejecutar el comando de la sección anterior desde `Codigo VSC/Backend`.
+4. Resultado esperado: 56 pruebas correctas y 0 errores.

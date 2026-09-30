@@ -11,6 +11,9 @@ public static class CadisaPolicies
     public static IServiceCollection AddCadisaAuthorization(this IServiceCollection services)
     {
         services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build())
             .AddPolicy(AdministratorOnly, policy =>
                 policy.RequireRole(CadisaRoles.Administrador))
             .AddPolicy(ClientManagement, policy =>
