@@ -36,7 +36,7 @@ public sealed class SmtpEmailService(
         var port = int.TryParse(configuration["Smtp:Port"], out var parsedPort) ? parsedPort : 587;
         var enableSsl = !bool.TryParse(configuration["Smtp:EnableSsl"], out var parsedSsl) || parsedSsl;
         var user = configuration["Smtp:User"];
-        var password = configuration["Smtp:Password"];
+        var password = configuration["Smtp:Password"]?.Replace(" ", string.Empty, StringComparison.Ordinal);
 
         var mensaje = new MimeMessage();
         mensaje.From.Add(MailboxAddress.Parse(from));

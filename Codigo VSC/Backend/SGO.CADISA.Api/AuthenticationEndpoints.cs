@@ -24,6 +24,12 @@ public static class AuthenticationEndpoints
             new EventId(1, nameof(AuthenticationEndpoints)),
             "No se pudo enviar el correo de recuperación de contraseña.");
 
+    private static readonly Action<ILogger, Exception?> LogFalloEnvioActivacion =
+        LoggerMessage.Define(
+            LogLevel.Error,
+            new EventId(2, nameof(AuthenticationEndpoints)),
+            "No se pudo enviar el correo de activación de cuenta.");
+
     public static IEndpointRouteBuilder MapAuthenticationEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var auth = endpoints.MapGroup("/api/auth").WithTags("Acceso");
@@ -71,11 +77,16 @@ public static class AuthenticationEndpoints
         LoginRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
 
         var emailIngresado = request.Email?.Trim();
         if (string.IsNullOrWhiteSpace(emailIngresado) || string.IsNullOrEmpty(request.Password))
+        {
             return Results.BadRequest(new { message = "Ingrese correo y contraseña." });
+        }
 
         var normalizedEmail = emailIngresado.ToUpperInvariant();
         var user = await db.Users.Include(u => u.Role)
@@ -92,9 +103,14 @@ public static class AuthenticationEndpoints
         });
         await db.SaveChangesAsync(cancellationToken);
         if (!validPassword || user is null)
+        {
             return Results.Unauthorized();
+        }
+
         if (!active)
+        {
             return Results.Problem("Cuenta inactiva. Contacte al administrador.", statusCode: 403);
+        }
 
         await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, CreatePrincipal(user),
             new AuthenticationProperties { IsPersistent = false, ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(15) });
@@ -103,7 +119,11 @@ public static class AuthenticationEndpoints
 
     private static async Task<IResult> LogoutAsync(HttpContext http, IAntiforgery antiforgery)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
+
         await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Results.NoContent();
     }
@@ -112,13 +132,21 @@ public static class AuthenticationEndpoints
         ActivateRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
 
         var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!ValidacionesUsuario.EsTokenValido(request.Token))
+        {
             errores["token"] = "El código de activación no es válido.";
+        }
+
         if (!ValidacionesUsuario.EsPasswordValido(request.Password))
+        {
             errores["password"] = $"La contraseña debe tener al menos {ValidacionesUsuario.LongitudMinPassword} caracteres, con mayúscula, minúscula y número.";
+        }
 
         if (errores.Count > 0)
         {
@@ -134,16 +162,25 @@ public static class AuthenticationEndpoints
         var activation = await db.Activations.FirstOrDefaultAsync(a => a.TokenHash == hash,
             cancellationToken);
         if (activation is null || activation.UsedAtUtc is not null || activation.ExpiresAtUtc <= DateTime.UtcNow)
+        {
             return Results.BadRequest(new { mensaje = "El enlace de activación no es válido o venció." });
+        }
 
         var updated = await db.Activations.Where(a => a.Id == activation.Id && a.UsedAtUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(a => a.UsedAtUtc, DateTime.UtcNow),
                 cancellationToken);
-        if (updated != 1) return Results.Conflict();
+        if (updated != 1)
+        {
+            return Results.Conflict();
+        }
 
         var user = await db.Users.FindAsync([activation.UserId], cancellationToken);
         var activeId = await StateIdAsync(db, "Activo", cancellationToken);
-        if (user is null || activeId is null) return Results.Problem(statusCode: 500);
+        if (user is null || activeId is null)
+        {
+            return Results.Problem(statusCode: 500);
+        }
+
         user.PasswordHash = new PasswordHasher<SecurityUser>().HashPassword(user, request.Password!);
         user.StateId = activeId.Value;
         db.SecurityAudits.Add(new SecurityAudit { UserId = user.Id, Event = "CuentaActivada" });
@@ -157,7 +194,10 @@ public static class AuthenticationEndpoints
         CadisaDbContext db, IEmailService emailService, IConfiguration configuration,
         ILogger<Program> logger, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
 
         var emailIngresado = request.Email?.Trim();
         if (!ValidacionesUsuario.EsCorreoValido(emailIngresado))
@@ -221,13 +261,21 @@ public static class AuthenticationEndpoints
         ResetPasswordRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
 
         var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!ValidacionesUsuario.EsTokenValido(request.Token))
+        {
             errores["token"] = "El enlace de recuperación no es válido.";
+        }
+
         if (!ValidacionesUsuario.EsPasswordValido(request.Password))
+        {
             errores["password"] = $"La contraseña debe tener al menos {ValidacionesUsuario.LongitudMinPassword} caracteres, con mayúscula, minúscula y número.";
+        }
 
         if (errores.Count > 0)
         {
@@ -251,12 +299,20 @@ public static class AuthenticationEndpoints
 
         var updated = await db.PasswordResets.Where(r => r.Id == reset.Id && r.UsedAtUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.UsedAtUtc, now), cancellationToken);
-        if (updated != 1) return Results.Conflict();
+        if (updated != 1)
+        {
+            return Results.Conflict();
+        }
+
         await db.PasswordResets.Where(r => r.UserId == reset.UserId && r.Id != reset.Id && r.UsedAtUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.UsedAtUtc, now), cancellationToken);
 
         var user = await db.Users.FindAsync([reset.UserId], cancellationToken);
-        if (user is null) return Results.Problem(statusCode: 500);
+        if (user is null)
+        {
+            return Results.Problem(statusCode: 500);
+        }
+
         user.PasswordHash = new PasswordHasher<SecurityUser>().HashPassword(user, request.Password!);
         db.SecurityAudits.Add(new SecurityAudit { UserId = user.Id, Event = "ResetContrasenaExitoso" });
         await db.SaveChangesAsync(cancellationToken);
@@ -275,20 +331,30 @@ public static class AuthenticationEndpoints
 
     private static async Task<IResult> CreateUserAsync(
         CreateUserRequest request, HttpContext http, IAntiforgery antiforgery,
-        CadisaDbContext db, ClaimsPrincipal principal, CancellationToken cancellationToken)
+        CadisaDbContext db, ClaimsPrincipal principal, IEmailService emailService,
+        IConfiguration configuration, ILogger<Program> logger, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
 
         var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         if (!ValidacionesUsuario.EsNombreValido(request.Name))
+        {
             errores["nombre"] = $"El nombre es obligatorio y no puede exceder {ValidacionesUsuario.LongitudMaxNombre} caracteres.";
+        }
 
         if (!ValidacionesUsuario.EsCorreoValido(request.Email))
+        {
             errores["correo"] = "Ingrese un correo válido, por ejemplo nombre@dominio.com.";
+        }
 
         if (!ValidacionesUsuario.EsRolValido(request.Role, AllowedRoles))
+        {
             errores["rol"] = "Seleccione un rol válido.";
+        }
 
         if (errores.Count > 0)
         {
@@ -304,12 +370,17 @@ public static class AuthenticationEndpoints
 
 #pragma warning disable CA1862
         if (await db.Users.AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant(), cancellationToken))
+        {
 #pragma warning restore CA1862
             return Results.Conflict(new { mensaje = "Ese correo ya está registrado." });
+        }
 
         var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken);
         var pendingId = await StateIdAsync(db, "Pendiente", cancellationToken);
-        if (role is null || pendingId is null) return Results.Problem(statusCode: 500);
+        if (role is null || pendingId is null)
+        {
+            return Results.Problem(statusCode: 500);
+        }
 
         var user = new SecurityUser { Name = name, Email = email, RoleId = role.Id, StateId = pendingId.Value };
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -337,6 +408,16 @@ public static class AuthenticationEndpoints
         {
             return Results.Conflict(new { mensaje = "No se pudo crear la cuenta; revise si el correo ya existe." });
         }
+
+        try
+        {
+            await EnviarCorreoActivacionAsync(user, token, emailService, configuration, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogFalloEnvioActivacion(logger, ex);
+        }
+
         return Results.Created($"/api/users/{user.Id}",
             new { user.Id, user.Name, user.Email, role = role.Name, activationToken = token });
     }
@@ -345,28 +426,50 @@ public static class AuthenticationEndpoints
         int id, AssignRoleRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
 
         if (!ValidacionesUsuario.EsRolValido(request.Role, AllowedRoles))
+        {
             return Results.BadRequest(new
             {
                 mensaje = "Rol inválido.",
                 errores = new Dictionary<string, string> { ["rol"] = "Seleccione un rol válido." }
             });
+        }
 
         var user = await db.Users.Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
-        if (user is null) return Results.NotFound();
+        if (user is null)
+        {
+            return Results.NotFound();
+        }
+
         var activeId = await StateIdAsync(db, "Activo", cancellationToken);
         if (user.StateId != activeId)
+        {
             return Results.Conflict(new { mensaje = "La cuenta debe estar activa para cambiar su rol." });
+        }
+
         var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken);
-        if (role is null) return Results.BadRequest();
-        if (user.RoleId == role.Id) return Results.NoContent();
+        if (role is null)
+        {
+            return Results.BadRequest();
+        }
+
+        if (user.RoleId == role.Id)
+        {
+            return Results.NoContent();
+        }
+
         if (user.Role.Name == "Administrador" && role.Name != "Administrador" &&
             !await db.Users.AnyAsync(u => u.Id != id && u.Role.Name == "Administrador" &&
                 u.StateId == activeId, cancellationToken))
+        {
             return Results.Conflict(new { mensaje = "Debe quedar al menos un administrador activo." });
+        }
 
         var previousRole = user.Role.Name;
         user.RoleId = role.Id;
@@ -383,14 +486,23 @@ public static class AuthenticationEndpoints
 
     private static async Task<IResult> RenewActivationAsync(
         int id, HttpContext http, IAntiforgery antiforgery, CadisaDbContext db,
-        ClaimsPrincipal principal, CancellationToken cancellationToken)
+        ClaimsPrincipal principal, IEmailService emailService, IConfiguration configuration,
+        ILogger<Program> logger, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await ValidCsrfAsync(http, antiforgery))
+        {
+            return Results.BadRequest();
+        }
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
-        if (user is null) return Results.NotFound();
+        if (user is null)
+        {
+            return Results.NotFound();
+        }
         var pendingId = await StateIdAsync(db, "Pendiente", cancellationToken);
         if (user.StateId != pendingId)
+        {
             return Results.Conflict(new { mensaje = "Solo las cuentas pendientes necesitan un código nuevo." });
+        }
 
         var now = DateTime.UtcNow;
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -411,7 +523,31 @@ public static class AuthenticationEndpoints
         });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        try
+        {
+            await EnviarCorreoActivacionAsync(user, token, emailService, configuration, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogFalloEnvioActivacion(logger, ex);
+        }
+
         return Results.Ok(new { activationToken = token });
+    }
+
+    private static Task EnviarCorreoActivacionAsync(
+        SecurityUser user, string token, IEmailService emailService,
+        IConfiguration configuration, CancellationToken cancellationToken)
+    {
+        var frontendOrigin = configuration["Frontend:Origin"] ?? "http://localhost:5173";
+        var enlace = $"{frontendOrigin}/activar-cuenta?token={token}";
+        var cuerpo =
+            $"<p>Se creó una cuenta para usted en CADISA.</p>" +
+            $"<p><a href=\"{enlace}\">Haga clic aquí para activar su cuenta</a>. El enlace vence en 24 horas.</p>" +
+            $"<p>También puede usar este código de activación: <strong>{token}</strong></p>" +
+            "<p>Si usted no esperaba este correo, puede ignorarlo.</p>";
+        return emailService.EnviarAsync(user.Email, "Activación de cuenta - CADISA", cuerpo, cancellationToken);
     }
 
     public static async Task<bool> IsActiveAsync(CadisaDbContext db, SecurityUser? user,
@@ -437,17 +573,31 @@ public static class AuthenticationEndpoints
     public static async Task BootstrapAdminAsync(IServiceProvider services, IConfiguration configuration,
         IWebHostEnvironment environment)
     {
-        if (!environment.IsDevelopment()) return;
+        if (!environment.IsDevelopment())
+        {
+            return;
+        }
+
         var email = configuration["BootstrapAdmin:Email"]?.Trim();
         var password = configuration["BootstrapAdmin:Password"];
-        if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(password)) return;
+        if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(password))
+        {
+            return;
+        }
+
         if (!ValidacionesUsuario.EsCorreoValido(email) ||
             !ValidacionesUsuario.EsPasswordValido(password))
+        {
             throw new InvalidOperationException($"Configure BootstrapAdmin:Email y una contraseña de {ValidacionesUsuario.LongitudMinPassword}+ caracteres con mayúscula, minúscula y número.");
+        }
 
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CadisaDbContext>();
-        if (await db.Users.AnyAsync()) return;
+        if (await db.Users.AnyAsync())
+        {
+            return;
+        }
+
         var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == "Administrador")
             ?? throw new InvalidOperationException("Ejecute el script SQL de seguridad antes de iniciar la API.");
         var activeId = await StateIdAsync(db, "Activo", CancellationToken.None)
