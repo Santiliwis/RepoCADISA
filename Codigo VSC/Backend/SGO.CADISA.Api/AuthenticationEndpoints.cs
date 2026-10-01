@@ -197,6 +197,7 @@ public static class AuthenticationEndpoints
             {
                 await emailService.EnviarAsync(user.Email, "Recuperación de contraseña - CADISA",
                     $"<p>Recibimos una solicitud para restablecer su contraseña.</p>" +
+                    $"<p>Su código de verificación es: <strong>{token}</strong></p>" +
                     $"<p><a href=\"{enlace}\">Haga clic aquí para crear una nueva contraseña</a>. El enlace vence en 30 minutos.</p>" +
                     "<p>Si usted no solicitó este cambio, ignore este correo.</p>",
                     cancellationToken);
