@@ -16,12 +16,14 @@ using SGO.CADISA.Infrastructure;
 using SGO.CADISA.Application.Logicas;
 using SGO.CADISA.Infrastructure.Persistence;
 using SGO.CADISA.Application.LogicaNegocio.Clientes;
+using SGO.CADISA.Application.LogicaNegocio.Servicios;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<RegistroClienteLogica>();
 builder.Services.AddScoped<BusquedaClienteLogica>();
 builder.Services.AddScoped<ActualizarClienteLogica>();
+builder.Services.AddScoped<RegistroServicioLogica>();
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails(options =>
@@ -155,6 +157,7 @@ app.MapClientesEndpoints();
 app.MapCatalogosEndpoints();
 app.MapUsuarioEndpoints();
 app.MapAuthenticationEndpoints();
+app.MapServiciosEndpoints();
 await AuthenticationEndpoints.BootstrapAdminAsync(app.Services, app.Configuration, app.Environment);
 
 app.Run();

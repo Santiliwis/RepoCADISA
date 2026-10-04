@@ -1,9 +1,21 @@
-import { redirect, type LoaderFunctionArgs, type RouteObject } from "react-router-dom";
-import { getSession, listUsers } from "./api/authApi";
+import {
+  redirect,
+  type LoaderFunctionArgs,
+  type RouteObject,
+} from "react-router-dom";
+
+import {
+  getSession,
+  listUsers,
+} from "./api/authApi";
+
 import { getSystemStatus } from "./api/systemApi";
+
 import { AppLayout } from "./components/AppLayout";
 import { AppLoading } from "./components/AppLoading";
+
 import { modules } from "./modules";
+
 import { ActivatePage } from "./pages/ActivatePage";
 import { ClientesPage } from "./pages/ClientesPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -11,59 +23,185 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ModulePage } from "./pages/ModulePage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { ServiciosPage } from "./pages/ServiciosPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
 import { UsersPage } from "./pages/UsersPage";
-import { CambiarContrasenaPage, Usuario } from "./pages/Usuario";
-import type { SystemStatusResult } from "./types/systemStatus";
+
+import {
+  CambiarContrasenaPage,
+  Usuario,
+} from "./pages/Usuario";
+
+import type {
+  SystemStatusResult,
+} from "./types/systemStatus";
+
 
 async function requireSession() {
   const session = await getSession();
-  if (!session) throw redirect("/iniciar-sesion");
+
+  if (!session) {
+    throw redirect("/iniciar-sesion");
+  }
+
   return session;
 }
+
 
 async function requireAdmin() {
   const session = await requireSession();
-  if (session.role !== "Administrador") throw redirect("/");
+
+  if (session.role !== "Administrador") {
+    throw redirect("/");
+  }
+
   return session;
 }
+
 
 async function requireClientAccess() {
   const session = await requireSession();
-  if (!["Administrador", "Operaciones"].includes(session.role)) throw redirect("/");
+
+  if (
+    !["Administrador", "Operaciones"].includes(
+      session.role
+    )
+  ) {
+    throw redirect("/");
+  }
+
   return session;
 }
 
-export async function systemStatusLoader({ request }: LoaderFunctionArgs): Promise<SystemStatusResult> {
+
+async function requireServiceAccess() {
+  const session = await requireSession();
+
+  if (
+    !["Administrador", "Operaciones"].includes(
+      session.role
+    )
+  ) {
+    throw redirect("/");
+  }
+
+  return session;
+}
+
+
+export async function systemStatusLoader({
+  request,
+}: LoaderFunctionArgs): Promise<SystemStatusResult> {
   await requireAdmin();
+
   try {
-    return { state: "loaded", value: await getSystemStatus(request.signal) };
+    return {
+      state: "loaded",
+      value: await getSystemStatus(
+        request.signal
+      ),
+    };
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
-    return { state: "error" };
+    if (
+      error instanceof DOMException &&
+      error.name === "AbortError"
+    ) {
+      throw error;
+    }
+
+    return {
+      state: "error",
+    };
   }
 }
 
+
 export const routes: RouteObject[] = [
-  { path: "/iniciar-sesion", element: <LoginPage /> },
-  { path: "/activar-cuenta", element: <ActivatePage /> },
-  { path: "/olvide-contrasena", element: <ForgotPasswordPage /> },
-  { path: "/restablecer-contrasena", element: <ResetPasswordPage /> },
+  {
+    path: "/iniciar-sesion",
+    element: <LoginPage />,
+  },
+
+  {
+    path: "/activar-cuenta",
+    element: <ActivatePage />,
+  },
+
+  {
+    path: "/olvide-contrasena",
+    element: <ForgotPasswordPage />,
+  },
+
+  {
+    path: "/restablecer-contrasena",
+    element: <ResetPasswordPage />,
+  },
+
   {
     id: "app",
     loader: requireSession,
     element: <AppLayout />,
     HydrateFallback: AppLoading,
+
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: "usuarios", loader: async () => { await requireAdmin(); return listUsers(); }, element: <UsersPage /> },
-      { path: "mi-cuenta", element: <Usuario /> },
-      { path: "usuarios/cambiar-contraseña", element: <CambiarContrasenaPage /> },
-      { path: "clientes", loader: requireClientAccess, element: <ClientesPage /> },
-      { path: "estado", loader: systemStatusLoader, element: <SystemStatusPage /> },
-      ...modules.filter((module) => !["/usuarios", "/clientes"].includes(module.path)).map((module) => ({
-        path: module.path.slice(1), element: <ModulePage module={module} />,
-      })),
+      {
+        index: true,
+        element: <DashboardPage />,
+      },
+
+      {
+        path: "usuarios",
+        loader: async () => {
+          await requireAdmin();
+
+          return listUsers();
+        },
+        element: <UsersPage />,
+      },
+
+      {
+        path: "mi-cuenta",
+        element: <Usuario />,
+      },
+
+      {
+        path: "usuarios/cambiar-contraseña",
+        element: <CambiarContrasenaPage />,
+      },
+
+      {
+        path: "clientes",
+        loader: requireClientAccess,
+        element: <ClientesPage />,
+      },
+
+      {
+        path: "servicios",
+        loader: requireServiceAccess,
+        element: <ServiciosPage />,
+      },
+
+      {
+        path: "estado",
+        loader: systemStatusLoader,
+        element: <SystemStatusPage />,
+      },
+
+      ...modules
+        .filter(
+          (module) =>
+            ![
+              "/usuarios",
+              "/clientes",
+              "/servicios",
+            ].includes(module.path)
+        )
+        .map((module) => ({
+          path: module.path.slice(1),
+          element: (
+            <ModulePage module={module} />
+          ),
+        })),
     ],
   },
 ];
