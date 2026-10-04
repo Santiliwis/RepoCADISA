@@ -5,6 +5,8 @@ namespace SGO.CADISA.Infrastructure.Persistence;
 
 public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) : DbContext(options)
 {
+    public DbSet<Servicio> Servicios => Set<Servicio>();
+    public DbSet<CategoriaServicio> CategoriasServicio => Set<CategoriaServicio>();
     public DbSet<Empleado> Empleados => Set<Empleado>();
     public DbSet<Persona> Personas => Set<Persona>();
     public DbSet<Estado> Estados => Set<Estado>();
@@ -92,5 +94,10 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(reset => reset.UsedAtUtc).HasColumnName("UsadoUtc");
             entity.HasIndex(reset => reset.TokenHash).IsUnique();
         });
+        modelBuilder.Entity<Servicio>(entity =>
+{
+        entity.Property(servicio => servicio.PrecioBase).HasPrecision(18, 2);
+        entity.Property(servicio => servicio.Impuesto).HasPrecision(5, 2);
+});
     }
 }

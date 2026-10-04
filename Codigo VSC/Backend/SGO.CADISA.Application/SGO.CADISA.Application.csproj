@@ -43,6 +43,13 @@
         <Compile Include="..\Logicas\Soporte\Objetos\Empresa.cs" Link="Objetos\Empresa.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\Direccion.cs" Link="Objetos\Direccion.cs" />
         <Compile Include="..\Logicas\Soporte\InterfazAD\IRegistroClienteAD.cs" Link="InterfazAD\IRegistroClienteAD.cs" />
+
+        <Compile Include="..\Logicas\LogicaNegocio\Servicios\RegistroServicioLogica.cs" Link="LogicaNegocio\Servicios\RegistroServicioLogica.cs" />
+
+        <Compile Include="..\Logicas\Soporte\InterfazAD\IRegistroServicioAD.cs" Link="InterfazAD\IRegistroServicioAD.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\Servicio.cs" Link="Objetos\Servicio.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\CategoriaServicio.cs" Link="Objetos\CategoriaServicio.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\RegistrarServicioRequest.cs" Link="Objetos\RegistrarServicioRequest.cs" />
     </ItemGroup>
 
 </Project>
