@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../api/authApi";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -81,10 +82,9 @@ export function LoginPage() {
 
           <div className="form-field">
             <label htmlFor="password">Contraseña</label>
-            <input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               autoComplete="current-password"
               aria-invalid={!!erroresCampos.password}
             />

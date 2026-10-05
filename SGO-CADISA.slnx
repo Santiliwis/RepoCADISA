@@ -5,7 +5,7 @@
     <Project Path="Codigo VSC/Backend/SGO.CADISA.Infrastructure/SGO.CADISA.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Pruebas/">
+    <Project Path="Codigo VSC/Backend/SGO.CADISA.Api.Tests/SGO.CADISA.Api.Tests.csproj" />
     <Project Path="Pruebas/SGO.CADISA.Application.Tests/SGO.CADISA.Application.Tests.csproj" />
   </Folder>
-  <Project Path="../hash-temp-tool/hash-temp-tool.csproj" />
 </Solution>

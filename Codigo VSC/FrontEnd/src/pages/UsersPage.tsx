@@ -17,6 +17,8 @@ export function UsersPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [erroresCampos, setErroresCampos] = useState<Record<string, string>>({});
+  const [aviso, setAviso] = useState("");
+  const [copiado, setCopiado] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,8 +46,10 @@ export function UsersPage() {
 
     setBusy(true);
     setError("");
+    setAviso("");
     setErroresCampos({});
     setActivationCode(null);
+    setCopiado(false);
 
     try {
       const result = await createUser(nombre, correo, rol);
@@ -69,10 +73,12 @@ export function UsersPage() {
     }
   }
 
-  async function changeRole(id: number, role: string) {
+  async function changeRole(id: number, name: string, role: string) {
     setError("");
+    setAviso("");
     try {
       await assignRole(id, role);
+      setAviso(`Rol actualizado: ${name} ahora tiene el rol ${role}.`);
       revalidator.revalidate();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo cambiar el rol.");
@@ -82,12 +88,23 @@ export function UsersPage() {
 
   async function newActivationCode(id: number, name: string) {
     setError("");
+    setAviso("");
     setActivationCode(null);
+    setCopiado(false);
     try {
       const result = await renewActivation(id);
       setActivationCode({ name, token: result.activationToken });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo generar un código nuevo.");
+    }
+  }
+
+  async function copiarCodigo(token: string) {
+    try {
+      await navigator.clipboard.writeText(token);
+      setCopiado(true);
+    } catch {
+      setError("No se pudo copiar el código. Selecciónelo y cópielo manualmente.");
     }
   }
 
@@ -170,6 +187,13 @@ export function UsersPage() {
               Entregue este código de activación por un canal privado. Se muestra una sola vez y vence en 24 horas.
             </p>
             <code className="activation-code">{activationCode.token}</code>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => copiarCodigo(activationCode.token)}
+            >
+              {copiado ? "Código copiado" : "Copiar código"}
+            </button>
           </div>
         )}
       </section>
@@ -179,6 +203,11 @@ export function UsersPage() {
           <h2 id="user-list-title">Cuentas registradas</h2>
           <p>{users.length} en total</p>
         </div>
+        {aviso && (
+          <div className="inline-success" role="status">
+            {aviso}
+          </div>
+        )}
         {users.length === 0 ? (
           <p className="empty-state">No hay cuentas registradas.</p>
         ) : (
@@ -205,7 +234,7 @@ export function UsersPage() {
                         aria-label={`Rol de ${user.name}`}
                         defaultValue={user.role}
                         disabled={user.status !== "Activo"}
-                        onChange={(event) => changeRole(user.id, event.target.value)}
+                        onChange={(event) => changeRole(user.id, user.name, event.target.value)}
                       >
                         {roles.map((role) => (
                           <option key={role} value={role}>

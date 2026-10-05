@@ -49,6 +49,26 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.getByRole("img", { name: "CADISA, Calidad y Distinción" })).toBeInTheDocument();
   });
 
+  it("permite contraer la barra lateral en escritorio", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contraer barra lateral" }));
+    expect(screen.getByRole("button", { name: "Expandir barra lateral" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("title", "Clientes");
+    fireEvent.click(screen.getByRole("button", { name: "Expandir barra lateral" }));
+  });
+
+  it("permite ver y ocultar la contraseña al iniciar sesión", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(null, 401)));
+    renderAt("/iniciar-sesion");
+    const password = await screen.findByLabelText("Contraseña");
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(password).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
   it("no ofrece gestión de usuarios a Operaciones", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Operaciones" })));
     renderAt("/");
@@ -71,6 +91,17 @@ describe("rutas de SGO-CADISA", () => {
     renderAt("/usuarios");
     expect(await screen.findByRole("heading", { name: "Usuarios" })).toBeInTheDocument();
     expect(await screen.findByText("ana@cadisa.test")).toBeInTheDocument();
+  });
+
+  it("confirma visiblemente el cambio de rol de una cuenta", async () => {
+    const operador = { id: 2, name: "Luis Mora", email: "luis@cadisa.test", role: "Operaciones", status: "Activo" };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/users" ? respond([operador]) : url === "/api/auth/csrf" ? respond({ token: "t" }) : respond(administrator),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/usuarios");
+    fireEvent.change(await screen.findByLabelText("Rol de Luis Mora"), { target: { value: "Gerente" } });
+    expect(await screen.findByRole("status")).toHaveTextContent("Rol actualizado: Luis Mora ahora tiene el rol Gerente.");
   });
 
   it("revalida el estado real del sistema sin recargar la aplicación", async () => {

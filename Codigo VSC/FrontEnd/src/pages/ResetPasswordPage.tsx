@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPassword, ValidationError } from "../api/authApi";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -105,10 +106,9 @@ export function ResetPasswordPage() {
 
           <div className="form-field">
             <label htmlFor="password">Contraseña nueva</label>
-            <input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               autoComplete="new-password"
               aria-invalid={!!erroresCampos.password}
             />
@@ -117,10 +117,9 @@ export function ResetPasswordPage() {
 
           <div className="form-field">
             <label htmlFor="confirmation">Confirmar contraseña</label>
-            <input
+            <PasswordInput
               id="confirmation"
               name="confirmation"
-              type="password"
               autoComplete="new-password"
               aria-invalid={!!erroresCampos.confirmation}
             />
