@@ -24,6 +24,7 @@ builder.Services.AddScoped<RegistroClienteLogica>();
 builder.Services.AddScoped<BusquedaClienteLogica>();
 builder.Services.AddScoped<ActualizarClienteLogica>();
 builder.Services.AddScoped<RegistroServicioLogica>();
+builder.Services.AddScoped<ActualizarServicioLogica>();
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails(options =>

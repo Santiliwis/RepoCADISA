@@ -50,6 +50,13 @@
         <Compile Include="..\Logicas\Soporte\Objetos\Servicio.cs" Link="Objetos\Servicio.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\CategoriaServicio.cs" Link="Objetos\CategoriaServicio.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\RegistrarServicioRequest.cs" Link="Objetos\RegistrarServicioRequest.cs" />
+
+        <Compile Include="..\Logicas\LogicaNegocio\Servicios\ActualizarServicioLogica.cs" Link="LogicaNegocio\Servicios\ActualizarServicioLogica.cs" />
+
+        <Compile Include="..\Logicas\Soporte\InterfazAD\IActualizarServicioAD.cs" Link="InterfazAD\IActualizarServicioAD.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\ActualizarServicioRequest.cs" Link="Objetos\ActualizarServicioRequest.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\CambioServicio.cs" Link="Objetos\CambioServicio.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\ResultadoActualizacionServicio.cs" Link="Objetos\ResultadoActualizacionServicio.cs" />
     </ItemGroup>
 
 </Project>
