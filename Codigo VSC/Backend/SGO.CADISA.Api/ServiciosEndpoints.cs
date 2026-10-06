@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.LogicaNegocio.Servicios;
@@ -11,62 +13,56 @@ public static class ServiciosEndpoints
     public static IEndpointRouteBuilder MapServiciosEndpoints(
         this IEndpointRouteBuilder app)
     {
-        app.MapGet(
-            "/api/servicios/categorias",
+        // OBTENER CATEGORÍAS
+        app.MapGet("/api/servicios/categorias",
             async (
-                IRegistroServicioAD registroServicioAD,
+                [FromServices] IRegistroServicioAD registroServicioAD,
                 CancellationToken cancellationToken) =>
             {
                 var categorias =
-                    await registroServicioAD
-                        .ObtenerCategoriasAsync(
-                            cancellationToken);
+                    await registroServicioAD.ObtenerCategoriasAsync(
+                        cancellationToken);
 
                 return Results.Ok(categorias);
             })
             .RequireAuthorization(
                 CadisaPolicies.ServiceManagement);
 
-        app.MapPost(
-            "/api/servicios",
+
+        // REGISTRAR SERVICIO
+        app.MapPost("/api/servicios",
             async (
                 RegistrarServicioRequest request,
-                RegistroServicioLogica registroServicioLogica,
+                [FromServices] RegistroServicioLogica registroServicioLogica,
                 HttpContext http,
-                IAntiforgery antiforgery,
+                [FromServices] IAntiforgery antiforgery,
                 CancellationToken cancellationToken) =>
             {
                 try
                 {
-                    await antiforgery
-                        .ValidateRequestAsync(http);
+                    await antiforgery.ValidateRequestAsync(http);
                 }
                 catch (AntiforgeryValidationException)
                 {
                     return Results.BadRequest(
                         new
                         {
-                            mensaje =
-                                "La solicitud no es válida."
+                            mensaje = "La solicitud no es válida."
                         });
                 }
 
                 var resultado =
-                    await registroServicioLogica
-                        .RegistrarAsync(
-                            request,
-                            cancellationToken);
+                    await registroServicioLogica.RegistrarAsync(
+                        request,
+                        cancellationToken);
 
                 if (resultado.EsConflicto)
                 {
                     return Results.Conflict(
                         new
                         {
-                            mensaje =
-                                resultado.Mensaje,
-
-                            errores =
-                                resultado.Errores
+                            mensaje = resultado.Mensaje,
+                            errores = resultado.Errores
                         });
                 }
 
@@ -75,11 +71,8 @@ public static class ServiciosEndpoints
                     return Results.BadRequest(
                         new
                         {
-                            mensaje =
-                                resultado.Mensaje,
-
-                            errores =
-                                resultado.Errores
+                            mensaje = resultado.Mensaje,
+                            errores = resultado.Errores
                         });
                 }
 
@@ -87,15 +80,189 @@ public static class ServiciosEndpoints
                     $"/api/servicios/{resultado.ServicioId}",
                     new
                     {
-                        servicioId =
-                            resultado.ServicioId,
-
-                        mensaje =
-                            resultado.Mensaje
+                        servicioId = resultado.ServicioId,
+                        mensaje = resultado.Mensaje
                     });
             })
             .RequireAuthorization(
                 CadisaPolicies.ServiceManagement);
+
+
+        // OBTENER SERVICIO POR ID
+        app.MapGet("/api/servicios/{servicioId:int}",
+            async (
+                int servicioId,
+                [FromServices] ActualizarServicioLogica actualizarServicioLogica,
+                [FromServices] IEstadoAD estadoAD,
+                CancellationToken cancellationToken) =>
+            {
+                var servicio =
+                    await actualizarServicioLogica.ObtenerPorIdAsync(
+                        servicioId,
+                        cancellationToken);
+
+                if (servicio is null)
+                {
+                    return Results.NotFound(
+                        new
+                        {
+                            mensaje = "El servicio no existe."
+                        });
+                }
+
+                var estado =
+                    await estadoAD.ObtenerEstadoPorIdAsync(
+                        servicio.EstadoID,
+                        cancellationToken);
+
+                return Results.Ok(
+                    new
+                    {
+                        servicioId = servicio.ServicioID,
+                        codigo = servicio.Codigo,
+                        nombre = servicio.Nombre,
+                        descripcion = servicio.Descripcion,
+                        categoriaServicioID =
+                            servicio.CategoriaServicioID,
+                        unidadCobro = servicio.UnidadCobro,
+                        precioBase = servicio.PrecioBase,
+                        impuesto = servicio.Impuesto,
+                        estado =
+                            estado?.NombreEstado
+                            ?? string.Empty
+                    });
+            })
+            .RequireAuthorization(
+                CadisaPolicies.AdministratorOnly);
+
+
+        // OBTENER SERVICIO POR CÓDIGO
+        app.MapGet("/api/servicios/codigo/{codigo}",
+            async (
+                string codigo,
+                [FromServices] ActualizarServicioLogica actualizarServicioLogica,
+                [FromServices] IEstadoAD estadoAD,
+                CancellationToken cancellationToken) =>
+            {
+                var servicio =
+                    await actualizarServicioLogica.ObtenerPorCodigoAsync(
+                        codigo,
+                        cancellationToken);
+
+                if (servicio is null)
+                {
+                    return Results.NotFound(
+                        new
+                        {
+                            mensaje = "El servicio no existe."
+                        });
+                }
+
+                var estado =
+                    await estadoAD.ObtenerEstadoPorIdAsync(
+                        servicio.EstadoID,
+                        cancellationToken);
+
+                return Results.Ok(
+                    new
+                    {
+                        servicioId = servicio.ServicioID,
+                        codigo = servicio.Codigo,
+                        nombre = servicio.Nombre,
+                        descripcion = servicio.Descripcion,
+                        categoriaServicioID =
+                            servicio.CategoriaServicioID,
+                        unidadCobro = servicio.UnidadCobro,
+                        precioBase = servicio.PrecioBase,
+                        impuesto = servicio.Impuesto,
+                        estado =
+                            estado?.NombreEstado
+                            ?? string.Empty
+                    });
+            })
+            .RequireAuthorization(
+                CadisaPolicies.AdministratorOnly);
+
+
+        // ACTUALIZAR SERVICIO
+        app.MapPut("/api/servicios/{servicioId:int}",
+            async (
+                int servicioId,
+                ActualizarServicioRequest request,
+                [FromServices] ActualizarServicioLogica actualizarServicioLogica,
+                HttpContext http,
+                [FromServices] IAntiforgery antiforgery,
+                CancellationToken cancellationToken) =>
+            {
+                try
+                {
+                    await antiforgery.ValidateRequestAsync(http);
+                }
+                catch (AntiforgeryValidationException)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje = "La solicitud no es válida."
+                        });
+                }
+
+                var usuarioIdTexto =
+                    http.User.FindFirstValue(
+                        ClaimTypes.NameIdentifier);
+
+                if (!int.TryParse(
+                    usuarioIdTexto,
+                    out var usuarioId))
+                {
+                    return Results.Unauthorized();
+                }
+
+                var resultado =
+                    await actualizarServicioLogica.ActualizarAsync(
+                        servicioId,
+                        request,
+                        usuarioId,
+                        cancellationToken);
+
+                if (resultado.NoEncontrado)
+                {
+                    return Results.NotFound(
+                        new
+                        {
+                            mensaje = resultado.Mensaje
+                        });
+                }
+
+                if (resultado.Errores.Count > 0)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje = resultado.Mensaje,
+                            errores = resultado.Errores
+                        });
+                }
+
+                if (!resultado.Actualizado)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            mensaje = resultado.Mensaje
+                        });
+                }
+
+                return Results.Ok(
+                    new
+                    {
+                        mensaje = resultado.Mensaje,
+                        cambios = resultado.Cambios
+                    });
+            })
+            .RequireAuthorization(
+                CadisaPolicies.AdministratorOnly);
+
 
         return app;
     }
