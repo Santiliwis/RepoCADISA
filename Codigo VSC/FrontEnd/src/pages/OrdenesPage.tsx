@@ -15,6 +15,8 @@ import {
   OrdenValidationError,
 } from "../api/ordenesApi";
 
+import { OrdenAcciones } from "../components/OrdenAcciones";
+
 type DetalleOrden = {
   servicioID: string;
   cantidad: string;
@@ -99,6 +101,16 @@ export function OrdenesPage() {
   const [mensajeExito, setMensajeExito] = useState("");
 
   // =========================================================
+  // ORDEN RECIÉN CREADA (para mostrar botones PDF/Imprimir)
+  // =========================================================
+
+  const [ordenCreadaId, setOrdenCreadaId] =
+    useState<number | null>(null);
+
+  const [ordenCreadaNumero, setOrdenCreadaNumero] =
+    useState<string>("");
+
+  // =========================================================
   // CARGAR SERVICIOS ACTIVOS
   // =========================================================
 
@@ -150,6 +162,7 @@ export function OrdenesPage() {
 
     setMensajeGeneral("");
     setMensajeExito("");
+    setOrdenCreadaId(null);
   }
 
   // =========================================================
@@ -163,6 +176,7 @@ export function OrdenesPage() {
 
     setMensajeGeneral("");
     setMensajeExito("");
+    setOrdenCreadaId(null);
 
     if (!terminoCliente.trim()) {
       setMensajeGeneral(
@@ -227,6 +241,7 @@ export function OrdenesPage() {
 
     setMensajeGeneral("");
     setMensajeExito("");
+    setOrdenCreadaId(null);
   }
 
   function cambiarCliente() {
@@ -271,6 +286,7 @@ export function OrdenesPage() {
 
     setMensajeGeneral("");
     setMensajeExito("");
+    setOrdenCreadaId(null);
   }
 
   function agregarServicio() {
@@ -405,6 +421,7 @@ export function OrdenesPage() {
 
     setMensajeGeneral("");
     setMensajeExito("");
+    setOrdenCreadaId(null);
 
     const erroresLocales = validarLocalmente();
 
@@ -439,6 +456,9 @@ export function OrdenesPage() {
       setMensajeExito(
         `${respuesta.mensaje} Número: ${respuesta.numeroOrden}. Monto estimado: ${formatearColones(respuesta.montoEstimado)}.`
       );
+
+      setOrdenCreadaId(respuesta.ordenCompletaID);
+      setOrdenCreadaNumero(respuesta.numeroOrden);
 
       setFormulario(formularioInicial);
       setDetalles([{ ...detalleInicial }]);
@@ -506,7 +526,18 @@ export function OrdenesPage() {
 
         {mensajeExito && (
           <div className="inline-success" role="status">
-            {mensajeExito}
+            <p style={{ margin: 0 }}>{mensajeExito}</p>
+
+            {ordenCreadaId !== null && (
+              <div style={{ marginTop: 12 }}>
+                <p style={{ margin: "0 0 8px", fontSize: 13 }}>
+                  Descargue o imprima el respaldo de{" "}
+                  <strong>{ordenCreadaNumero}</strong>:
+                </p>
+
+                <OrdenAcciones ordenId={ordenCreadaId} />
+              </div>
+            )}
           </div>
         )}
 
@@ -821,7 +852,7 @@ export function OrdenesPage() {
                               }
                               aria-invalid={
                                 !!errores[
-                                  `servicios[${indice}].servicioID`
+                                `servicios[${indice}].servicioID`
                                 ]
                               }
                             >
@@ -861,8 +892,8 @@ export function OrdenesPage() {
                           <td>
                             {servicio
                               ? formatearColones(
-                                  servicio.precioBase
-                                )
+                                servicio.precioBase
+                              )
                               : "—"}
                           </td>
 
@@ -881,7 +912,7 @@ export function OrdenesPage() {
                               }
                               aria-invalid={
                                 !!errores[
-                                  `servicios[${indice}].cantidad`
+                                `servicios[${indice}].cantidad`
                                 ]
                               }
                             />

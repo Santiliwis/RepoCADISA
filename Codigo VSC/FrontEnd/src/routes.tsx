@@ -23,6 +23,7 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ModulePage } from "./pages/ModulePage";
 import { OrdenesPage } from "./pages/OrdenesPage";
+import OrdenImprimirPage from "./pages/OrdenImprimirPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { ServiciosPage } from "./pages/ServiciosPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
@@ -151,6 +152,16 @@ export const routes: RouteObject[] = [
   {
     path: "/restablecer-contrasena",
     element: <ResetPasswordPage />,
+  },
+
+  // ────────────────────────────────────────────────
+  // Vista de impresión: FUERA del AppLayout
+  // para que no herede sidebar / topbar.
+  // ────────────────────────────────────────────────
+  {
+    path: "/ordenes/:id/imprimir",
+    loader: requireAdmin,
+    element: <OrdenImprimirPage />,
   },
 
   {

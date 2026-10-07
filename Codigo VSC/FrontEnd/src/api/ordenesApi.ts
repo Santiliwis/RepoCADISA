@@ -34,6 +34,32 @@ export type CrearOrdenServicioResponse = {
   errores: Record<string, string[]>;
 };
 
+// ─────────────────────────────────────────────
+// Nuevos tipos para exportación / impresión
+// ─────────────────────────────────────────────
+
+export interface ServicioOrden {
+  codigo: string;
+  nombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  impuesto: number;
+  total: number;
+}
+
+export interface OrdenResumen {
+  ordenId: number;
+  numero: string;
+  fechaCreacion: string;
+  clienteNombre: string;
+  clienteIdentificacion: string;
+  direccion: string;
+  estado: string;
+  tecnico: string;
+  observaciones: string | null;
+  servicios: ServicioOrden[];
+}
+
 type ApiErrorResponse = {
   mensaje?: string;
   message?: string;
@@ -83,9 +109,9 @@ export async function crearOrdenServicio(
   const datos = await response
     .json()
     .catch(() => null) as
-      | CrearOrdenServicioResponse
-      | ApiErrorResponse
-      | null;
+    | CrearOrdenServicioResponse
+    | ApiErrorResponse
+    | null;
 
 
   if (!response.ok) {
@@ -113,7 +139,7 @@ export async function crearOrdenServicio(
 }
 
 export async function obtenerServiciosActivos():
-Promise<ServicioActivo[]> {
+  Promise<ServicioActivo[]> {
   const response = await fetch(
     "/api/servicios/activos",
     {
@@ -124,13 +150,13 @@ Promise<ServicioActivo[]> {
   const datos = await response
     .json()
     .catch(() => null) as
-      | ServicioActivo[]
-      | {
-          mensaje?: string;
-          message?: string;
-          detail?: string;
-        }
-      | null;
+    | ServicioActivo[]
+    | {
+      mensaje?: string;
+      message?: string;
+      detail?: string;
+    }
+    | null;
 
   if (!response.ok) {
     const problema = datos as {
@@ -148,4 +174,59 @@ Promise<ServicioActivo[]> {
   }
 
   return datos as ServicioActivo[];
+}
+
+
+// =========================================================
+// EXPORTAR / IMPRIMIR ORDEN
+// =========================================================
+
+export async function obtenerOrden(
+  id: number | string,
+): Promise<OrdenResumen> {
+  const response = await fetch(
+    `/api/ordenes/${id}`,
+    { credentials: "same-origin" }
+  );
+
+  if (response.status === 404) {
+    throw new Error("La orden no existe.");
+  }
+  if (response.status === 403) {
+    throw new Error("No tiene permiso para ver esta orden.");
+  }
+  if (!response.ok) {
+    throw new Error("No se pudo cargar la orden.");
+  }
+
+  return response.json();
+}
+
+export async function descargarPdfOrden(
+  id: number | string,
+): Promise<void> {
+  const response = await fetch(
+    `/api/ordenes/${id}/exportar`,
+    { credentials: "same-origin" }
+  );
+
+  if (response.status === 403) {
+    throw new Error("No tiene permiso para exportar esta orden.");
+  }
+  if (response.status === 404) {
+    throw new Error("La orden no existe.");
+  }
+  if (!response.ok) {
+    throw new Error("No se pudo generar el PDF.");
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `orden-${id}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

@@ -46,6 +46,11 @@ public static class DependencyInjection
         services.AddScoped<IActualizarServicioAD, ActualizarServicioAD>();
         services.AddScoped<IEstadoAD, EstadoAD>();
         services.AddScoped<ICrearOrdenServicioAD, CrearOrdenServicioAD>();
+
+        // ── Exportación de órdenes (nuevo) ──
+        services.AddScoped<IExportarOrdenServicioAD, ExportarOrdenServicioAD>();
+        services.AddSingleton<IOrdenPdfGenerator, QuestPdfOrdenGenerator>();
+
         return services;
     }
 }

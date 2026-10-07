@@ -66,6 +66,7 @@
         <Compile Include="..\Logicas\Soporte\Objetos\OrdenMedia.cs" Link="Objetos\OrdenMedia.cs" />
 
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" />
-            </ItemGroup>
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" />
+    </ItemGroup>
 
 </Project>
