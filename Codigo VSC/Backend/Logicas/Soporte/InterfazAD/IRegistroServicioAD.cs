@@ -21,4 +21,6 @@ public interface IRegistroServicioAD
     Task<int> RegistrarAsync(
         Servicio servicio,
         CancellationToken cancellationToken = default);
+    Task<List<Servicio>> ObtenerServiciosActivosAsync(
+CancellationToken cancellationToken = default);
 }

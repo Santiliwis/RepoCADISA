@@ -61,4 +61,25 @@ public sealed class RegistroServicioAD(CadisaDbContext dbContext)
 
         return servicio.ServicioID;
     }
+    public async Task<List<Servicio>> ObtenerServiciosActivosAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var estadoActivoId =
+            await ObtenerEstadoActivoServicioAsync(
+                cancellationToken);
+
+        if (!estadoActivoId.HasValue)
+        {
+            return [];
+        }
+
+        return await dbContext.Servicios
+            .AsNoTracking()
+            .Where(
+                s => s.EstadoID ==
+                     estadoActivoId.Value)
+            .OrderBy(s => s.Nombre)
+            .ToListAsync(cancellationToken);
+    }
+
 }

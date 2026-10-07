@@ -57,6 +57,15 @@
         <Compile Include="..\Logicas\Soporte\Objetos\ActualizarServicioRequest.cs" Link="Objetos\ActualizarServicioRequest.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\CambioServicio.cs" Link="Objetos\CambioServicio.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\ResultadoActualizacionServicio.cs" Link="Objetos\ResultadoActualizacionServicio.cs" />
-    </ItemGroup>
+
+        <Compile Include="..\Logicas\Soporte\Objetos\CrearOrdenServicio.cs" Link="Objetos\CrearOrdenServicio.cs" />
+        <Compile Include="..\Logicas\Soporte\InterfazAD\ICrearOrdenServicioAD.cs" Link="InterfazAD\ICrearOrdenServicioAD.cs" />
+
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenCompleta.cs" Link="Objetos\OrdenCompleta.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenUnitaria.cs" Link="Objetos\OrdenUnitaria.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenMedia.cs" Link="Objetos\OrdenMedia.cs" />
+
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" />
+            </ItemGroup>
 
 </Project>
