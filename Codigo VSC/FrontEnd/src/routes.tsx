@@ -22,6 +22,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ModulePage } from "./pages/ModulePage";
+import { OrdenesPage } from "./pages/OrdenesPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { ServiciosPage } from "./pages/ServiciosPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
@@ -75,6 +76,21 @@ async function requireClientAccess() {
 
 
 async function requireServiceAccess() {
+  const session = await requireSession();
+
+  if (
+    !["Administrador", "Operaciones"].includes(
+      session.role
+    )
+  ) {
+    throw redirect("/");
+  }
+
+  return session;
+}
+
+
+async function requireOrderAccess() {
   const session = await requireSession();
 
   if (
@@ -182,6 +198,12 @@ export const routes: RouteObject[] = [
       },
 
       {
+        path: "ordenes",
+        loader: requireOrderAccess,
+        element: <OrdenesPage />,
+      },
+
+      {
         path: "estado",
         loader: systemStatusLoader,
         element: <SystemStatusPage />,
@@ -194,6 +216,7 @@ export const routes: RouteObject[] = [
               "/usuarios",
               "/clientes",
               "/servicios",
+              "/ordenes",
             ].includes(module.path)
         )
         .map((module) => ({

@@ -34,6 +34,15 @@ export type ServicioDetalle = {
   estado: string;
 };
 
+export type ServicioActivo = {
+  servicioId: number;
+  codigo: string;
+  nombre: string;
+  unidadCobro: string;
+  precioBase: number;
+  impuesto: number;
+};
+
 export type ActualizarServicioRequest = {
   descripcion: string;
   categoriaServicioID: number;
@@ -57,7 +66,10 @@ export type ActualizarServicioResponse = {
 export class ServicioValidationError extends Error {
   errores: Record<string, string>;
 
-  constructor(mensaje: string, errores: Record<string, string>) {
+  constructor(
+    mensaje: string,
+    errores: Record<string, string>
+  ) {
     super(mensaje);
     this.name = "ServicioValidationError";
     this.errores = errores;
@@ -67,16 +79,29 @@ export class ServicioValidationError extends Error {
 const API_URL = "";
 
 
-// OBTENER CATEGORÍAS DE SERVICIO
-export async function obtenerCategoriasServicio(): Promise<CategoriaServicio[]> {
-  const response = await fetch(`${API_URL}/api/servicios/categorias`, {
-    credentials: "same-origin",
-  });
+// =========================================================
+// OBTENER CATEGORÍAS
+// =========================================================
 
-  const datos = await response.json().catch(() => null) as
-    CategoriaServicio[] |
-    { mensaje?: string; message?: string; detail?: string } |
-    null;
+export async function obtenerCategoriasServicio():
+Promise<CategoriaServicio[]> {
+  const response = await fetch(
+    `${API_URL}/api/servicios/categorias`,
+    {
+      credentials: "same-origin",
+    }
+  );
+
+  const datos = await response
+    .json()
+    .catch(() => null) as
+      | CategoriaServicio[]
+      | {
+          mensaje?: string;
+          message?: string;
+          detail?: string;
+        }
+      | null;
 
   if (!response.ok) {
     const problema = datos as {
@@ -97,29 +122,81 @@ export async function obtenerCategoriasServicio(): Promise<CategoriaServicio[]> 
 }
 
 
+// =========================================================
+// OBTENER SERVICIOS ACTIVOS
+// RM-04-01
+// =========================================================
+
+export async function obtenerServiciosActivos():
+Promise<ServicioActivo[]> {
+  const response = await fetch(
+    `${API_URL}/api/servicios/activos`,
+    {
+      credentials: "same-origin",
+    }
+  );
+
+  const datos = await response
+    .json()
+    .catch(() => null) as
+      | ServicioActivo[]
+      | {
+          mensaje?: string;
+          message?: string;
+          detail?: string;
+        }
+      | null;
+
+  if (!response.ok) {
+    const problema = datos as {
+      mensaje?: string;
+      message?: string;
+      detail?: string;
+    } | null;
+
+    throw new Error(
+      problema?.mensaje ??
+      problema?.message ??
+      problema?.detail ??
+      "No fue posible cargar los servicios activos."
+    );
+  }
+
+  return datos as ServicioActivo[];
+}
+
+
+// =========================================================
 // REGISTRAR SERVICIO
+// =========================================================
+
 export async function registrarServicio(
   servicio: RegistrarServicioRequest
 ): Promise<RegistrarServicioResponse> {
   const csrfToken = await getCsrfToken();
 
-  const response = await fetch(`${API_URL}/api/servicios`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-TOKEN": csrfToken,
-    },
-    body: JSON.stringify(servicio),
-  });
+  const response = await fetch(
+    `${API_URL}/api/servicios`,
+    {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify(servicio),
+    }
+  );
 
-  const datos = await response.json().catch(() => null) as {
-    mensaje?: string;
-    message?: string;
-    detail?: string;
-    errores?: Record<string, string>;
-    servicioId?: number;
-  } | null;
+  const datos = await response
+    .json()
+    .catch(() => null) as {
+      mensaje?: string;
+      message?: string;
+      detail?: string;
+      errores?: Record<string, string>;
+      servicioId?: number;
+    } | null;
 
   if (!response.ok) {
     const mensaje =
@@ -129,7 +206,10 @@ export async function registrarServicio(
       "No fue posible registrar el servicio.";
 
     if (datos?.errores) {
-      throw new ServicioValidationError(mensaje, datos.errores);
+      throw new ServicioValidationError(
+        mensaje,
+        datos.errores
+      );
     }
 
     throw new Error(mensaje);
@@ -139,18 +219,30 @@ export async function registrarServicio(
 }
 
 
+// =========================================================
 // OBTENER SERVICIO POR ID
+// =========================================================
+
 export async function obtenerServicioPorId(
   servicioId: number
 ): Promise<ServicioDetalle> {
-  const response = await fetch(`${API_URL}/api/servicios/${servicioId}`, {
-    credentials: "same-origin",
-  });
+  const response = await fetch(
+    `${API_URL}/api/servicios/${servicioId}`,
+    {
+      credentials: "same-origin",
+    }
+  );
 
-  const datos = await response.json().catch(() => null) as
-    ServicioDetalle |
-    { mensaje?: string; message?: string; detail?: string } |
-    null;
+  const datos = await response
+    .json()
+    .catch(() => null) as
+      | ServicioDetalle
+      | {
+          mensaje?: string;
+          message?: string;
+          detail?: string;
+        }
+      | null;
 
   if (!response.ok) {
     const problema = datos as {
@@ -171,30 +263,38 @@ export async function obtenerServicioPorId(
 }
 
 
+// =========================================================
 // ACTUALIZAR SERVICIO
+// =========================================================
+
 export async function actualizarServicio(
   servicioId: number,
   servicio: ActualizarServicioRequest
 ): Promise<ActualizarServicioResponse> {
   const csrfToken = await getCsrfToken();
 
-  const response = await fetch(`${API_URL}/api/servicios/${servicioId}`, {
-    method: "PUT",
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-TOKEN": csrfToken,
-    },
-    body: JSON.stringify(servicio),
-  });
+  const response = await fetch(
+    `${API_URL}/api/servicios/${servicioId}`,
+    {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify(servicio),
+    }
+  );
 
-  const datos = await response.json().catch(() => null) as {
-    mensaje?: string;
-    message?: string;
-    detail?: string;
-    errores?: Record<string, string>;
-    cambios?: CambioServicio[];
-  } | null;
+  const datos = await response
+    .json()
+    .catch(() => null) as {
+      mensaje?: string;
+      message?: string;
+      detail?: string;
+      errores?: Record<string, string>;
+      cambios?: CambioServicio[];
+    } | null;
 
   if (!response.ok) {
     const mensaje =
@@ -204,7 +304,10 @@ export async function actualizarServicio(
       "No fue posible actualizar el servicio.";
 
     if (datos?.errores) {
-      throw new ServicioValidationError(mensaje, datos.errores);
+      throw new ServicioValidationError(
+        mensaje,
+        datos.errores
+      );
     }
 
     throw new Error(mensaje);

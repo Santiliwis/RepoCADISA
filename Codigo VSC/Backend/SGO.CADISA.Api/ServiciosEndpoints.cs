@@ -28,6 +28,43 @@ public static class ServiciosEndpoints
             .RequireAuthorization(
                 CadisaPolicies.ServiceManagement);
 
+        // OBTENER SERVICIOS ACTIVOS
+        app.MapGet("/api/servicios/activos",
+            async (
+                [FromServices] IRegistroServicioAD registroServicioAD,
+                CancellationToken cancellationToken) =>
+            {
+                var servicios =
+                    await registroServicioAD
+                        .ObtenerServiciosActivosAsync(
+                            cancellationToken);
+
+                return Results.Ok(
+                    servicios.Select(
+                        servicio => new
+                        {
+                            servicioId =
+                                servicio.ServicioID,
+
+                            codigo =
+                                servicio.Codigo,
+
+                            nombre =
+                                servicio.Nombre,
+
+                            unidadCobro =
+                                servicio.UnidadCobro,
+
+                            precioBase =
+                                servicio.PrecioBase,
+
+                            impuesto =
+                                servicio.Impuesto
+                        }));
+            })
+            .RequireAuthorization(
+                CadisaPolicies.ServiceManagement);
+
 
         // REGISTRAR SERVICIO
         app.MapPost("/api/servicios",
