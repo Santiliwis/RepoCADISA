@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CambioContraseñaError, cambiarContraseña } from "../api/useraApi";
+import { PasswordInput } from "../components/PasswordInput";
 
 function BotonCambiarContrasena() {
   return (
@@ -8,7 +9,7 @@ function BotonCambiarContrasena() {
       <div className="security-panel-heading">
         <span className="eyebrow">SEGURIDAD DE LA CUENTA</span>
         <h2>Cambiar contraseña</h2>
-        <p>Protege tu cuenta actualizando tu credencial de acceso.</p>
+        <p>Proteja su cuenta actualizando su contraseña.</p>
       </div>
       <Link className="primary-button" to="/usuarios/cambiar-contraseña">
         Cambiar contraseña
@@ -24,7 +25,7 @@ export function Usuario() {
         <div>
           <p className="overline">MI CUENTA</p>
           <h1>Seguridad de la cuenta</h1>
-          <p>Actualiza tu contraseña de acceso.</p>
+          <p>Actualice su contraseña de acceso.</p>
         </div>
       </section>
 
@@ -117,7 +118,7 @@ export function CambiarContrasenaPage() {
         <div>
           <p className="overline">MI CUENTA</p>
           <h1>Cambiar contraseña</h1>
-          <p>Actualiza tu credencial de acceso de forma segura.</p>
+          <p>Actualice su contraseña de forma segura.</p>
         </div>
       </section>
 
@@ -125,8 +126,8 @@ export function CambiarContrasenaPage() {
         <form className="password-panel" onSubmit={enviarContraseña} noValidate>
           <div className="password-panel-heading">
             <span className="eyebrow">CAMBIO DE CREDENCIAL</span>
-            <h2>Confirma y actualiza</h2>
-            <p>Primero confirma tu contraseña actual y luego define la nueva.</p>
+            <h2>Confirme y actualice</h2>
+            <p>Primero confirme su contraseña actual y luego defina la nueva.</p>
           </div>
 
           {mensaje && (
@@ -152,10 +153,9 @@ export function CambiarContrasenaPage() {
 
           <div className="form-field">
             <label htmlFor="contraseñaActual">Contraseña actual</label>
-            <input
+            <PasswordInput
               id="contraseñaActual"
-              type="password"
-              placeholder="Ingresa tu contraseña"
+              placeholder="Ingrese su contraseña actual"
               value={contraseñaActual}
               onChange={(evento) => {
                 setContraseñaActual(evento.target.value);
@@ -172,10 +172,9 @@ export function CambiarContrasenaPage() {
 
           <div className="form-field">
             <label htmlFor="contraseñaNueva">Nueva contraseña</label>
-            <input
+            <PasswordInput
               id="contraseñaNueva"
-              type="password"
-              placeholder="Ingresa una nueva contraseña"
+              placeholder="Ingrese la nueva contraseña"
               value={contraseñaNueva}
               onChange={(evento) => {
                 setContraseñaNueva(evento.target.value);
@@ -194,10 +193,9 @@ export function CambiarContrasenaPage() {
             <label htmlFor="confirmarContraseña">
               Confirmar nueva contraseña
             </label>
-            <input
+            <PasswordInput
               id="confirmarContraseña"
-              type="password"
-              placeholder="Repite la nueva contraseña"
+              placeholder="Repita la nueva contraseña"
               value={confirmarContraseña}
               onChange={(evento) => {
                 setConfirmarContraseña(evento.target.value);
@@ -228,7 +226,7 @@ export function CambiarContrasenaPage() {
 
         <aside className="password-guide">
           <span className="eyebrow">POLÍTICA DE SEGURIDAD</span>
-          <h2>Tu contraseña debe incluir</h2>
+          <h2>Su contraseña debe incluir</h2>
           <ul>
             <li>Al menos 12 caracteres</li>
             <li>Una letra mayúscula y una minúscula</li>

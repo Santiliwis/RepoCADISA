@@ -32,205 +32,33 @@ public sealed class BusquedaClienteAD(CadisaDbContext dbContext)
             };
         }
 
-        // PERSONAS FÍSICAS
-        var personas = await (
-            from cliente in dbContext.Clientes.AsNoTracking()
-
-            join persona in dbContext.Personas.AsNoTracking()
-                on cliente.Cedula equals persona.Cedula
-
-            join correo in dbContext.Correos.AsNoTracking()
-                on persona.CorreoID equals (int?)correo.CorreoId
-
-            join direccion in dbContext.Direcciones.AsNoTracking()
-                on cliente.DireccionID equals (int?)direccion.DireccionID
-
-            join distrito in dbContext.Distritos.AsNoTracking()
-                on direccion.DistritoID equals distrito.DistritoID
-
-            join canton in dbContext.Cantones.AsNoTracking()
-                on distrito.CantonID equals canton.CantonID
-
-            join provincia in dbContext.Provincias.AsNoTracking()
-                on canton.ProvinciaID equals provincia.ProvinciaID
-
-            join estado in dbContext.Estados.AsNoTracking()
-                on cliente.EstadoID equals (int?)estado.EstadoID
-
-            join tipoPago in dbContext.TiposPago.AsNoTracking()
-                on cliente.TipoPagoID equals (int?)tipoPago.TipoPagoID
-
-            let nombreCompleto =
-                persona.Nombre + " "
-                + persona.Apellido1 + " "
-                + persona.Apellido2
-
-            let esExacta =
-                persona.Cedula == termino
-                || persona.NumeroTelefono == termino
-                || correo.Email == termino
-
-            where cliente.TipoClienteID == 1
-                && (
-                    esExacta
-                    || nombreCompleto.Contains(termino)
-                )
-
-            select new FilaBusquedaCliente
-            {
-                ClienteID = cliente.ClienteID,
-
-                TipoClienteID = cliente.TipoClienteID,
-
-                TipoCliente = "Persona física",
-
-                Identificacion = persona.Cedula,
-
-                Nombre = nombreCompleto,
-
-                Telefono =
-                    persona.NumeroTelefono ?? string.Empty,
-
-                Correo = correo.Email,
-
-                EstadoID = cliente.EstadoID,
-
-                Estado = estado.NombreEstado,
-
-                TipoPagoID = cliente.TipoPagoID,
-
-                TipoPago = tipoPago.Descripcion,
-
-                DireccionID = direccion.DireccionID,
-
-                ProvinciaID = provincia.ProvinciaID,
-
-                Provincia = provincia.NombreProvincia,
-
-                CantonID = canton.CantonID,
-
-                Canton = canton.NombreCanton,
-
-                DistritoID = distrito.DistritoID,
-
-                Distrito = distrito.NombreDistrito,
-
-                DireccionExacta =
-                    direccion.DireccionExacta
-                    ?? string.Empty,
-
-                EsExacta = esExacta
-            }
-        ).ToListAsync(cancellationToken);
-
-        // PERSONAS JURÍDICAS
-        var empresas = await (
-            from cliente in dbContext.Clientes.AsNoTracking()
-
-            join empresa in dbContext.Empresas.AsNoTracking()
-                on cliente.EmpresaID equals (int?)empresa.EmpresaID
-
-            join correo in dbContext.Correos.AsNoTracking()
-                on empresa.CorreoID equals (int?)correo.CorreoId
-
-            join direccion in dbContext.Direcciones.AsNoTracking()
-                on cliente.DireccionID equals (int?)direccion.DireccionID
-
-            join distrito in dbContext.Distritos.AsNoTracking()
-                on direccion.DistritoID equals distrito.DistritoID
-
-            join canton in dbContext.Cantones.AsNoTracking()
-                on distrito.CantonID equals canton.CantonID
-
-            join provincia in dbContext.Provincias.AsNoTracking()
-                on canton.ProvinciaID equals provincia.ProvinciaID
-
-            join estado in dbContext.Estados.AsNoTracking()
-                on cliente.EstadoID equals (int?)estado.EstadoID
-
-            join tipoPago in dbContext.TiposPago.AsNoTracking()
-                on cliente.TipoPagoID equals (int?)tipoPago.TipoPagoID
-
-            let razonSocial =
-                empresa.RazonSocial ?? string.Empty
-
-            let esExacta =
-                empresa.Cedula == termino
-                || empresa.NumeroTelefono == termino
-                || correo.Email == termino
-
-            where cliente.TipoClienteID == 2
-                && (
-                    esExacta
-                    || razonSocial.Contains(termino)
-                )
-
-            select new FilaBusquedaCliente
-            {
-                ClienteID = cliente.ClienteID,
-
-                TipoClienteID = cliente.TipoClienteID,
-
-                TipoCliente = "Persona jurídica",
-
-                Identificacion =
-                    empresa.Cedula ?? string.Empty,
-
-                Nombre = razonSocial,
-
-                Telefono =
-                    empresa.NumeroTelefono
-                    ?? string.Empty,
-
-                Correo = correo.Email,
-
-                EstadoID = cliente.EstadoID,
-
-                Estado = estado.NombreEstado,
-
-                TipoPagoID = cliente.TipoPagoID,
-
-                TipoPago = tipoPago.Descripcion,
-
-                DireccionID = direccion.DireccionID,
-
-                ProvinciaID = provincia.ProvinciaID,
-
-                Provincia = provincia.NombreProvincia,
-
-                CantonID = canton.CantonID,
-
-                Canton = canton.NombreCanton,
-
-                DistritoID = distrito.DistritoID,
-
-                Distrito = distrito.NombreDistrito,
-
-                DireccionExacta =
-                    direccion.DireccionExacta
-                    ?? string.Empty,
-
-                EsExacta = esExacta
-            }
-        ).ToListAsync(cancellationToken);
-
-        // UNIFICAR RESULTADOS
-
+        // Si existe una coincidencia exacta (cédula, teléfono o correo),
+        // se muestran únicamente las exactas.
+        // RQNF-005: se consultan primero por igualdad, con índices,
+        // para no recorrer todos los clientes en la búsqueda más frecuente.
         var coincidencias =
-            personas
-                .Concat(empresas)
-                .ToList();
+            await BuscarPersonas(termino, exacta: true)
+                .Concat(BuscarEmpresas(termino, exacta: true))
+                .ToListAsync(cancellationToken);
 
         var hayCoincidenciaExacta =
-            coincidencias.Any(c => c.EsExacta);
+            coincidencias.Count > 0;
 
-        // Si existe una coincidencia exacta,
-        // se muestran únicamente las exactas.
-        if (hayCoincidenciaExacta)
+        if (!hayCoincidenciaExacta)
         {
+            // Dos consultas separadas: con términos amplios, unirlas en
+            // una sola (UNION ALL) resultó más lenta en la medición.
+            var personas =
+                await BuscarPersonas(termino, exacta: false)
+                    .ToListAsync(cancellationToken);
+
+            var empresas =
+                await BuscarEmpresas(termino, exacta: false)
+                    .ToListAsync(cancellationToken);
+
             coincidencias =
-                coincidencias
-                    .Where(c => c.EsExacta)
+                personas
+                    .Concat(empresas)
                     .ToList();
         }
 
@@ -275,6 +103,211 @@ public sealed class BusquedaClienteAD(CadisaDbContext dbContext)
                 hayCoincidenciaExacta
         };
     }
+
+    // PERSONAS FÍSICAS
+    private IQueryable<FilaBusquedaCliente> BuscarPersonas(
+        string termino,
+        bool exacta)
+    {
+        var personas =
+            dbContext.Personas.AsNoTracking();
+
+        var correos = CorreosIguales(termino);
+
+        // El filtro se aplica sobre Persona antes de unir
+        // las demás tablas, para que SQL Server descarte
+        // primero los clientes que no coinciden.
+        personas =
+            exacta
+                ? personas.Where(persona =>
+                    persona.Cedula == termino
+                    || persona.NumeroTelefono == termino
+                    || correos.Contains(persona.CorreoID))
+                : personas.Where(persona =>
+                    (persona.Nombre + " "
+                        + persona.Apellido1 + " "
+                        + persona.Apellido2)
+                    .Contains(termino));
+
+        return
+            from persona in personas
+
+            join cliente in dbContext.Clientes.AsNoTracking()
+                on persona.Cedula equals cliente.Cedula
+
+            join correo in dbContext.Correos.AsNoTracking()
+                on persona.CorreoID equals (int?)correo.CorreoId
+
+            join direccion in dbContext.Direcciones.AsNoTracking()
+                on cliente.DireccionID equals (int?)direccion.DireccionID
+
+            join distrito in dbContext.Distritos.AsNoTracking()
+                on direccion.DistritoID equals distrito.DistritoID
+
+            join canton in dbContext.Cantones.AsNoTracking()
+                on distrito.CantonID equals canton.CantonID
+
+            join provincia in dbContext.Provincias.AsNoTracking()
+                on canton.ProvinciaID equals provincia.ProvinciaID
+
+            join estado in dbContext.Estados.AsNoTracking()
+                on cliente.EstadoID equals (int?)estado.EstadoID
+
+            join tipoPago in dbContext.TiposPago.AsNoTracking()
+                on cliente.TipoPagoID equals (int?)tipoPago.TipoPagoID
+
+            where cliente.TipoClienteID == 1
+
+            select new FilaBusquedaCliente
+            {
+                ClienteID = cliente.ClienteID,
+
+                TipoClienteID = cliente.TipoClienteID,
+
+                TipoCliente = "Persona física",
+
+                Identificacion = persona.Cedula,
+
+                Nombre =
+                    persona.Nombre + " "
+                    + persona.Apellido1 + " "
+                    + persona.Apellido2,
+
+                Telefono =
+                    persona.NumeroTelefono ?? string.Empty,
+
+                Correo = correo.Email,
+
+                EstadoID = cliente.EstadoID,
+
+                Estado = estado.NombreEstado,
+
+                TipoPagoID = cliente.TipoPagoID,
+
+                TipoPago = tipoPago.Descripcion,
+
+                DireccionID = direccion.DireccionID,
+
+                ProvinciaID = provincia.ProvinciaID,
+
+                Provincia = provincia.NombreProvincia,
+
+                CantonID = canton.CantonID,
+
+                Canton = canton.NombreCanton,
+
+                DistritoID = distrito.DistritoID,
+
+                Distrito = distrito.NombreDistrito,
+
+                DireccionExacta =
+                    direccion.DireccionExacta
+                    ?? string.Empty
+            };
+    }
+
+    // PERSONAS JURÍDICAS
+    private IQueryable<FilaBusquedaCliente> BuscarEmpresas(
+        string termino,
+        bool exacta)
+    {
+        var empresas =
+            dbContext.Empresas.AsNoTracking();
+
+        var correos = CorreosIguales(termino);
+
+        empresas =
+            exacta
+                ? empresas.Where(empresa =>
+                    empresa.Cedula == termino
+                    || empresa.NumeroTelefono == termino
+                    || correos.Contains(empresa.CorreoID))
+                : empresas.Where(empresa =>
+                    empresa.RazonSocial != null
+                    && empresa.RazonSocial.Contains(termino));
+
+        return
+            from empresa in empresas
+
+            join cliente in dbContext.Clientes.AsNoTracking()
+                on (int?)empresa.EmpresaID equals cliente.EmpresaID
+
+            join correo in dbContext.Correos.AsNoTracking()
+                on empresa.CorreoID equals (int?)correo.CorreoId
+
+            join direccion in dbContext.Direcciones.AsNoTracking()
+                on cliente.DireccionID equals (int?)direccion.DireccionID
+
+            join distrito in dbContext.Distritos.AsNoTracking()
+                on direccion.DistritoID equals distrito.DistritoID
+
+            join canton in dbContext.Cantones.AsNoTracking()
+                on distrito.CantonID equals canton.CantonID
+
+            join provincia in dbContext.Provincias.AsNoTracking()
+                on canton.ProvinciaID equals provincia.ProvinciaID
+
+            join estado in dbContext.Estados.AsNoTracking()
+                on cliente.EstadoID equals (int?)estado.EstadoID
+
+            join tipoPago in dbContext.TiposPago.AsNoTracking()
+                on cliente.TipoPagoID equals (int?)tipoPago.TipoPagoID
+
+            where cliente.TipoClienteID == 2
+
+            select new FilaBusquedaCliente
+            {
+                ClienteID = cliente.ClienteID,
+
+                TipoClienteID = cliente.TipoClienteID,
+
+                TipoCliente = "Persona jurídica",
+
+                Identificacion =
+                    empresa.Cedula ?? string.Empty,
+
+                Nombre =
+                    empresa.RazonSocial ?? string.Empty,
+
+                Telefono =
+                    empresa.NumeroTelefono
+                    ?? string.Empty,
+
+                Correo = correo.Email,
+
+                EstadoID = cliente.EstadoID,
+
+                Estado = estado.NombreEstado,
+
+                TipoPagoID = cliente.TipoPagoID,
+
+                TipoPago = tipoPago.Descripcion,
+
+                DireccionID = direccion.DireccionID,
+
+                ProvinciaID = provincia.ProvinciaID,
+
+                Provincia = provincia.NombreProvincia,
+
+                CantonID = canton.CantonID,
+
+                Canton = canton.NombreCanton,
+
+                DistritoID = distrito.DistritoID,
+
+                Distrito = distrito.NombreDistrito,
+
+                DireccionExacta =
+                    direccion.DireccionExacta
+                    ?? string.Empty
+            };
+    }
+
+    private IQueryable<int?> CorreosIguales(string termino) =>
+        dbContext.Correos
+            .AsNoTracking()
+            .Where(correo => correo.Email == termino)
+            .Select(correo => (int?)correo.CorreoId);
 
     private static ClienteBusquedaResultado MapearResultado(
         FilaBusquedaCliente fila)
@@ -396,7 +429,5 @@ public sealed class BusquedaClienteAD(CadisaDbContext dbContext)
 
         public string DireccionExacta { get; set; }
             = string.Empty;
-
-        public bool EsExacta { get; set; }
     }
 }

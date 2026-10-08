@@ -1,0 +1,975 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+
+import {
+  buscarClientes,
+  type ClienteBusquedaResultado,
+} from "../api/clientesApi";
+
+import {
+  obtenerServiciosActivos,
+  type ServicioActivo,
+} from "../api/serviciosApi";
+
+import {
+  crearOrdenServicio,
+  OrdenValidationError,
+} from "../api/ordenesApi";
+
+type DetalleOrden = {
+  servicioID: string;
+  cantidad: string;
+};
+
+type FormularioOrden = {
+  clienteID: string;
+  direccionID: string;
+  fechaServicio: string;
+  horaInicio: string;
+  prioridad: string;
+  observaciones: string;
+};
+
+const formularioInicial: FormularioOrden = {
+  clienteID: "",
+  direccionID: "",
+  fechaServicio: "",
+  horaInicio: "",
+  prioridad: "Normal",
+  observaciones: "",
+};
+
+const detalleInicial: DetalleOrden = {
+  servicioID: "",
+  cantidad: "1",
+};
+
+function fechaActual(): string {
+  const hoy = new Date();
+  const anio = hoy.getFullYear();
+  const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoy.getDate()).padStart(2, "0");
+
+  return `${anio}-${mes}-${dia}`;
+}
+
+function formatearColones(valor: number): string {
+  return new Intl.NumberFormat("es-CR", {
+    style: "currency",
+    currency: "CRC",
+  }).format(valor);
+}
+
+export function OrdenesPage() {
+  const [formulario, setFormulario] =
+    useState<FormularioOrden>(formularioInicial);
+
+  const [detalles, setDetalles] =
+    useState<DetalleOrden[]>([{ ...detalleInicial }]);
+
+  const [servicios, setServicios] =
+    useState<ServicioActivo[]>([]);
+
+  const [cargandoServicios, setCargandoServicios] =
+    useState(true);
+
+  // =========================================================
+  // BÚSQUEDA DE CLIENTES
+  // =========================================================
+
+  const [terminoCliente, setTerminoCliente] = useState("");
+
+  const [clientesEncontrados, setClientesEncontrados] =
+    useState<ClienteBusquedaResultado[]>([]);
+
+  const [clienteSeleccionado, setClienteSeleccionado] =
+    useState<ClienteBusquedaResultado | null>(null);
+
+  const [buscandoCliente, setBuscandoCliente] = useState(false);
+
+  // =========================================================
+  // MENSAJES
+  // =========================================================
+
+  const [guardando, setGuardando] = useState(false);
+
+  const [errores, setErrores] =
+    useState<Record<string, string>>({});
+
+  const [mensajeGeneral, setMensajeGeneral] = useState("");
+  const [mensajeExito, setMensajeExito] = useState("");
+
+  // =========================================================
+  // CARGAR SERVICIOS ACTIVOS
+  // =========================================================
+
+  useEffect(() => {
+    async function cargarServicios() {
+      try {
+        setCargandoServicios(true);
+
+        const resultado = await obtenerServiciosActivos();
+
+        setServicios(resultado);
+      } catch (error) {
+        setMensajeGeneral(
+          error instanceof Error
+            ? error.message
+            : "No fue posible cargar los servicios activos."
+        );
+      } finally {
+        setCargandoServicios(false);
+      }
+    }
+
+    cargarServicios();
+  }, []);
+
+  // =========================================================
+  // ACTUALIZAR CAMPOS
+  // =========================================================
+
+  function actualizarCampo(
+    campo: keyof FormularioOrden,
+    valor: string
+  ) {
+    setFormulario((actual) => ({
+      ...actual,
+      [campo]: valor,
+    }));
+
+    setErrores((actuales) => {
+      if (!actuales[campo]) {
+        return actuales;
+      }
+
+      const copia = { ...actuales };
+      delete copia[campo];
+
+      return copia;
+    });
+
+    setMensajeGeneral("");
+    setMensajeExito("");
+  }
+
+  // =========================================================
+  // BUSCAR CLIENTES
+  // =========================================================
+
+  async function manejarBusquedaCliente(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    setMensajeGeneral("");
+    setMensajeExito("");
+
+    if (!terminoCliente.trim()) {
+      setMensajeGeneral(
+        "Ingrese un nombre, identificación, teléfono o correo para buscar al cliente."
+      );
+      return;
+    }
+
+    try {
+      setBuscandoCliente(true);
+
+      const resultado = await buscarClientes(
+        terminoCliente.trim(),
+        1,
+        10
+      );
+
+      setClientesEncontrados(resultado.clientes);
+
+      if (resultado.clientes.length === 0) {
+        setMensajeGeneral(
+          "No se encontraron clientes con ese criterio."
+        );
+      }
+    } catch (error) {
+      setClientesEncontrados([]);
+
+      setMensajeGeneral(
+        error instanceof Error
+          ? error.message
+          : "No fue posible buscar clientes."
+      );
+    } finally {
+      setBuscandoCliente(false);
+    }
+  }
+
+  function seleccionarCliente(
+    cliente: ClienteBusquedaResultado
+  ) {
+    setClienteSeleccionado(cliente);
+
+    setFormulario((actual) => ({
+      ...actual,
+      clienteID: String(cliente.clienteID),
+      direccionID:
+        cliente.direcciones.length === 1
+          ? String(cliente.direcciones[0].direccionID)
+          : "",
+    }));
+
+    setClientesEncontrados([]);
+
+    setErrores((actuales) => {
+      const copia = { ...actuales };
+
+      delete copia.clienteID;
+      delete copia.direccionID;
+
+      return copia;
+    });
+
+    setMensajeGeneral("");
+    setMensajeExito("");
+  }
+
+  function cambiarCliente() {
+    setClienteSeleccionado(null);
+
+    setFormulario((actual) => ({
+      ...actual,
+      clienteID: "",
+      direccionID: "",
+    }));
+
+    setTerminoCliente("");
+    setClientesEncontrados([]);
+  }
+
+  // =========================================================
+  // SERVICIOS DE LA ORDEN
+  // =========================================================
+
+  function actualizarDetalle(
+    indice: number,
+    campo: keyof DetalleOrden,
+    valor: string
+  ) {
+    setDetalles((actuales) =>
+      actuales.map((detalle, posicion) =>
+        posicion === indice
+          ? { ...detalle, [campo]: valor }
+          : detalle
+      )
+    );
+
+    setErrores((actuales) => {
+      const copia = { ...actuales };
+
+      delete copia[`servicios[${indice}].servicioID`];
+      delete copia[`servicios[${indice}].cantidad`];
+      delete copia.servicios;
+
+      return copia;
+    });
+
+    setMensajeGeneral("");
+    setMensajeExito("");
+  }
+
+  function agregarServicio() {
+    setDetalles((actuales) => [
+      ...actuales,
+      { ...detalleInicial },
+    ]);
+  }
+
+  function eliminarServicio(indice: number) {
+    if (detalles.length === 1) {
+      setDetalles([{ ...detalleInicial }]);
+      return;
+    }
+
+    setDetalles((actuales) =>
+      actuales.filter((_, posicion) => posicion !== indice)
+    );
+  }
+
+  // =========================================================
+  // MONTO ESTIMADO
+  // =========================================================
+
+  const montoEstimado = useMemo(
+    () =>
+      detalles.reduce((total, detalle) => {
+        const servicio = servicios.find(
+          (item) =>
+            item.servicioId === Number(detalle.servicioID)
+        );
+
+        if (!servicio) {
+          return total;
+        }
+
+        const cantidad = Number(detalle.cantidad);
+
+        if (Number.isNaN(cantidad) || cantidad <= 0) {
+          return total;
+        }
+
+        const subtotal = servicio.precioBase * cantidad;
+        const impuesto =
+          subtotal * (servicio.impuesto / 100);
+
+        return total + subtotal + impuesto;
+      }, 0),
+    [detalles, servicios]
+  );
+
+  // =========================================================
+  // VALIDACIÓN LOCAL
+  // =========================================================
+
+  function validarLocalmente(): Record<string, string> {
+    const nuevosErrores: Record<string, string> = {};
+
+    if (!formulario.clienteID) {
+      nuevosErrores.clienteID =
+        "Debe seleccionar un cliente.";
+    }
+
+    if (!formulario.direccionID) {
+      nuevosErrores.direccionID =
+        "Debe seleccionar una dirección.";
+    }
+
+    if (!formulario.fechaServicio) {
+      nuevosErrores.fechaServicio =
+        "Debe indicar la fecha del servicio.";
+    } else if (
+      formulario.fechaServicio < fechaActual()
+    ) {
+      nuevosErrores.fechaServicio =
+        "La fecha del servicio no puede ser anterior a la fecha actual.";
+    }
+
+    if (!formulario.horaInicio) {
+      nuevosErrores.horaInicio =
+        "Debe indicar la hora del servicio.";
+    }
+
+    if (!formulario.prioridad) {
+      nuevosErrores.prioridad =
+        "Debe seleccionar la prioridad.";
+    }
+
+    if (!formulario.observaciones.trim()) {
+      nuevosErrores.observaciones =
+        "Debe indicar las observaciones del trabajo.";
+    }
+
+    if (detalles.length === 0) {
+      nuevosErrores.servicios =
+        "Debe seleccionar al menos un servicio.";
+    }
+
+    detalles.forEach((detalle, indice) => {
+      if (!detalle.servicioID) {
+        nuevosErrores[
+          `servicios[${indice}].servicioID`
+        ] = "Seleccione un servicio.";
+      }
+
+      if (!detalle.cantidad) {
+        nuevosErrores[
+          `servicios[${indice}].cantidad`
+        ] = "La cantidad es obligatoria.";
+      } else {
+        const cantidad = Number(detalle.cantidad);
+
+        if (Number.isNaN(cantidad) || cantidad <= 0) {
+          nuevosErrores[
+            `servicios[${indice}].cantidad`
+          ] = "La cantidad debe ser mayor que cero.";
+        }
+      }
+    });
+
+    return nuevosErrores;
+  }
+
+  // =========================================================
+  // CREAR ORDEN
+  // =========================================================
+
+  async function manejarEnvio(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    setMensajeGeneral("");
+    setMensajeExito("");
+
+    const erroresLocales = validarLocalmente();
+
+    if (Object.keys(erroresLocales).length > 0) {
+      setErrores(erroresLocales);
+
+      setMensajeGeneral(
+        "Revise los datos indicados antes de guardar."
+      );
+
+      return;
+    }
+
+    try {
+      setGuardando(true);
+      setErrores({});
+
+      const respuesta = await crearOrdenServicio({
+        clienteID: Number(formulario.clienteID),
+        direccionID: Number(formulario.direccionID),
+        fechaServicio: `${formulario.fechaServicio}T00:00:00`,
+        horaInicio: `${formulario.horaInicio}:00`,
+        prioridad: formulario.prioridad,
+        observaciones: formulario.observaciones.trim(),
+
+        servicios: detalles.map((detalle) => ({
+          servicioID: Number(detalle.servicioID),
+          cantidad: Number(detalle.cantidad),
+        })),
+      });
+
+      setMensajeExito(
+        `${respuesta.mensaje} Número: ${respuesta.numeroOrden}. Monto estimado: ${formatearColones(respuesta.montoEstimado)}.`
+      );
+
+      setFormulario(formularioInicial);
+      setDetalles([{ ...detalleInicial }]);
+      setClienteSeleccionado(null);
+      setTerminoCliente("");
+      setClientesEncontrados([]);
+    } catch (error) {
+      if (error instanceof OrdenValidationError) {
+        const erroresBackend: Record<string, string> = {};
+
+        Object.entries(error.errores).forEach(
+          ([campo, mensajes]) => {
+            erroresBackend[campo] =
+              mensajes[0] ?? "Valor inválido.";
+          }
+        );
+
+        setErrores(erroresBackend);
+        setMensajeGeneral(error.message);
+      } else {
+        setMensajeGeneral(
+          error instanceof Error
+            ? error.message
+            : "No fue posible crear la orden de servicio."
+        );
+      }
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  function CampoError({ campo }: { campo: string }) {
+    if (!errores[campo]) {
+      return null;
+    }
+
+    return (
+      <span className="field-error" role="alert">
+        {errores[campo]}
+      </span>
+    );
+  }
+
+  return (
+    <div className="content">
+      <section className="client-panel">
+        <div className="client-panel-heading">
+          <span className="eyebrow">
+            ÓRDENES DE SERVICIO
+          </span>
+
+          <h2>Crear orden de servicio</h2>
+
+          <p>
+            Registre la solicitud del cliente, los servicios
+            requeridos y la fecha programada para el trabajo.
+          </p>
+        </div>
+
+        {mensajeGeneral && (
+          <div className="inline-error" role="alert">
+            {mensajeGeneral}
+          </div>
+        )}
+
+        {mensajeExito && (
+          <div className="inline-success" role="status">
+            {mensajeExito}
+          </div>
+        )}
+
+        {/* CLIENTE */}
+
+        <div className="form-section-title">
+          <h3>Cliente y dirección</h3>
+        </div>
+
+        {!clienteSeleccionado ? (
+          <>
+            <form
+              className="client-search-form"
+              onSubmit={manejarBusquedaCliente}
+              noValidate
+            >
+              <div className="form-field search-field">
+                <label htmlFor="buscarCliente">
+                  Buscar cliente
+                </label>
+
+                <input
+                  id="buscarCliente"
+                  type="text"
+                  value={terminoCliente}
+                  onChange={(e) =>
+                    setTerminoCliente(e.target.value)
+                  }
+                  placeholder="Nombre, identificación, teléfono o correo"
+                />
+
+                <CampoError campo="clienteID" />
+              </div>
+
+              <div className="search-actions">
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={buscandoCliente}
+                >
+                  {buscandoCliente
+                    ? "Buscando..."
+                    : "Buscar cliente"}
+                </button>
+              </div>
+            </form>
+
+            {clientesEncontrados.length > 0 && (
+              <div className="client-results-wrapper">
+                <table className="client-results-table">
+                  <thead>
+                    <tr>
+                      <th>Identificación</th>
+                      <th>Cliente</th>
+                      <th>Teléfono</th>
+                      <th>Correo</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {clientesEncontrados.map((cliente) => (
+                      <tr key={cliente.clienteID}>
+                        <td>{cliente.identificacion}</td>
+                        <td>{cliente.nombre}</td>
+                        <td>{cliente.telefono}</td>
+                        <td>{cliente.correo}</td>
+
+                        <td>
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() =>
+                              seleccionarCliente(cliente)
+                            }
+                          >
+                            Seleccionar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="client-file-grid">
+            <div>
+              <span>Identificación</span>
+              <strong>
+                {clienteSeleccionado.identificacion}
+              </strong>
+            </div>
+
+            <div>
+              <span>Cliente</span>
+              <strong>
+                {clienteSeleccionado.nombre}
+              </strong>
+            </div>
+
+            <div>
+              <span>Teléfono</span>
+              <strong>
+                {clienteSeleccionado.telefono}
+              </strong>
+            </div>
+
+            <div>
+              <span>Correo</span>
+              <strong>
+                {clienteSeleccionado.correo}
+              </strong>
+            </div>
+
+            <div className="form-field form-field-full">
+              <label htmlFor="direccionID">
+                Dirección del servicio
+              </label>
+
+              <select
+                id="direccionID"
+                value={formulario.direccionID}
+                onChange={(e) =>
+                  actualizarCampo(
+                    "direccionID",
+                    e.target.value
+                  )
+                }
+                aria-invalid={!!errores.direccionID}
+              >
+                <option value="">
+                  Seleccione una dirección
+                </option>
+
+                {clienteSeleccionado.direcciones.map(
+                  (direccion) => (
+                    <option
+                      key={direccion.direccionID}
+                      value={direccion.direccionID}
+                    >
+                      {direccion.provincia}
+                      {" - "}
+                      {direccion.canton}
+                      {" - "}
+                      {direccion.distrito}
+                      {" - "}
+                      {direccion.direccionExacta}
+                    </option>
+                  )
+                )}
+              </select>
+
+              <CampoError campo="direccionID" />
+            </div>
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={cambiarCliente}
+              >
+                Cambiar cliente
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* FORMULARIO */}
+
+        <form
+          className="client-form"
+          onSubmit={manejarEnvio}
+          noValidate
+        >
+          <div className="form-section-title">
+            <h3>Programación</h3>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="fechaServicio">
+              Fecha del servicio
+            </label>
+
+            <input
+              id="fechaServicio"
+              type="date"
+              min={fechaActual()}
+              value={formulario.fechaServicio}
+              onChange={(e) =>
+                actualizarCampo(
+                  "fechaServicio",
+                  e.target.value
+                )
+              }
+              aria-invalid={!!errores.fechaServicio}
+            />
+
+            <CampoError campo="fechaServicio" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="horaInicio">
+              Hora de inicio
+            </label>
+
+            <input
+              id="horaInicio"
+              type="time"
+              value={formulario.horaInicio}
+              onChange={(e) =>
+                actualizarCampo(
+                  "horaInicio",
+                  e.target.value
+                )
+              }
+              aria-invalid={!!errores.horaInicio}
+            />
+
+            <CampoError campo="horaInicio" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="prioridad">
+              Prioridad
+            </label>
+
+            <select
+              id="prioridad"
+              value={formulario.prioridad}
+              onChange={(e) =>
+                actualizarCampo(
+                  "prioridad",
+                  e.target.value
+                )
+              }
+              aria-invalid={!!errores.prioridad}
+            >
+              <option value="Baja">Baja</option>
+              <option value="Normal">Normal</option>
+              <option value="Alta">Alta</option>
+              <option value="Urgente">Urgente</option>
+            </select>
+
+            <CampoError campo="prioridad" />
+          </div>
+
+          <div className="form-field form-field-full">
+            <label htmlFor="observaciones">
+              Observaciones
+            </label>
+
+            <textarea
+              id="observaciones"
+              rows={4}
+              maxLength={500}
+              value={formulario.observaciones}
+              onChange={(e) =>
+                actualizarCampo(
+                  "observaciones",
+                  e.target.value
+                )
+              }
+              placeholder="Detalle del trabajo solicitado por el cliente."
+              aria-invalid={!!errores.observaciones}
+            />
+
+            <CampoError campo="observaciones" />
+          </div>
+
+          {/* SERVICIOS */}
+
+          <div className="form-section-title">
+            <h3>Servicios solicitados</h3>
+          </div>
+
+          <div className="form-field form-field-full">
+            {cargandoServicios ? (
+              <p>Cargando servicios...</p>
+            ) : (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Servicio</th>
+                      <th>Precio</th>
+                      <th>Cantidad</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {detalles.map((detalle, indice) => {
+                      const servicio = servicios.find(
+                        (item) =>
+                          item.servicioId ===
+                          Number(detalle.servicioID)
+                      );
+
+                      return (
+                        <tr key={indice}>
+                          <td>
+                            <select
+                              value={detalle.servicioID}
+                              onChange={(e) =>
+                                actualizarDetalle(
+                                  indice,
+                                  "servicioID",
+                                  e.target.value
+                                )
+                              }
+                              aria-invalid={
+                                !!errores[
+                                  `servicios[${indice}].servicioID`
+                                ]
+                              }
+                            >
+                              <option value="">
+                                Seleccione
+                              </option>
+
+                              {servicios.map(
+                                (servicioDisponible) => (
+                                  <option
+                                    key={
+                                      servicioDisponible.servicioId
+                                    }
+                                    value={
+                                      servicioDisponible.servicioId
+                                    }
+                                  >
+                                    {
+                                      servicioDisponible.codigo
+                                    }
+                                    {" - "}
+                                    {
+                                      servicioDisponible.nombre
+                                    }
+                                  </option>
+                                )
+                              )}
+                            </select>
+
+                            <CampoError
+                              campo={
+                                `servicios[${indice}].servicioID`
+                              }
+                            />
+                          </td>
+
+                          <td>
+                            {servicio
+                              ? formatearColones(
+                                  servicio.precioBase
+                                )
+                              : "—"}
+                          </td>
+
+                          <td>
+                            <input
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              value={detalle.cantidad}
+                              onChange={(e) =>
+                                actualizarDetalle(
+                                  indice,
+                                  "cantidad",
+                                  e.target.value
+                                )
+                              }
+                              aria-invalid={
+                                !!errores[
+                                  `servicios[${indice}].cantidad`
+                                ]
+                              }
+                            />
+
+                            <CampoError
+                              campo={
+                                `servicios[${indice}].cantidad`
+                              }
+                            />
+                          </td>
+
+                          <td>
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() =>
+                                eliminarServicio(indice)
+                              }
+                            >
+                              Quitar
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <CampoError campo="servicios" />
+          </div>
+
+          <div className="form-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={agregarServicio}
+            >
+              Agregar servicio
+            </button>
+          </div>
+
+          <div className="form-section-title">
+            <h3>Resumen</h3>
+          </div>
+
+          <div className="form-field">
+            <label>Estado inicial</label>
+
+            <input
+              type="text"
+              value="Pendiente"
+              readOnly
+            />
+          </div>
+
+          <div className="form-field">
+            <label>Monto estimado</label>
+
+            <input
+              type="text"
+              value={formatearColones(montoEstimado)}
+              readOnly
+            />
+
+            <small>
+              Se calcula automáticamente según los servicios,
+              cantidades e impuestos.
+            </small>
+          </div>
+
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="primary-button"
+              disabled={
+                guardando ||
+                cargandoServicios
+              }
+            >
+              {guardando
+                ? "Creando orden..."
+                : "Crear orden de servicio"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}

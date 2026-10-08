@@ -28,16 +28,24 @@ public static class DependencyInjection
             options => options.UseSqlServer(connectionString));
 
         services.AddScoped<IDatabaseProbe, SqlServerDatabaseProbe>();
-
+        services.AddScoped<IRegistroClienteAD, RegistroClienteAD>();
+        services.AddScoped<IBusquedaClienteAD, BusquedaClienteAD>();
+        services.AddScoped<IActualizarClienteAD, ActualizarClienteAD>();
+        services.AddScoped<IRegistroServicioAD, RegistroServicioAD>();
         services.AddScoped<IClienteAD, ClienteAD>();
         services.AddScoped<IPersonaAD, PersonaAD>();
         services.AddScoped<IClienteCatalogosAD, ClienteCatalogosAD>();
         services.AddScoped<IRegistroClienteAD, RegistroClienteAD>();
+        services.AddScoped<IActualizarServicioAD, ActualizarServicioAD>();
         services.AddScoped<IBusquedaClienteAD, BusquedaClienteAD>();
         services.AddScoped<IActualizarClienteAD, ActualizarClienteAD>();
         services.AddScoped<IUsuarioAD, UsuarioAD>();
         services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
         services.AddScoped<IEmailService, SmtpEmailService>();
+        services.AddScoped<IRegistroServicioAD, RegistroServicioAD>();
+        services.AddScoped<IActualizarServicioAD, ActualizarServicioAD>();
+        services.AddScoped<IEstadoAD, EstadoAD>();
+        services.AddScoped<ICrearOrdenServicioAD, CrearOrdenServicioAD>();
         return services;
     }
 }

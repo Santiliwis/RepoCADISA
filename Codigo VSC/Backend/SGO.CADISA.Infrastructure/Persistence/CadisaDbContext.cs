@@ -5,6 +5,8 @@ namespace SGO.CADISA.Infrastructure.Persistence;
 
 public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) : DbContext(options)
 {
+    public DbSet<Servicio> Servicios => Set<Servicio>();
+    public DbSet<CategoriaServicio> CategoriasServicio => Set<CategoriaServicio>();
     public DbSet<Empleado> Empleados => Set<Empleado>();
     public DbSet<Persona> Personas => Set<Persona>();
     public DbSet<Estado> Estados => Set<Estado>();
@@ -24,6 +26,9 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
     public DbSet<UserActivation> Activations => Set<UserActivation>();
     public DbSet<SecurityAudit> SecurityAudits => Set<SecurityAudit>();
     public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
+    public DbSet<OrdenCompleta> OrdenesCompletas => Set<OrdenCompleta>();
+    public DbSet<OrdenUnitaria> OrdenesUnitarias => Set<OrdenUnitaria>();
+    public DbSet<OrdenMedia> OrdenesMedias => Set<OrdenMedia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -92,5 +97,37 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(reset => reset.UsedAtUtc).HasColumnName("UsadoUtc");
             entity.HasIndex(reset => reset.TokenHash).IsUnique();
         });
+        modelBuilder.Entity<Servicio>(entity =>
+{
+    entity.Property(servicio => servicio.PrecioBase).HasPrecision(18, 2);
+    entity.Property(servicio => servicio.Impuesto).HasPrecision(5, 2);
+});
+        modelBuilder.Entity<OrdenCompleta>(entity =>
+{
+    entity.Property(o => o.MontoEstimado)
+        .HasPrecision(18, 2);
+});
+
+        modelBuilder.Entity<OrdenUnitaria>(entity =>
+        {
+            entity.Property(o => o.PrecioUnitarioAplicado)
+                .HasPrecision(18, 2);
+
+            entity.Property(o => o.ImpuestoAplicado)
+                .HasPrecision(5, 2);
+
+            entity.Property(o => o.Cantidad)
+                .HasPrecision(18, 2);
+        });
+
+        modelBuilder.Entity<OrdenMedia>(entity =>
+        {
+            entity.HasKey(o => new
+            {
+                o.OrdenUnitariaID,
+                o.OrdenCompletaID
+            });
+        });
+
     }
 }
