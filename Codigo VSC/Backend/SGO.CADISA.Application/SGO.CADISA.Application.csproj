@@ -58,14 +58,18 @@
         <Compile Include="..\Logicas\Soporte\Objetos\CambioServicio.cs" Link="Objetos\CambioServicio.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\ResultadoActualizacionServicio.cs" Link="Objetos\ResultadoActualizacionServicio.cs" />
 
-        <Compile Include="..\Logicas\Soporte\Objetos\CrearOrdenServicio.cs" Link="Objetos\CrearOrdenServicio.cs" />
-        <Compile Include="..\Logicas\Soporte\InterfazAD\ICrearOrdenServicioAD.cs" Link="InterfazAD\ICrearOrdenServicioAD.cs" />
-
-        <Compile Include="..\Logicas\Soporte\Objetos\OrdenCompleta.cs" Link="Objetos\OrdenCompleta.cs" />
-        <Compile Include="..\Logicas\Soporte\Objetos\OrdenUnitaria.cs" Link="Objetos\OrdenUnitaria.cs" />
-        <Compile Include="..\Logicas\Soporte\Objetos\OrdenMedia.cs" Link="Objetos\OrdenMedia.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\CrearOrdenServicio.cs" Link="Objetos\CrearOrdenServicio.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\ObtenerOrdenServicio.cs" Link="Objetos\ObtenerOrdenServicio.cs" />
+        <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\ICrearOrdenServicioAD.cs" Link="InterfazAD\ICrearOrdenServicioAD.cs" />
+        <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\IObtenerOrdenServicioAD.cs" Link="InterfazAD\IObtenerOrdenServicioAD.cs" />
+        <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\IActualizarOrdenServicioAD.cs" Link="InterfazAD\IActualizarOrdenServicioAD.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\OrdenCompleta.cs" Link="Objetos\OrdenCompleta.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\OrdenUnitaria.cs" Link="Objetos\OrdenUnitaria.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\OrdenMedia.cs" Link="Objetos\OrdenMedia.cs" />
 
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" />
-            </ItemGroup>
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" Link="LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" />
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" />
+    </ItemGroup>
 
 </Project>

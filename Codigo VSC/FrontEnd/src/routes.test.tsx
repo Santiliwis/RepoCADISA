@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./routes";
@@ -93,6 +93,214 @@ describe("rutas de SGO-CADISA", () => {
     expect(await screen.findByText("ana@cadisa.test")).toBeInTheDocument();
   });
 
+  it("permite al técnico consultar solo el listado asignado y no ofrece acciones operativas", async () => {
+    const tecnico = { id: 7, name: "Luis Mora", email: "luis@cadisa.test", role: "Técnico" };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(tecnico)
+        : url.startsWith("/api/ordenes?")
+          ? respond({
+              ordenes: [{
+                ordenCompletaID: 12,
+                numeroOrden: "ORD-000012",
+                clienteNombre: "Cliente de prueba",
+                fechaServicio: "2026-10-09T00:00:00",
+                tecnicoNombre: "Luis Mora",
+                montoEstimado: 25000,
+                estado: "Asignada",
+              }],
+              pagina: 1,
+              tamanoPagina: 10,
+              totalRegistros: 1,
+              totalPaginas: 1,
+            })
+          : url === "/api/servicios/activos"
+            ? respond([])
+            : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    expect(screen.getByText(/únicamente las órdenes asignadas/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver detalle" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Modificar" })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/ordenes?pagina=1&tamanoPagina=10",
+      { credentials: "same-origin" },
+    );
+  });
+
+  it("lista todas las órdenes y muestra el detalle de la orden", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    const orden = {
+      ordenCompletaID: 12,
+      numeroOrden: "ORD-000012",
+      clienteNombre: "Cliente de prueba",
+      fechaServicio: "2026-10-09T00:00:00",
+      tecnicoNombre: "Luis Mora",
+      montoEstimado: 25000,
+      estado: "Asignada",
+    };
+    const detalle = {
+      ...orden,
+      clienteID: 3,
+      direccionID: 5,
+      direcciones: [{ direccionID: 5, descripcion: "San José - Centro" }],
+      horaInicio: "09:00:00",
+      prioridad: "Normal",
+      observaciones: "Revisar equipo",
+      servicios: [{
+        servicioID: 2,
+        nombreServicio: "Mantenimiento",
+        codigoServicio: "MANT",
+        cantidad: 1,
+      }],
+      asignaciones: [],
+      historialEstados: [],
+      documentos: [],
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(operador)
+        : url.startsWith("/api/ordenes?")
+          ? respond({
+              ordenes: [orden],
+              pagina: 1,
+              tamanoPagina: 10,
+              totalRegistros: 1,
+              totalPaginas: 1,
+            })
+          : url === "/api/ordenes/12/detalle"
+            ? respond(detalle)
+            : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/ordenes?pagina=1&tamanoPagina=10",
+      { credentials: "same-origin" },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ver detalle" }));
+
+    expect(await screen.findByText("San José - Centro")).toBeInTheDocument();
+    expect(screen.getByText("MANT · Mantenimiento")).toBeInTheDocument();
+  });
+
+  it("busca, valida y reprograma una orden desde el flujo de modificación", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    const fechaOriginal = new Date();
+    fechaOriginal.setDate(fechaOriginal.getDate() + 1);
+    const fechaNueva = new Date(fechaOriginal);
+    fechaNueva.setDate(fechaNueva.getDate() + 1);
+    const comoFecha = (fecha: Date) => [
+      fecha.getFullYear(),
+      String(fecha.getMonth() + 1).padStart(2, "0"),
+      String(fecha.getDate()).padStart(2, "0"),
+    ].join("-");
+    const orden = {
+      ordenCompletaID: 12,
+      numeroOrden: "ORD-000012",
+      clienteNombre: "Cliente de prueba",
+      fechaServicio: `${comoFecha(fechaOriginal)}T00:00:00`,
+      tecnicoNombre: "Luis Mora",
+      montoEstimado: 25000,
+      estado: "Asignada",
+    };
+    const detalle = {
+      ...orden,
+      clienteID: 3,
+      direccionID: 5,
+      direcciones: [{ direccionID: 5, descripcion: "San José - Centro" }],
+      horaInicio: "09:00:00",
+      prioridad: "Normal",
+      observaciones: "Revisar equipo",
+      servicios: [{
+        servicioID: 2,
+        nombreServicio: "Mantenimiento",
+        codigoServicio: "MANT",
+        cantidad: 1,
+      }],
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(operador)
+        : url.startsWith("/api/ordenes?")
+          ? respond({
+              ordenes: [orden],
+              pagina: 1,
+              tamanoPagina: 10,
+              totalRegistros: 1,
+              totalPaginas: 1,
+            })
+          : url === "/api/ordenes/buscar?numeroOrden=ORD-000012"
+            ? respond(detalle)
+            : url === "/api/servicios/activos"
+              ? respond([{
+                  servicioId: 2,
+                  codigo: "MANT",
+                  nombre: "Mantenimiento",
+                  unidadCobro: "Unidad",
+                  precioBase: 25000,
+                  impuesto: 13,
+                }])
+              : url === "/api/auth/csrf"
+                ? respond({ token: "csrf-test" })
+                : url === "/api/ordenes/12"
+                  ? respond({
+                      mensaje: "La orden fue reprogramada.",
+                      estado: "Reprogramada",
+                      cambios: [{
+                        campo: "fechaServicio",
+                        valorAnterior: comoFecha(fechaOriginal),
+                        valorNuevo: comoFecha(fechaNueva),
+                      }],
+                    })
+                  : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Modificar" }));
+    fireEvent.change(await screen.findByLabelText("Fecha del servicio"), {
+      target: { value: comoFecha(fechaNueva) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(await screen.findByText("Revise los datos indicados antes de guardar.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "/api/ordenes/12",
+      expect.objectContaining({ method: "PUT" }),
+    );
+
+    fireEvent.change(screen.getByLabelText("Motivo de reprogramación"), {
+      target: { value: "Solicitud del cliente" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByText("La orden fue reprogramada.")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/ordenes/12",
+      expect.objectContaining({
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-TOKEN": "csrf-test",
+        },
+        body: JSON.stringify({
+          direccionID: 5,
+          fechaServicio: `${comoFecha(fechaNueva)}T00:00:00`,
+          horaInicio: "09:00:00",
+          observaciones: "Revisar equipo",
+          motivoReprogramacion: "Solicitud del cliente",
+          servicios: [{ servicioID: 2, cantidad: 1 }],
+        }),
+      }),
+    );
+  });
+
   it("confirma visiblemente el cambio de rol de una cuenta", async () => {
     const operador = { id: 2, name: "Luis Mora", email: "luis@cadisa.test", role: "Operaciones", status: "Activo" };
     const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
@@ -117,3 +325,4 @@ describe("rutas de SGO-CADISA", () => {
     await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/api/system/status")).toHaveLength(2));
   });
 });
+

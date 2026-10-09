@@ -62,6 +62,14 @@ public sealed class CrearOrdenServicioLogica(
             ];
         }
 
+        if (request.Observaciones?.Length > 250)
+        {
+            errores["observaciones"] =
+            [
+                "Las notas no pueden superar 250 caracteres."
+            ];
+        }
+
         // 5. SERVICIOS OBLIGATORIOS
 
         if (request.Servicios is null ||

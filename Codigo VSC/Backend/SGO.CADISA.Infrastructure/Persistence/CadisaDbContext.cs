@@ -29,6 +29,9 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
     public DbSet<OrdenCompleta> OrdenesCompletas => Set<OrdenCompleta>();
     public DbSet<OrdenUnitaria> OrdenesUnitarias => Set<OrdenUnitaria>();
     public DbSet<OrdenMedia> OrdenesMedias => Set<OrdenMedia>();
+    public DbSet<TechnicianOrder> TechnicianOrders => Set<TechnicianOrder>();
+    public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
+    public DbSet<CustomerAddressLink> CustomerAddressLinks => Set<CustomerAddressLink>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -127,6 +130,44 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
                 o.OrdenUnitariaID,
                 o.OrdenCompletaID
             });
+        });
+
+        modelBuilder.Entity<Empleado>().ToTable("Empleado");
+
+        modelBuilder.Entity<TechnicianOrder>(entity =>
+        {
+            entity.ToTable("TecnicoOrden");
+            entity.HasKey(order => order.Id);
+            entity.Property(order => order.Id).HasColumnName("TecnicoOrdenID");
+            entity.Property(order => order.OrderId).HasColumnName("OrdenCompletaID");
+            entity.Property(order => order.EmployeeId).HasColumnName("EmpleadoID");
+        });
+
+        modelBuilder.Entity<OrderStatusHistory>(entity =>
+        {
+            entity.ToTable("HistorialOrdenEstado");
+            entity.HasKey(history => history.Id);
+            entity.Property(history => history.Id).HasColumnName("HistorialOrdenEstadoID");
+            entity.Property(history => history.OrderId).HasColumnName("OrdenCompletaID");
+            entity.Property(history => history.PreviousStatusId).HasColumnName("EstadoAnteriorID");
+            entity.Property(history => history.NewStatusId).HasColumnName("EstadoNuevoID");
+            entity.Property(history => history.Reason).HasColumnName("Motivo");
+            entity.Property(history => history.UserId).HasColumnName("UsuarioID");
+            entity.Property(history => history.ChangedAtUtc).HasColumnName("FechaCambioUtc");
+        });
+
+        modelBuilder.Entity<CustomerAddressLink>(entity =>
+        {
+            entity.ToTable("DireccionCliente");
+            entity.HasKey(link => new
+            {
+                link.AddressId,
+                link.CustomerId,
+                link.CompanyId
+            });
+            entity.Property(link => link.AddressId).HasColumnName("DireccionID");
+            entity.Property(link => link.CustomerId).HasColumnName("ClienteID");
+            entity.Property(link => link.CompanyId).HasColumnName("EmpresaID");
         });
 
     }

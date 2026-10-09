@@ -1,6 +1,9 @@
 ﻿using System.Net;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using SGO.CADISA.Api.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace SGO.CADISA.Api.Tests;
@@ -32,6 +35,10 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET", "/api/catalogos/distritos?cantonId=1",            ClientManagement },
         { "GET", "/api/catalogos/tipos-pago",                      ClientManagement },
 
+        { "GET",  "/api/ordenes/buscar?numeroOrden=ORD-000001",    ClientManagement },
+        { "POST", "/api/ordenes",                                  ClientManagement },
+        { "PUT",  "/api/ordenes/1",                                ClientManagement },
+
         { "GET",  "/api/auth/me",                                  AnyAuthenticated },
         { "POST", "/api/auth/logout",                              AnyAuthenticated },
         { "GET",  "/api/usuarios/obtener-usuario?usuarioId=1",     AnyAuthenticated },
@@ -46,6 +53,18 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET",  "/health/live" },
         { "GET",  "/health/ready" },
     };
+
+    [Fact]
+    public async Task PoliticaDeLecturaDeOrdenesIncluyeTecnicos()
+    {
+        var policyProvider = _factory.Services.GetRequiredService<IAuthorizationPolicyProvider>();
+        var policy = await policyProvider.GetPolicyAsync(CadisaPolicies.OrderRead);
+
+        Assert.NotNull(policy);
+        var roleRequirement = Assert.Single(
+            policy.Requirements.OfType<RolesAuthorizationRequirement>());
+        Assert.Contains(CadisaRoles.Tecnico, roleRequirement.AllowedRoles);
+    }
 
     [Theory]
     [MemberData(nameof(Matrix))]

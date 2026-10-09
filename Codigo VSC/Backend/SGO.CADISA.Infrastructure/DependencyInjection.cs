@@ -46,6 +46,8 @@ public static class DependencyInjection
         services.AddScoped<IActualizarServicioAD, ActualizarServicioAD>();
         services.AddScoped<IEstadoAD, EstadoAD>();
         services.AddScoped<ICrearOrdenServicioAD, CrearOrdenServicioAD>();
+        services.AddScoped<IObtenerOrdenServicioAD, ObtenerOrdenesServicioAD>();
+        services.AddScoped<IActualizarOrdenServicioAD, ActualizarOrdenServicioAD>();
         return services;
     }
 }

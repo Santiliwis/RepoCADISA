@@ -14,6 +14,10 @@ import {
   crearOrdenServicio,
   OrdenValidationError,
 } from "../api/ordenesApi";
+import { ModificarOrdenPanel } from "../components/ModificarOrdenPanel";
+import { ListadoOrdenesPanel } from "../components/ListadoOrdenesPanel";
+import { useRouteLoaderData } from "react-router-dom";
+import type { Session } from "../api/authApi";
 
 type DetalleOrden = {
   servicioID: string;
@@ -60,6 +64,16 @@ function formatearColones(valor: number): string {
 }
 
 export function OrdenesPage() {
+  const session = useRouteLoaderData("app") as Session;
+  const rolNormalizado = session.role
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es");
+  const esTecnico = rolNormalizado === "tecnico";
+  const puedeGestionar = ["administrador", "operaciones"].includes(rolNormalizado);
+  const [modo, setModo] = useState<"listado" | "crear" | "modificar">("listado");
+  const [numeroOrdenEditar, setNumeroOrdenEditar] = useState("");
+
   const [formulario, setFormulario] =
     useState<FormularioOrden>(formularioInicial);
 
@@ -103,6 +117,8 @@ export function OrdenesPage() {
   // =========================================================
 
   useEffect(() => {
+    if (modo !== "crear") return;
+
     async function cargarServicios() {
       try {
         setCargandoServicios(true);
@@ -122,7 +138,7 @@ export function OrdenesPage() {
     }
 
     cargarServicios();
-  }, []);
+  }, [modo]);
 
   // =========================================================
   // ACTUALIZAR CAMPOS
@@ -484,6 +500,36 @@ export function OrdenesPage() {
 
   return (
     <div className="content">
+      {modo !== "listado" && (
+        <div className="order-mode-tabs" role="group" aria-label="Gestión de órdenes">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setModo("listado")}
+          >
+            Volver al listado
+          </button>
+          <span>{modo === "crear" ? "Crear orden" : `Modificar ${numeroOrdenEditar}`}</span>
+        </div>
+      )}
+
+      {modo === "listado" ? (
+        <ListadoOrdenesPanel
+          key={modo}
+          puedeGestionar={puedeGestionar}
+          esTecnico={esTecnico}
+          onCrear={() => setModo("crear")}
+          onModificar={(numeroOrden) => {
+            setNumeroOrdenEditar(numeroOrden);
+            setModo("modificar");
+          }}
+        />
+      ) : modo === "modificar" ? (
+        <ModificarOrdenPanel
+          key={numeroOrdenEditar}
+          numeroOrdenInicial={numeroOrdenEditar}
+        />
+      ) : (
       <section className="client-panel">
         <div className="client-panel-heading">
           <span className="eyebrow">
@@ -970,6 +1016,7 @@ export function OrdenesPage() {
           </div>
         </form>
       </section>
+      )}
     </div>
   );
 }

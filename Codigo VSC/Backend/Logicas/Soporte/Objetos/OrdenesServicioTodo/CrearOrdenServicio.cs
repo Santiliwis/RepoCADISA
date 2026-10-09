@@ -42,3 +42,23 @@ public sealed class ResultadoCrearOrdenServicio
 
     public Dictionary<string, string[]> Errores { get; set; } = [];
 }
+
+public sealed class ModificarOrdenServicioRequest
+{
+    public bool Exitoso { get; set; }
+    public int OrdenCompletaID { get; set; }
+
+    public int ClienteID { get; set; }
+
+    public int DireccionID { get; set; }
+
+    public DateTime FechaServicio { get; set; }
+
+    public TimeSpan HoraInicio { get; set; }
+
+    public string Prioridad { get; set; } = string.Empty;
+
+    public string? Observaciones { get; set; }
+
+    public List<CrearOrdenServicioDetalleRequest> Servicios { get; set; } = [];
+}

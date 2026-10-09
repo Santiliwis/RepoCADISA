@@ -92,12 +92,12 @@ async function requireServiceAccess() {
 
 async function requireOrderAccess() {
   const session = await requireSession();
+  const role = session.role
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es");
 
-  if (
-    !["Administrador", "Operaciones"].includes(
-      session.role
-    )
-  ) {
+  if (!["administrador", "operaciones", "tecnico"].includes(role)) {
     throw redirect("/");
   }
 
