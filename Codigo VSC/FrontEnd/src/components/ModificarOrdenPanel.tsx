@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import Swal from "sweetalert2";
 
 import {
   actualizarOrdenServicio,
@@ -26,6 +27,7 @@ type DetalleEdicion = {
 
 type Props = {
   numeroOrdenInicial?: string;
+  onVolver?: () => void;
 };
 
 const estadosEditables = ["pendiente", "asignada", "reprogramada"];
@@ -51,7 +53,7 @@ function fechaActual(): string {
   return `${anio}-${mes}-${dia}`;
 }
 
-export function ModificarOrdenPanel({ numeroOrdenInicial = "" }: Props) {
+export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props) {
   const [terminoOrden, setTerminoOrden] = useState("");
   const [orden, setOrden] = useState<OrdenServicioDetalle | null>(null);
   const [formulario, setFormulario] = useState<FormularioEdicion | null>(null);
@@ -285,7 +287,21 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "" }: Props) {
       setCambiosRegistrados(respuesta.cambios.map((cambio) =>
         `${cambio.campo}: ${cambio.valorAnterior} → ${cambio.valorNuevo}`
       ));
+      await Swal.fire({
+        icon: "success",
+        title: "Guardado correctamente",
+        confirmButtonText: "Aceptar",
+      });
+      onVolver?.();
     } catch (error) {
+      void Swal.fire({
+        icon: "error",
+        title: "No se pudo cambiar",
+        text: error instanceof Error
+          ? error.message
+          : "No fue posible actualizar la orden de servicio.",
+        confirmButtonText: "Aceptar",
+      });
       if (error instanceof OrdenValidationError) {
         const erroresBackend: Record<string, string> = {};
         Object.entries(error.errores).forEach(([campo, mensajes]) => {

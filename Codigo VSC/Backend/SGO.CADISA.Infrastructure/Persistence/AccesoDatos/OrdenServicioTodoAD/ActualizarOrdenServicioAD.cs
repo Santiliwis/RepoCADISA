@@ -3,7 +3,6 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
-using SGO.CADISA.Infrastructure.Persistence;
 
 namespace SGO.CADISA.Infrastructure.Persistence.AccesoDatos;
 
@@ -211,6 +210,8 @@ public sealed class ActualizarOrdenServicioAD(
             .Select(relacion => relacion.OrdenUnitariaID)
             .ToArray();
         dbContext.OrdenesMedias.RemoveRange(relacionesAnteriores);
+        // Sin navegaciones, EF no ordena los borrados: la relación debe salir antes que el detalle.
+        await dbContext.SaveChangesAsync(cancellationToken);
         var lineasAnteriores = await dbContext.OrdenesUnitarias
             .Where(detalle => idsDetalleAnterior.Contains(detalle.OrdenUnitariaID))
             .ToListAsync(cancellationToken);

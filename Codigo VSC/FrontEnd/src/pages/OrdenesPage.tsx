@@ -528,6 +528,7 @@ export function OrdenesPage() {
         <ModificarOrdenPanel
           key={numeroOrdenEditar}
           numeroOrdenInicial={numeroOrdenEditar}
+          onVolver={() => setModo("listado")}
         />
       ) : (
       <section className="client-panel">

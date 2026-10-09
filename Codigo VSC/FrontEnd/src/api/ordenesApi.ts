@@ -139,6 +139,7 @@ type ApiErrorResponse = {
   message?: string;
   detail?: string;
   errores?: Record<string, string[]>;
+  trackingId?: string;
 };
 
 export class OrdenValidationError extends Error {
@@ -339,12 +340,15 @@ export async function actualizarOrdenServicio(
       errorDatos?.message ??
       errorDatos?.detail ??
       "No fue posible actualizar la orden de servicio.";
+    const mensajeConSeguimiento = errorDatos?.trackingId
+      ? `${mensaje} (Código de seguimiento: ${errorDatos.trackingId})`
+      : mensaje;
 
     if (errorDatos?.errores) {
-      throw new OrdenValidationError(mensaje, errorDatos.errores);
+      throw new OrdenValidationError(mensajeConSeguimiento, errorDatos.errores);
     }
 
-    throw new Error(mensaje);
+    throw new Error(mensajeConSeguimiento);
   }
 
   return datos as ActualizarOrdenServicioResponse;

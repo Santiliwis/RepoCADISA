@@ -113,6 +113,8 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
 
         modelBuilder.Entity<OrdenUnitaria>(entity =>
         {
+            entity.ToTable("OrdenUnitaria", table => table.UseSqlOutputClause(false));
+
             entity.Property(o => o.PrecioUnitarioAplicado)
                 .HasPrecision(18, 2);
 

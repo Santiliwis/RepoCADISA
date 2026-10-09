@@ -2,6 +2,11 @@
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./routes";
+import Swal from "sweetalert2";
+
+vi.mock("sweetalert2", () => ({
+  default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) },
+}));
 
 const administrator = { id: 1, name: "Ana Admin", email: "ana@cadisa.test", role: "Administrador" };
 const protectedRoutes = [
@@ -280,7 +285,9 @@ describe("rutas de SGO-CADISA", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
-    expect(await screen.findByText("La orden fue reprogramada.")).toBeInTheDocument();
+    await waitFor(() => expect(Swal.fire).toHaveBeenCalledWith(
+      expect.objectContaining({ icon: "success", title: "Guardado correctamente" }),
+    ));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/ordenes/12",
       expect.objectContaining({
