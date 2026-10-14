@@ -22,6 +22,10 @@ IF COL_LENGTH('Empresa', 'CorreoID') IS NULL
     ALTER TABLE Empresa ADD CorreoID INT NULL;
 GO
 
+IF COL_LENGTH('Empresa', 'NumeroTelefono') IS NULL
+    ALTER TABLE Empresa ADD NumeroTelefono VARCHAR(20) NULL;
+GO
+
 IF COL_LENGTH('Cliente', 'EmpresaID') IS NULL
     ALTER TABLE Cliente ADD EmpresaID INT NULL;
 GO
@@ -40,6 +44,19 @@ BEGIN
     ADD CONSTRAINT FK_Empresa_Correo
         FOREIGN KEY (CorreoID)
         REFERENCES Correo(CorreoID);
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.foreign_keys
+    WHERE name = 'FK_Empresa_Telefono'
+)
+BEGIN
+    ALTER TABLE Empresa
+    ADD CONSTRAINT FK_Empresa_Telefono
+        FOREIGN KEY (NumeroTelefono)
+        REFERENCES Telefono(NumeroTelefono);
 END
 GO
 
@@ -18116,4 +18133,3 @@ SELECT 'TipoCliente', COUNT(*) FROM TipoCliente
 UNION ALL
 SELECT 'TipoPago', COUNT(*) FROM TipoPago;
 GO
-
