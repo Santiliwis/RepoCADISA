@@ -28,6 +28,8 @@ builder.Services.AddScoped<RegistroServicioLogica>();
 builder.Services.AddScoped<ActualizarServicioLogica>();
 builder.Services.AddScoped<CrearOrdenServicioLogica>();
 builder.Services.AddScoped<ExportarOrdenServicioLogica>();
+builder.Services.AddScoped<MostrarOrdenservicioLogica>();
+builder.Services.AddScoped<ModificarOrdenServicioLogica>();
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -142,46 +144,6 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
-
-// ─────────────────────────────────────────────────────────────
-// Auditoría: DEBE IR ANTES de UseAuthorization() para poder
-// ver el 403 cuando la política rechaza la petición.
-// ─────────────────────────────────────────────────────────────
-app.Use(async (context, next) =>
-{
-    await next();
-
-    if (context.Response.StatusCode == StatusCodes.Status403Forbidden
-        && context.Request.Path.StartsWithSegments("/api/ordenes", out var rest)
-        && rest.Value?.EndsWith("/exportar", StringComparison.OrdinalIgnoreCase) == true)
-    {
-        try
-        {
-            using var scope = context.RequestServices.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<CadisaDbContext>();
-
-            int? userId = int.TryParse(
-                context.User.FindFirstValue(ClaimTypes.NameIdentifier),
-                out var id) ? id : null;
-
-            db.SecurityAudits.Add(new SecurityAudit
-            {
-                UserId = userId,
-                AttemptedEmail = context.User.FindFirstValue(ClaimTypes.Email),
-                Event = userId is null
-                    ? "ExportacionDenegadaNoAutenticado"
-                    : "ExportacionDenegadaPermiso",
-                Detail = $"Ruta={context.Request.Path.Value};IP={context.Connection.RemoteIpAddress}"
-            });
-            await db.SaveChangesAsync(context.RequestAborted);
-        }
-        catch
-        {
-            // Nunca rompemos la respuesta 403 por un fallo de auditoría
-        }
-    }
-});
-
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

@@ -1,0 +1,42 @@
+using SGO.CADISA.Application.InterfazAD;
+using SGO.CADISA.Application.Objetos;
+
+namespace SGO.CADISA.Application.LogicaNegocio.Ordenes;
+
+public sealed class MostrarOrdenservicioLogica(
+    IObtenerOrdenServicioAD obtenerOrdenServicioAD)
+{
+    public Task<ObtenerOrdenServicioResponse> ListAsync(
+        ObtenerOrdenServicioRequest request,
+        int? empleadoId,
+        CancellationToken cancellationToken = default)
+    {
+        return obtenerOrdenServicioAD.ListAsync(
+            request,
+            empleadoId,
+            cancellationToken);
+    }
+
+    public Task<DetalleSeguimientoOrdenServicioResponse?> ObtenerDetalleAsync(
+        int ordenCompletaId,
+        int? empleadoId,
+        CancellationToken cancellationToken = default) =>
+        obtenerOrdenServicioAD.ObtenerDetalleAsync(
+            ordenCompletaId,
+            empleadoId,
+            cancellationToken);
+
+    public Task<OrdenServicioDetalleResponse?> BuscarPorNumeroAsync(
+        string numeroOrden,
+        CancellationToken cancellationToken = default) =>
+        obtenerOrdenServicioAD.BuscarPorNumeroAsync(
+            numeroOrden,
+            cancellationToken);
+
+    public Task<int?> ObtenerEmpleadoIdAsync(
+        int usuarioId,
+        CancellationToken cancellationToken = default) =>
+        obtenerOrdenServicioAD.ObtenerEmpleadoIdAsync(
+            usuarioId,
+            cancellationToken);
+}

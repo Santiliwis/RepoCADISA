@@ -34,10 +34,6 @@ export type CrearOrdenServicioResponse = {
   errores: Record<string, string[]>;
 };
 
-// ─────────────────────────────────────────────
-// Nuevos tipos para exportación / impresión
-// ─────────────────────────────────────────────
-
 export interface ServicioOrden {
   codigo: string;
   nombre: string;
@@ -60,11 +56,112 @@ export interface OrdenResumen {
   servicios: ServicioOrden[];
 }
 
+export type DireccionOrdenServicio = {
+  direccionID: number;
+  descripcion: string;
+};
+
+export type DetalleOrdenServicio = {
+  servicioID: number;
+  nombreServicio: string;
+  codigoServicio: string;
+  cantidad: number;
+};
+
+export type OrdenServicioDetalle = {
+  ordenCompletaID: number;
+  numeroOrden: string;
+  clienteID: number;
+  clienteNombre: string;
+  estado: string;
+  direccionID: number;
+  direcciones: DireccionOrdenServicio[];
+  fechaServicio: string | null;
+  horaInicio: string | null;
+  prioridad: string;
+  observaciones: string | null;
+  servicios: DetalleOrdenServicio[];
+};
+
+export type ActualizarOrdenServicioRequest = {
+  direccionID: number;
+  fechaServicio: string;
+  horaInicio: string;
+  observaciones: string;
+  motivoReprogramacion?: string;
+  servicios: CrearOrdenServicioDetalleRequest[];
+};
+
+export type CambioOrdenServicio = {
+  campo: string;
+  valorAnterior: string;
+  valorNuevo: string;
+};
+
+export type ActualizarOrdenServicioResponse = {
+  mensaje: string;
+  estado: string;
+  cambios: CambioOrdenServicio[];
+};
+
+export type OrdenServicioResumen = {
+  ordenCompletaID: number;
+  numeroOrden: string;
+  clienteNombre: string;
+  fechaServicio: string | null;
+  tecnicoNombre: string | null;
+  montoEstimado: number | null;
+  estado: string;
+};
+
+export type ResultadoOrdenesServicio = {
+  ordenes: OrdenServicioResumen[];
+  pagina: number;
+  tamanoPagina: number;
+  totalRegistros: number;
+  totalPaginas: number;
+};
+
+export type FiltrosOrdenesServicio = {
+  numeroOrden?: string;
+  clienteNombre?: string;
+  fechaOrden?: string;
+  estado?: string;
+};
+
+export type AsignacionOrdenServicio = {
+  tecnicoNombre: string;
+  estado: string;
+  fechaAsignacion: string | null;
+};
+
+export type CambioEstadoOrdenServicio = {
+  estadoAnterior: string | null;
+  estadoNuevo: string;
+  fechaCambio: string;
+  motivo: string | null;
+  usuario: string;
+};
+
+export type DocumentoOrdenServicio = {
+  nombre: string;
+  url: string;
+  fechaRegistro: string;
+};
+
+export type DetalleSeguimientoOrdenServicio = OrdenServicioDetalle & {
+  montoEstimado: number | null;
+  asignaciones: AsignacionOrdenServicio[];
+  historialEstados: CambioEstadoOrdenServicio[];
+  documentos: DocumentoOrdenServicio[];
+};
+
 type ApiErrorResponse = {
   mensaje?: string;
   message?: string;
   detail?: string;
   errores?: Record<string, string[]>;
+  trackingId?: string;
 };
 
 export class OrdenValidationError extends Error {
@@ -82,6 +179,74 @@ export class OrdenValidationError extends Error {
 }
 
 const API_URL = "";
+
+async function leerRespuesta<T>(
+  response: Response,
+  mensajePorDefecto: string
+): Promise<T> {
+  const datos: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const problema = datos as ApiErrorResponse | null;
+    throw new Error(
+      problema?.mensaje ??
+      problema?.message ??
+      problema?.detail ??
+      mensajePorDefecto
+    );
+  }
+
+  return datos as T;
+}
+
+
+// =========================================================
+// RM-04-03 - CONSULTAR ÓRDENES DE SERVICIO
+// =========================================================
+
+export async function obtenerOrdenesServicio(
+  pagina = 1,
+  tamanoPagina = 10,
+  filtros: FiltrosOrdenesServicio = {}
+): Promise<ResultadoOrdenesServicio> {
+  const parametros = new URLSearchParams({
+    pagina: String(pagina),
+    tamanoPagina: String(tamanoPagina),
+  });
+
+  if (filtros.numeroOrden?.trim()) {
+    parametros.set("numeroOrden", filtros.numeroOrden.trim());
+  }
+  if (filtros.clienteNombre?.trim()) {
+    parametros.set("clienteNombre", filtros.clienteNombre.trim());
+  }
+  if (filtros.fechaOrden) parametros.set("fechaOrden", filtros.fechaOrden);
+  if (filtros.estado) parametros.set("estado", filtros.estado);
+
+  const response = await fetch(
+    `${API_URL}/api/ordenes?${parametros.toString()}`,
+    { credentials: "same-origin" }
+  );
+
+  return leerRespuesta(
+    response,
+    "No fue posible cargar las órdenes de servicio."
+  );
+}
+
+export async function obtenerDetalleSeguimientoOrden(
+  ordenId: number
+): Promise<DetalleSeguimientoOrdenServicio> {
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenId}/detalle`,
+    { credentials: "same-origin" }
+  );
+
+  return leerRespuesta(
+    response,
+    "No fue posible cargar el detalle de la orden."
+  );
+}
 
 
 // =========================================================
@@ -109,9 +274,9 @@ export async function crearOrdenServicio(
   const datos = await response
     .json()
     .catch(() => null) as
-    | CrearOrdenServicioResponse
-    | ApiErrorResponse
-    | null;
+      | CrearOrdenServicioResponse
+      | ApiErrorResponse
+      | null;
 
 
   if (!response.ok) {
@@ -138,8 +303,81 @@ export async function crearOrdenServicio(
   return datos as CrearOrdenServicioResponse;
 }
 
+// =========================================================
+// RM-04-02 - MODIFICAR ORDEN DE SERVICIO
+// =========================================================
+
+export async function buscarOrdenServicio(
+  numeroOrden: string
+): Promise<OrdenServicioDetalle> {
+  const parametros = new URLSearchParams({ numeroOrden });
+  const response = await fetch(
+    `${API_URL}/api/ordenes/buscar?${parametros.toString()}`,
+    { credentials: "same-origin" }
+  );
+  const datos = await response.json().catch(() => null) as
+    | OrdenServicioDetalle
+    | ApiErrorResponse
+    | null;
+
+  if (!response.ok) {
+    const errorDatos = datos as ApiErrorResponse | null;
+    throw new Error(
+      errorDatos?.mensaje ??
+      errorDatos?.message ??
+      errorDatos?.detail ??
+      "No fue posible buscar la orden de servicio."
+    );
+  }
+
+  return datos as OrdenServicioDetalle;
+}
+
+export async function actualizarOrdenServicio(
+  ordenId: number,
+  orden: ActualizarOrdenServicioRequest
+): Promise<ActualizarOrdenServicioResponse> {
+  const csrfToken = await getCsrfToken();
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenId}`,
+    {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify(orden),
+    }
+  );
+  const datos = await response.json().catch(() => null) as
+    | ActualizarOrdenServicioResponse
+    | ApiErrorResponse
+    | null;
+
+  if (!response.ok) {
+    const errorDatos = datos as ApiErrorResponse | null;
+    const mensaje =
+      errorDatos?.mensaje ??
+      errorDatos?.message ??
+      errorDatos?.detail ??
+      "No fue posible actualizar la orden de servicio.";
+    const mensajeConSeguimiento = errorDatos?.trackingId
+      ? `${mensaje} (Código de seguimiento: ${errorDatos.trackingId})`
+      : mensaje;
+
+    if (errorDatos?.errores) {
+      throw new OrdenValidationError(mensajeConSeguimiento, errorDatos.errores);
+    }
+
+    throw new Error(mensajeConSeguimiento);
+  }
+
+  return datos as ActualizarOrdenServicioResponse;
+}
+
 export async function obtenerServiciosActivos():
-  Promise<ServicioActivo[]> {
+Promise<ServicioActivo[]> {
   const response = await fetch(
     "/api/servicios/activos",
     {
@@ -150,13 +388,13 @@ export async function obtenerServiciosActivos():
   const datos = await response
     .json()
     .catch(() => null) as
-    | ServicioActivo[]
-    | {
-      mensaje?: string;
-      message?: string;
-      detail?: string;
-    }
-    | null;
+      | ServicioActivo[]
+      | {
+          mensaje?: string;
+          message?: string;
+          detail?: string;
+        }
+      | null;
 
   if (!response.ok) {
     const problema = datos as {
@@ -175,11 +413,6 @@ export async function obtenerServiciosActivos():
 
   return datos as ServicioActivo[];
 }
-
-
-// =========================================================
-// EXPORTAR / IMPRIMIR ORDEN
-// =========================================================
 
 export async function obtenerOrden(
   id: number | string,
