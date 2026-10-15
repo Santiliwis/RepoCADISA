@@ -37,7 +37,21 @@ public sealed class CrearOrdenServicioLogica(
             errores["prioridad"] = ["Debe seleccionar la prioridad de la orden."];
         }
 
+
         if (request.Servicios is null || request.Servicios.Count == 0)
+
+        if (request.Observaciones?.Length > 250)
+        {
+            errores["observaciones"] =
+            [
+                "Las notas no pueden superar 250 caracteres."
+            ];
+        }
+
+
+        if (request.Servicios is null ||
+            request.Servicios.Count == 0)
+
         {
             errores["servicios"] = ["Debe seleccionar al menos un servicio."];
         }

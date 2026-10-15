@@ -2,6 +2,9 @@ using System.Globalization;
 using System.Security.Claims;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazServicios;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
+using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.LogicaNegocio.Ordenes;
 using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Infrastructure.Persistence;
@@ -10,9 +13,13 @@ namespace SGO.CADISA.Api;
 
 public static class OrdenesEndpoints
 {
+    private const int TamanoPaginaMaximo = 100;
+
     public static void MapOrdenesEndpoints(this WebApplication app)
     {
         var grupo = app.MapGroup("/api/ordenes");
+        var lectura = grupo.RequireAuthorization(CadisaPolicies.OrderRead);
+        var gestion = grupo.RequireAuthorization(CadisaPolicies.OrderManagement);
 
         grupo.MapPost("/", async (
             CrearOrdenServicioRequest request,
@@ -67,5 +74,197 @@ public static class OrdenesEndpoints
                 fileDownloadName: $"orden-{orden.Numero}.pdf");
         })
         .RequireAuthorization(CadisaPolicies.AdministratorOnly);
+    }
+        lectura.MapGet(
+            "/",
+            async Task<IResult> (
+                [AsParameters] ObtenerOrdenServicioRequest request,
+                ClaimsPrincipal principal,
+                MostrarOrdenservicioLogica logica,
+                CancellationToken cancellationToken) =>
+            {
+                if (!PaginaValida(request))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = $"La página debe ser positiva y el tamaño debe estar entre 1 y {TamanoPaginaMaximo}."
+                    });
+                }
+
+                var tecnico = await ResolverTecnicoAsync(
+                    principal,
+                    logica,
+                    cancellationToken);
+                if (tecnico.Prohibido)
+                {
+                    return Results.Forbid();
+                }
+
+                var resultado = await logica.ListAsync(
+                    request,
+                    tecnico.EmpleadoId,
+                    cancellationToken);
+                return Results.Ok(resultado);
+            });
+
+        lectura.MapGet(
+            "/{ordenCompletaId:int}/detalle",
+            async Task<IResult> (
+                int ordenCompletaId,
+                ClaimsPrincipal principal,
+                MostrarOrdenservicioLogica logica,
+                CancellationToken cancellationToken) =>
+            {
+                var tecnico = await ResolverTecnicoAsync(
+                    principal,
+                    logica,
+                    cancellationToken);
+                if (tecnico.Prohibido)
+                {
+                    return Results.Forbid();
+                }
+
+                var detalle = await logica.ObtenerDetalleAsync(
+                    ordenCompletaId,
+                    tecnico.EmpleadoId,
+                    cancellationToken);
+                return detalle is null
+                    ? Results.NotFound(new { mensaje = "No se encontró la orden de servicio." })
+                    : Results.Ok(detalle);
+            });
+
+        gestion.MapGet(
+            "/buscar",
+            async Task<IResult> (
+                string? numeroOrden,
+                MostrarOrdenservicioLogica logica,
+                CancellationToken cancellationToken) =>
+            {
+                if (string.IsNullOrWhiteSpace(numeroOrden))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "Indique el número de orden que desea buscar."
+                    });
+                }
+
+                var orden = await logica.BuscarPorNumeroAsync(
+                    numeroOrden.Trim(),
+                    cancellationToken);
+                return orden is null
+                    ? Results.NotFound(new { mensaje = "No se encontró la orden de servicio." })
+                    : Results.Ok(orden);
+            });
+
+        gestion.MapPost(
+            "/",
+            async Task<IResult> (
+                CrearOrdenServicioRequest request,
+                CrearOrdenServicioLogica logica,
+                HttpContext httpContext,
+                IAntiforgery antiforgery,
+                CancellationToken cancellationToken) =>
+            {
+                if (!await antiforgery.IsRequestValidAsync(httpContext))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
+
+                var resultado = await logica.CrearAsync(
+                    request,
+                    cancellationToken);
+
+                if (!resultado.Exitoso)
+                {
+                    return Results.BadRequest(resultado);
+                }
+
+                return Results.Created(
+                    $"/api/ordenes/{resultado.OrdenCompletaID}",
+                    resultado);
+            });
+
+        gestion.MapPut(
+            "/{ordenCompletaId:int}",
+            async Task<IResult> (
+                int ordenCompletaId,
+                ActualizarOrdenServicioRequest request,
+                ClaimsPrincipal principal,
+                ModificarOrdenServicioLogica logica,
+                HttpContext httpContext,
+                IAntiforgery antiforgery,
+                CancellationToken cancellationToken) =>
+            {
+                if (!await antiforgery.IsRequestValidAsync(httpContext))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
+
+                if (!int.TryParse(
+                    principal.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var usuarioId))
+                {
+                    return Results.Forbid();
+                }
+
+                var resultado = await logica.ActualizarAsync(
+                    ordenCompletaId,
+                    request,
+                    usuarioId,
+                    cancellationToken);
+
+                return resultado.EstadoResultado switch
+                {
+                    EstadoResultadoActualizarOrden.Actualizada =>
+                        Results.Ok(resultado.Respuesta),
+                    EstadoResultadoActualizarOrden.NoEncontrada =>
+                        Results.NotFound(new { mensaje = resultado.Mensaje }),
+                    EstadoResultadoActualizarOrden.NoEditable =>
+                        Results.Conflict(new { mensaje = resultado.Mensaje }),
+                    _ => Results.BadRequest(new
+                    {
+                        mensaje = resultado.Mensaje,
+                        errores = resultado.Errores
+                    })
+                };
+            });
+    }
+
+    private static bool PaginaValida(ObtenerOrdenServicioRequest request) =>
+        request.Pagina > 0
+        && request.TamanoPagina is > 0 and <= TamanoPaginaMaximo
+        && (long)(request.Pagina - 1) * request.TamanoPagina <= int.MaxValue;
+
+    private static async Task<(bool Prohibido, int? EmpleadoId)> ResolverTecnicoAsync(
+        ClaimsPrincipal principal,
+        MostrarOrdenservicioLogica logica,
+        CancellationToken cancellationToken)
+    {
+        if (!principal.IsInRole(CadisaRoles.Tecnico))
+        {
+            return (false, null);
+        }
+
+        if (!int.TryParse(
+            principal.FindFirstValue(ClaimTypes.NameIdentifier),
+            NumberStyles.None,
+            CultureInfo.InvariantCulture,
+            out var usuarioId))
+        {
+            return (true, null);
+        }
+
+        var empleadoId = await logica.ObtenerEmpleadoIdAsync(
+            usuarioId,
+            cancellationToken);
+        return (empleadoId is null, empleadoId);
     }
 }

@@ -28,6 +28,9 @@ builder.Services.AddScoped<RegistroServicioLogica>();
 builder.Services.AddScoped<ActualizarServicioLogica>();
 builder.Services.AddScoped<CrearOrdenServicioLogica>();
 builder.Services.AddScoped<ExportarOrdenServicioLogica>();
+builder.Services.AddScoped<MostrarOrdenservicioLogica>();
+builder.Services.AddScoped<ModificarOrdenServicioLogica>();
+
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -142,11 +145,6 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
-
-// ─────────────────────────────────────────────────────────────
-// Auditoría: DEBE IR ANTES de UseAuthorization() para poder
-// ver el 403 cuando la política rechaza la petición.
-// ─────────────────────────────────────────────────────────────
 app.Use(async (context, next) =>
 {
     await next();
