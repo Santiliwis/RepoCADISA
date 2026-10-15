@@ -265,9 +265,9 @@ export async function crearOrdenServicio(
   const datos = await response
     .json()
     .catch(() => null) as
-    | CrearOrdenServicioResponse
-    | ApiErrorResponse
-    | null;
+      | CrearOrdenServicioResponse
+      | ApiErrorResponse
+      | null;
 
 
   if (!response.ok) {
@@ -364,7 +364,7 @@ export async function actualizarOrdenServicio(
 }
 
 export async function obtenerServiciosActivos():
-  Promise<ServicioActivo[]> {
+Promise<ServicioActivo[]> {
   const response = await fetch(
     "/api/servicios/activos",
     {
@@ -375,13 +375,13 @@ export async function obtenerServiciosActivos():
   const datos = await response
     .json()
     .catch(() => null) as
-    | ServicioActivo[]
-    | {
-      mensaje?: string;
-      message?: string;
-      detail?: string;
-    }
-    | null;
+      | ServicioActivo[]
+      | {
+          mensaje?: string;
+          message?: string;
+          detail?: string;
+        }
+      | null;
 
   if (!response.ok) {
     const problema = datos as {

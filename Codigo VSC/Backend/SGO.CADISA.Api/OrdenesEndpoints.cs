@@ -5,6 +5,10 @@ using SGO.CADISA.Application.InterfazServicios;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using SGO.CADISA.Api.Authorization;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
+using SGO.CADISA.Api.Authorization;
+using SGO.CADISA.Application.InterfazServicios;
 using SGO.CADISA.Application.LogicaNegocio.Ordenes;
 using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Infrastructure.Persistence;
@@ -75,6 +79,7 @@ public static class OrdenesEndpoints
         })
         .RequireAuthorization(CadisaPolicies.AdministratorOnly);
     }
+
         lectura.MapGet(
             "/",
             async Task<IResult> (
@@ -236,6 +241,59 @@ public static class OrdenesEndpoints
                     })
                 };
             });
+
+        lectura.MapGet(
+            "/{ordenId:int}",
+            async Task<IResult> (
+                int ordenId,
+                ExportarOrdenServicioLogica logica,
+                CancellationToken cancellationToken) =>
+            {
+                var orden = await logica.ObtenerAsync(
+                    ordenId,
+                    cancellationToken);
+                return orden is null
+                    ? Results.NotFound(new { mensaje = "La orden no existe." })
+                    : Results.Ok(orden);
+            })
+            .RequireAuthorization(CadisaPolicies.AdministratorOnly);
+
+        lectura.MapGet(
+            "/{ordenId:int}/exportar",
+            async Task<IResult> (
+                int ordenId,
+                ExportarOrdenServicioLogica logica,
+                IOrdenPdfGenerator pdfGenerator,
+                HttpContext http,
+                CadisaDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                var orden = await logica.ObtenerAsync(
+                    ordenId,
+                    cancellationToken);
+                if (orden is null)
+                {
+                    return Results.NotFound(new { mensaje = "La orden no existe." });
+                }
+
+                var pdf = pdfGenerator.Generar(orden);
+
+                db.SecurityAudits.Add(new SecurityAudit
+                {
+                    UserId = int.Parse(
+                        http.User.FindFirstValue(ClaimTypes.NameIdentifier)!,
+                        CultureInfo.InvariantCulture),
+                    Event = "OrdenExportada",
+                    Detail = $"OrdenId={ordenId};Formato=PDF"
+                });
+                await db.SaveChangesAsync(cancellationToken);
+
+                return Results.File(
+                    pdf,
+                    contentType: "application/pdf",
+                    fileDownloadName: $"orden-{orden.Numero}.pdf");
+            })
+            .RequireAuthorization(CadisaPolicies.AdministratorOnly);
     }
 
     private static bool PaginaValida(ObtenerOrdenServicioRequest request) =>

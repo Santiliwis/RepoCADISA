@@ -31,7 +31,6 @@ builder.Services.AddScoped<ExportarOrdenServicioLogica>();
 builder.Services.AddScoped<MostrarOrdenservicioLogica>();
 builder.Services.AddScoped<ModificarOrdenServicioLogica>();
 
-
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails(options =>
@@ -145,6 +144,7 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
+
 app.Use(async (context, next) =>
 {
     await next();
