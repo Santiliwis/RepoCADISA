@@ -1,14 +1,10 @@
 using System.Globalization;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazServicios;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
-using SGO.CADISA.Api.Authorization;
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Mvc;
-using SGO.CADISA.Api.Authorization;
-using SGO.CADISA.Application.InterfazServicios;
 using SGO.CADISA.Application.LogicaNegocio.Ordenes;
 using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Infrastructure.Persistence;
@@ -24,61 +20,6 @@ public static class OrdenesEndpoints
         var grupo = app.MapGroup("/api/ordenes");
         var lectura = grupo.RequireAuthorization(CadisaPolicies.OrderRead);
         var gestion = grupo.RequireAuthorization(CadisaPolicies.OrderManagement);
-
-        grupo.MapPost("/", async (
-            CrearOrdenServicioRequest request,
-            CrearOrdenServicioLogica logica,
-            CancellationToken cancellationToken) =>
-        {
-            var resultado = await logica.CrearAsync(request, cancellationToken);
-            if (!resultado.Exitoso) return Results.BadRequest(resultado);
-            return Results.Created(
-                $"/api/ordenes/{resultado.OrdenCompletaID}", resultado);
-        });
-
-        grupo.MapGet("/{ordenId:int}", async (
-            int ordenId,
-            ExportarOrdenServicioLogica logica,
-            CancellationToken cancellationToken) =>
-        {
-            var orden = await logica.ObtenerAsync(ordenId, cancellationToken);
-            return orden is null
-                ? Results.NotFound(new { mensaje = "La orden no existe." })
-                : Results.Ok(orden);
-        })
-        .RequireAuthorization(CadisaPolicies.AdministratorOnly);
-
-        grupo.MapGet("/{ordenId:int}/exportar", async (
-            int ordenId,
-            ExportarOrdenServicioLogica logica,
-            IOrdenPdfGenerator pdfGenerator,
-            HttpContext http,
-            CadisaDbContext db,
-            CancellationToken cancellationToken) =>
-        {
-            var orden = await logica.ObtenerAsync(ordenId, cancellationToken);
-            if (orden is null)
-                return Results.NotFound(new { mensaje = "La orden no existe." });
-
-            var pdf = pdfGenerator.Generar(orden);
-
-            db.SecurityAudits.Add(new SecurityAudit
-            {
-                UserId = int.Parse(
-                    http.User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-                    CultureInfo.InvariantCulture),
-                Event = "OrdenExportada",
-                Detail = $"OrdenId={ordenId};Formato=PDF"
-            });
-            await db.SaveChangesAsync(cancellationToken);
-
-            return Results.File(
-                pdf,
-                contentType: "application/pdf",
-                fileDownloadName: $"orden-{orden.Numero}.pdf");
-        })
-        .RequireAuthorization(CadisaPolicies.AdministratorOnly);
-    }
 
         lectura.MapGet(
             "/",
@@ -161,6 +102,29 @@ public static class OrdenesEndpoints
                     : Results.Ok(orden);
             });
 
+        // 🔥 RM-05-01: Obtener técnicos desde la tabla Usuario
+        gestion.MapGet(
+            "/tecnicos-disponibles",
+            async Task<IResult> (
+                CadisaDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                var tecnicos = await (
+                    from usuario in db.Users.AsNoTracking()
+                    join rol in db.Roles.AsNoTracking()
+                        on usuario.RoleId equals rol.Id
+                    where usuario.EmployeeId != null
+                    orderby usuario.Name
+                    select new
+                    {
+                        empleadoId = usuario.EmployeeId!.Value,
+                        nombre = usuario.Name
+                    }
+                ).ToListAsync(cancellationToken);
+
+                return Results.Ok(tecnicos);
+            });
+
         gestion.MapPost(
             "/",
             async Task<IResult> (
@@ -240,6 +204,49 @@ public static class OrdenesEndpoints
                         errores = resultado.Errores
                     })
                 };
+            });
+
+        // 🔥 RM-05-01: Asignar / Reasignar técnico
+        gestion.MapPost(
+            "/{ordenCompletaId:int}/asignar-tecnico",
+            async Task<IResult> (
+                int ordenCompletaId,
+                AsignarTecnicoRequest request,
+                ClaimsPrincipal principal,
+                MostrarOrdenservicioLogica logica,
+                HttpContext httpContext,
+                IAntiforgery antiforgery,
+                CancellationToken cancellationToken) =>
+            {
+                if (!await antiforgery.IsRequestValidAsync(httpContext))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
+
+                if (!int.TryParse(
+                    principal.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var usuarioId))
+                {
+                    return Results.Forbid();
+                }
+
+                var resultado = await logica.AsignarTecnicoAsync(
+                    ordenCompletaId,
+                    request,
+                    usuarioId,
+                    cancellationToken);
+
+                if (!resultado.Exitoso)
+                {
+                    return Results.BadRequest(resultado);
+                }
+
+                return Results.Ok(resultado);
             });
 
         lectura.MapGet(

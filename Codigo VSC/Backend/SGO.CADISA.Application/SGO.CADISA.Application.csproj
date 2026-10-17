@@ -68,15 +68,9 @@
         <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\OrdenMedia.cs" Link="Objetos\OrdenMedia.cs" />
 
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" />
-
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" Link="LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" />
-
-        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" Link="LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" />
-        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" />
-        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" />
-
     </ItemGroup>
 
 </Project>

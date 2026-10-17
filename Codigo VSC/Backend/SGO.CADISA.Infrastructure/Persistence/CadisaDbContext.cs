@@ -33,6 +33,8 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
     public DbSet<CustomerAddressLink> CustomerAddressLinks => Set<CustomerAddressLink>();
 
+    public DbSet<TechnicianOrderHistory> TechnicianOrderHistory => Set<TechnicianOrderHistory>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SecurityUser>(entity =>
@@ -170,6 +172,19 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(link => link.AddressId).HasColumnName("DireccionID");
             entity.Property(link => link.CustomerId).HasColumnName("ClienteID");
             entity.Property(link => link.CompanyId).HasColumnName("EmpresaID");
+        });
+
+        modelBuilder.Entity<TechnicianOrderHistory>(entity =>
+        {
+            entity.ToTable("HistorialTecnicoOrden");
+            entity.HasKey(history => history.Id);
+            entity.Property(history => history.Id).HasColumnName("HistorialTecnicoOrdenID");
+            entity.Property(history => history.OrderId).HasColumnName("OrdenCompletaID");
+            entity.Property(history => history.PreviousEmployeeId).HasColumnName("EmpleadoAnteriorID");
+            entity.Property(history => history.NewEmployeeId).HasColumnName("EmpleadoNuevoID");
+            entity.Property(history => history.Reason).HasColumnName("Motivo");
+            entity.Property(history => history.UserId).HasColumnName("UsuarioID");
+            entity.Property(history => history.ChangedAtUtc).HasColumnName("FechaCambioUtc");
         });
 
     }
