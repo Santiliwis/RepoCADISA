@@ -1,0 +1,28 @@
+@baseUrl = https://localhost:7043
+@csrfToken = REEMPLAZAR_CON_TOKEN_CSRF
+@empleadoId = 1
+@categoriaServicioId = 1
+
+### Obtener token CSRF para guardar especialidades
+GET {{baseUrl}}/api/auth/csrf
+
+### Obtener técnicos activos y especialidades configuradas
+GET {{baseUrl}}/api/agenda/opciones
+
+### Consultar técnicos por hora de inicio (sin hora de fin)
+GET {{baseUrl}}/api/agenda/disponibilidad?fecha=2026-10-20&horaInicio=09:00
+
+### Consultar todos los técnicos y señalar conflictos (con hora de fin opcional)
+GET {{baseUrl}}/api/agenda/disponibilidad?fecha=2026-10-20&horaInicio=09:00&horaFin=11:00
+
+### Consultar disponibles con una especialidad
+GET {{baseUrl}}/api/agenda/disponibilidad?fecha=2026-10-20&horaInicio=09:00&horaFin=11:00&categoriaServicioId={{categoriaServicioId}}
+
+### Reemplazar especialidades de un técnico
+PUT {{baseUrl}}/api/agenda/tecnicos/{{empleadoId}}/especialidades
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "categoriaServicioIds": [{{categoriaServicioId}}]
+}

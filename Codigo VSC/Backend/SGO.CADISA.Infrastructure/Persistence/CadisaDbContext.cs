@@ -30,6 +30,7 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
     public DbSet<OrdenUnitaria> OrdenesUnitarias => Set<OrdenUnitaria>();
     public DbSet<OrdenMedia> OrdenesMedias => Set<OrdenMedia>();
     public DbSet<TechnicianOrder> TechnicianOrders => Set<TechnicianOrder>();
+    public DbSet<TecnicoEspecialidad> TechnicianSpecialties => Set<TecnicoEspecialidad>();
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
     public DbSet<CustomerAddressLink> CustomerAddressLinks => Set<CustomerAddressLink>();
 
@@ -143,6 +144,19 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(order => order.Id).HasColumnName("TecnicoOrdenID");
             entity.Property(order => order.OrderId).HasColumnName("OrdenCompletaID");
             entity.Property(order => order.EmployeeId).HasColumnName("EmpleadoID");
+        });
+
+        modelBuilder.Entity<TecnicoEspecialidad>(entity =>
+        {
+            entity.ToTable("TecnicoEspecialidad");
+            entity.HasKey(specialty => new
+            {
+                specialty.EmpleadoId,
+                specialty.CategoriaServicioId
+            });
+            entity.Property(specialty => specialty.EmpleadoId).HasColumnName("EmpleadoID");
+            entity.Property(specialty => specialty.CategoriaServicioId)
+                .HasColumnName("CategoriaServicioID");
         });
 
         modelBuilder.Entity<OrderStatusHistory>(entity =>

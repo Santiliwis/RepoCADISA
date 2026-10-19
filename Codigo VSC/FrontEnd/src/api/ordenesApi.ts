@@ -66,6 +66,7 @@ export type DetalleOrdenServicio = {
   nombreServicio: string;
   codigoServicio: string;
   cantidad: number;
+  tiempoEstimado?: string | null;
 };
 
 export type OrdenServicioDetalle = {
@@ -78,6 +79,7 @@ export type OrdenServicioDetalle = {
   direcciones: DireccionOrdenServicio[];
   fechaServicio: string | null;
   horaInicio: string | null;
+  horaFinEstimada?: string | null;
   prioridad: string;
   observaciones: string | null;
   servicios: DetalleOrdenServicio[];

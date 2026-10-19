@@ -415,6 +415,7 @@ td select { min-width: 145px; }
 .order-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
 .order-detail-heading h3 { margin: 0; font-size: 19px; }
 .order-detail-content { display: grid; gap: 20px; padding-top: 18px; }
+.order-detail-footer { display: flex; justify-content: flex-end; }
 .order-detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .order-detail-facts > div { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
 .order-detail-facts span { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }

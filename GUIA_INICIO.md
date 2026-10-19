@@ -57,6 +57,12 @@ Para usar **Clientes** en una base nueva o anterior, ejecutar también el script
 sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RM-02-01_Clientes.sql"
 ```
 
+Para habilitar **Agenda**, ejecutar el script que crea el vínculo entre técnicos y categorías de servicio:
+
+```powershell
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RM-04-03_EspecialidadesTecnicos.sql"
+```
+
 Para una instancia predeterminada de SQL Server Developer, cambiar `-S ".\SQLEXPRESS"` por `-S "localhost"`.
 
 ### Restaurar dependencias
@@ -125,13 +131,13 @@ En cada ventana de la API y del frontend presionar `Ctrl+C`.
 
 Cada integrante debe poder mostrar estos cuatro resultados en su propia computadora.
 
-Base de datos con las 37 tablas:
+Base de datos con las 38 tablas (después de aplicar el script de Agenda):
 
 ```powershell
 sqlcmd -S ".\SQLEXPRESS" -E -C -b -d CADISADB -Q "SELECT COUNT(*) AS Tablas FROM sys.tables; SELECT COUNT(*) AS ClavesForaneas FROM sys.foreign_keys;"
 ```
 
-Resultado esperado: 37 tablas y 60 claves foráneas.
+Resultado esperado: 38 tablas y 62 claves foráneas.
 
 Compilación y pruebas del backend:
 

@@ -166,6 +166,7 @@ app.MapUsuarioEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapServiciosEndpoints();
 app.MapOrdenesEndpoints();
+app.MapAgendaEndpoints();
 await AuthenticationEndpoints.BootstrapAdminAsync(app.Services, app.Configuration, app.Environment);
 
 app.Run();

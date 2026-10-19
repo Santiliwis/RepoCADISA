@@ -1,5 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 
+import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
+
 import {
   obtenerDetalleSeguimientoOrden,
   obtenerOrdenesServicio,
@@ -230,7 +232,11 @@ export function ListadoOrdenesPanel({
               <div className="order-detail-facts">
                 <div><span>Cliente</span><strong>{ordenSeleccionada.clienteNombre}</strong></div>
                 <div><span>Estado</span><strong>{ordenSeleccionada.estado}</strong></div>
-                <div><span>Fecha y hora</span><strong>{fechaLegible(ordenSeleccionada.fechaServicio)} · {ordenSeleccionada.horaInicio?.slice(0, 5) ?? "Hora no registrada"}</strong></div>
+                <div><span>Fecha</span><strong>{fechaLegible(ordenSeleccionada.fechaServicio)}</strong></div>
+                <div><span>Hora de inicio</span><strong>{ordenSeleccionada.horaInicio?.slice(0, 5) ?? "No registrada"}</strong></div>
+                {MOSTRAR_HORA_FIN_ESTIMADA && (
+                  <div><span>Hora de finalización estimada</span><strong>{ordenSeleccionada.horaFinEstimada?.slice(0, 5) ?? "No disponible"}</strong></div>
+                )}
                 <div><span>Monto estimado</span><strong>{dineroLegible(ordenSeleccionada.montoEstimado)}</strong></div>
                 <div className="order-detail-wide">
                   <span>Dirección</span>
@@ -314,6 +320,18 @@ export function ListadoOrdenesPanel({
                     </ul>
                   )}
               </div>
+
+              {puedeGestionar && (
+                <div className="order-detail-footer">
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => onModificar(ordenSeleccionada.numeroOrden)}
+                  >
+                    Modificar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
