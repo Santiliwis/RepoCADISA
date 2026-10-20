@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
@@ -19,40 +20,74 @@ public sealed class EmpleadoAD(CadisaDbContext dbContext) : IEmpleadoAD
     }
 
     public async Task<bool> ObtenerEmpleadoPorIDAsync(
-        int EmpleadoId,
+        int empleadoId,
         CancellationToken cancellationToken = default)
     {
-        var ExisteEmpleado = await dbContext.Empleados
-            .FirstOrDefaultAsync(e => e.EmpleadoId == EmpleadoId, cancellationToken);
-        if (ExisteEmpleado != null)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        return await dbContext.Empleados
+            .AnyAsync(
+                e => e.EmpleadoId == empleadoId,
+                cancellationToken);
     }
 
     public async Task<bool> EditarEmpleadoAsync(
         Empleado empleado,
         CancellationToken cancellationToken = default)
     {
-        var ExisteEmpleado = await dbContext.Empleados
-            .FirstOrDefaultAsync(e => e.EmpleadoId == empleado.EmpleadoId, cancellationToken);
-        if (ExisteEmpleado != null)
-        {
-            ExisteEmpleado.Cedula = empleado.Cedula;
-            ExisteEmpleado.EmpleadoId = empleado.EmpleadoId;
-            ExisteEmpleado.EstadoId = empleado.EstadoId;
-            ExisteEmpleado.Salario = empleado.Salario;
-            await dbContext.SaveChangesAsync(cancellationToken);
+        var existeEmpleado = await dbContext.Empleados
+            .FirstOrDefaultAsync(
+                e => e.EmpleadoId == empleado.EmpleadoId,
+                cancellationToken);
 
-            return true;
-        }
-        else
-        {
+        if (existeEmpleado == null)
             return false;
-        }
+
+        existeEmpleado.Cedula = empleado.Cedula;
+        existeEmpleado.EstadoId = empleado.EstadoId;
+        existeEmpleado.Salario = empleado.Salario;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
+    public async Task<List<EmpleadoDto>> ObtenerEmpleadosAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var empleados = await (
+            from empleado in dbContext.Empleados.AsNoTracking()
+
+            join persona in dbContext.Personas.AsNoTracking()
+                on empleado.Cedula equals persona.Cedula
+
+            join correo in dbContext.Correos.AsNoTracking()
+                on persona.CorreoID equals (int?)correo.CorreoId
+                into correos
+            from correo in correos.DefaultIfEmpty()
+
+            join estado in dbContext.Estados.AsNoTracking()
+                on empleado.EstadoId equals estado.EstadoID
+                into estados
+            from estado in estados.DefaultIfEmpty()
+
+            orderby persona.Nombre,
+                    persona.Apellido1,
+                    persona.Apellido2
+
+            select new EmpleadoDto
+            {
+                EmpleadoId = empleado.EmpleadoId,
+                Cedula = persona.Cedula,
+                Nombre = persona.Nombre,
+                Apellido1 = persona.Apellido1,
+                Apellido2 = persona.Apellido2,
+                Correo = correo != null ? correo.Email : null,
+                EstadoId = empleado.EstadoId,
+                EstadoNombre = estado != null
+                    ? estado.NombreEstado
+                    : null
+            }
+        ).ToListAsync(cancellationToken);
+
+        return empleados;
     }
 }

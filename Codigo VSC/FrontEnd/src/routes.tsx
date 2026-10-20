@@ -30,6 +30,8 @@ import { ServiciosPage } from "./pages/ServiciosPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
 import { UsersPage } from "./pages/UsersPage";
 
+import EmpleadosPanel from "./components/EmpleadosPanel";
+
 import {
   CambiarContrasenaPage,
   Usuario,
@@ -212,6 +214,12 @@ export const routes: RouteObject[] = [
       },
 
       {
+        path: "empleados",
+        loader: requireOperationsAccess,
+        element: <EmpleadosPanel />,
+      },
+
+      {
         path: "servicios",
         loader: requireServiceAccess,
         element: <ServiciosPage />,
@@ -241,6 +249,7 @@ export const routes: RouteObject[] = [
             ![
               "/usuarios",
               "/clientes",
+              "/empleados",
               "/servicios",
               "/ordenes",
               "/agenda",
