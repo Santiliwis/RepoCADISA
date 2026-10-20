@@ -4,11 +4,14 @@ public sealed class ObtenerOrdenServicioRequest
 {
     public int Pagina { get; set; } = 1;
     public int TamanoPagina { get; set; } = 10;
-    public int? OrdenCompletaID { get; set; }
-    public string? NumeroOrden { get; set; }
-    public string? ClienteNombre { get; set; }
-    public DateTime? FechaOrden { get; set; }
+
+    public DateTime? FechaInicio { get; set; }
+    public DateTime? FechaFin { get; set; }
+    public int? ClienteId { get; set; }
+    public int? TecnicoId { get; set; }
     public string? Estado { get; set; }
+    public string? NumeroOrden { get; set; }
+    public int? OrdenCompletaID { get; set; }
 }
 
 public sealed class ObtenerOrdenServicioResponse

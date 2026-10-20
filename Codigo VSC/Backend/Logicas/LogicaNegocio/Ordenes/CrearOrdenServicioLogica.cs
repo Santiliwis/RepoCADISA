@@ -70,7 +70,6 @@ public sealed class CrearOrdenServicioLogica(
             ];
         }
 
-        // 5. SERVICIOS OBLIGATORIOS
 
         if (request.Servicios is null ||
             request.Servicios.Count == 0)

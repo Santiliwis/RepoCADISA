@@ -126,9 +126,12 @@ export type ResultadoOrdenesServicio = {
 
 export type FiltrosOrdenesServicio = {
   numeroOrden?: string;
-  clienteNombre?: string;
-  fechaOrden?: string;
+  fechaInicio?: string;
+  fechaFin?: string;
+  clienteId?: number;
+  tecnicoId?: number;
   estado?: string;
+  ordenCompletaID?: number;
 };
 
 export type AsignacionOrdenServicio = {
@@ -156,6 +159,29 @@ export type DetalleSeguimientoOrdenServicio = OrdenServicioDetalle & {
   asignaciones: AsignacionOrdenServicio[];
   historialEstados: CambioEstadoOrdenServicio[];
   documentos: DocumentoOrdenServicio[];
+};
+
+// 🔥 RM-05-01: Tipos para asignar técnico
+export type AsignarTecnicoRequest = {
+  tecnicoId: number;
+  motivo?: string | null;
+};
+
+export type AsignarTecnicoResponse = {
+  exitoso: boolean;
+  mensaje: string;
+  ordenCompletaID: number;
+  numeroOrden: string;
+  estado: string;
+  tecnicoNombre: string;
+  fechaAsignacion: string;
+  tecnicoAnterior: string | null;
+};
+
+// 🔥 RM-05-01: Tipo para el dropdown de técnicos
+export type TecnicoDisponible = {
+  empleadoId: number;
+  nombre: string;
 };
 
 type ApiErrorResponse = {
@@ -201,11 +227,6 @@ async function leerRespuesta<T>(
   return datos as T;
 }
 
-
-// =========================================================
-// RM-04-03 - CONSULTAR ÓRDENES DE SERVICIO
-// =========================================================
-
 export async function obtenerOrdenesServicio(
   pagina = 1,
   tamanoPagina = 10,
@@ -219,11 +240,21 @@ export async function obtenerOrdenesServicio(
   if (filtros.numeroOrden?.trim()) {
     parametros.set("numeroOrden", filtros.numeroOrden.trim());
   }
-  if (filtros.clienteNombre?.trim()) {
-    parametros.set("clienteNombre", filtros.clienteNombre.trim());
+
+  if (filtros.fechaInicio) parametros.set("fechaInicio", filtros.fechaInicio);
+  if (filtros.fechaFin) parametros.set("fechaFin", filtros.fechaFin);
+
+  if (filtros.clienteId != null) {
+    parametros.set("clienteId", String(filtros.clienteId));
   }
-  if (filtros.fechaOrden) parametros.set("fechaOrden", filtros.fechaOrden);
+  if (filtros.tecnicoId != null) {
+    parametros.set("tecnicoId", String(filtros.tecnicoId));
+  }
   if (filtros.estado) parametros.set("estado", filtros.estado);
+
+  if (filtros.ordenCompletaID != null) {
+    parametros.set("ordenCompletaID", String(filtros.ordenCompletaID));
+  }
 
   const response = await fetch(
     `${API_URL}/api/ordenes?${parametros.toString()}`,
@@ -250,10 +281,60 @@ export async function obtenerDetalleSeguimientoOrden(
   );
 }
 
+// 🔥 RM-05-01: Asignar o reasignar técnico a una orden
+export async function asignarTecnico(
+  ordenCompletaId: number,
+  request: AsignarTecnicoRequest
+): Promise<AsignarTecnicoResponse> {
+  const csrfToken = await getCsrfToken();
 
-// =========================================================
-// RM-04-01 - CREAR ORDEN DE SERVICIO
-// =========================================================
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenCompletaId}/asignar-tecnico`,
+    {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({
+        tecnicoId: request.tecnicoId,
+        motivo: request.motivo ?? null,
+      }),
+    }
+  );
+
+  const datos = await response.json().catch(() => null) as
+    | AsignarTecnicoResponse
+    | ApiErrorResponse
+    | null;
+
+  if (!response.ok) {
+    const errorDatos = datos as ApiErrorResponse | null;
+    throw new Error(
+      errorDatos?.mensaje ??
+      errorDatos?.message ??
+      errorDatos?.detail ??
+      "No fue posible asignar el técnico."
+    );
+  }
+
+  return datos as AsignarTecnicoResponse;
+}
+
+// 🔥 RM-05-01: Obtener la lista de técnicos activos para el dropdown
+export async function obtenerTecnicosActivos(): Promise<TecnicoDisponible[]> {
+  const response = await fetch(
+    `${API_URL}/api/ordenes/tecnicos-disponibles`,
+    { credentials: "same-origin" }
+  );
+
+  if (!response.ok) {
+    return [];
+  }
+
+  return response.json();
+}
 
 export async function crearOrdenServicio(
   orden: CrearOrdenServicioRequest
@@ -276,9 +357,9 @@ export async function crearOrdenServicio(
   const datos = await response
     .json()
     .catch(() => null) as
-      | CrearOrdenServicioResponse
-      | ApiErrorResponse
-      | null;
+    | CrearOrdenServicioResponse
+    | ApiErrorResponse
+    | null;
 
 
   if (!response.ok) {
@@ -304,10 +385,6 @@ export async function crearOrdenServicio(
 
   return datos as CrearOrdenServicioResponse;
 }
-
-// =========================================================
-// RM-04-02 - MODIFICAR ORDEN DE SERVICIO
-// =========================================================
 
 export async function buscarOrdenServicio(
   numeroOrden: string
@@ -379,7 +456,7 @@ export async function actualizarOrdenServicio(
 }
 
 export async function obtenerServiciosActivos():
-Promise<ServicioActivo[]> {
+  Promise<ServicioActivo[]> {
   const response = await fetch(
     "/api/servicios/activos",
     {
@@ -390,13 +467,13 @@ Promise<ServicioActivo[]> {
   const datos = await response
     .json()
     .catch(() => null) as
-      | ServicioActivo[]
-      | {
-          mensaje?: string;
-          message?: string;
-          detail?: string;
-        }
-      | null;
+    | ServicioActivo[]
+    | {
+      mensaje?: string;
+      message?: string;
+      detail?: string;
+    }
+    | null;
 
   if (!response.ok) {
     const problema = datos as {

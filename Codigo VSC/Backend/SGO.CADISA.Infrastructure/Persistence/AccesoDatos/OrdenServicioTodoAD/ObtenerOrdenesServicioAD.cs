@@ -22,6 +22,12 @@ public sealed class ObtenerOrdenesServicioAD(
                 asignacion => asignacion.OrderId == orden.OrdenCompletaID
                     && asignacion.EmployeeId == empleadoId.Value));
         }
+        else if (request.TecnicoId.HasValue)
+        {
+            query = query.Where(orden => dbContext.TechnicianOrders.Any(
+                asignacion => asignacion.OrderId == orden.OrdenCompletaID
+                    && asignacion.EmployeeId == request.TecnicoId.Value));
+        }
 
         if (!string.IsNullOrWhiteSpace(request.Estado))
         {
@@ -42,32 +48,30 @@ public sealed class ObtenerOrdenesServicioAD(
             var numeroOrden = request.NumeroOrden.Trim();
             query = query.Where(orden =>
                 orden.NumeroOrden != null
-                && orden.NumeroOrden.Contains(numeroOrden));
+                && orden.NumeroOrden == numeroOrden);
         }
 
-        if (request.FechaOrden.HasValue)
+        // 🔥 CORREGIDO: Filtro de fecha exacta (busca desde las 00:00 hasta las 23:59 de ese día)
+        if (request.FechaInicio.HasValue)
         {
-            var fecha = request.FechaOrden.Value.Date;
+            var fechaInicio = request.FechaInicio.Value.Date;
+            var fechaFin = fechaInicio.AddDays(1);
+
             query = query.Where(orden =>
-                orden.Fecha.HasValue && orden.Fecha.Value == fecha);
+                orden.Fecha.HasValue && orden.Fecha.Value >= fechaInicio && orden.Fecha.Value < fechaFin);
         }
 
-        if (!string.IsNullOrWhiteSpace(request.ClienteNombre))
+        if (request.FechaFin.HasValue)
         {
-            var nombre = request.ClienteNombre.Trim();
-            query = query.Where(orden => dbContext.Clientes.Any(cliente =>
-                cliente.ClienteID == orden.ClienteID
-                && (
-                    (cliente.TipoClienteID == 1
-                        && dbContext.Personas.Any(persona =>
-                            persona.Cedula == cliente.Cedula
-                            && (persona.Nombre + " " + persona.Apellido1 + " " + persona.Apellido2)
-                                .Contains(nombre)))
-                    || (cliente.TipoClienteID == 2
-                        && dbContext.Empresas.Any(empresa =>
-                            empresa.EmpresaID == cliente.EmpresaID
-                            && empresa.RazonSocial != null
-                            && empresa.RazonSocial.Contains(nombre))))));
+            var fechaFin = request.FechaFin.Value.Date.AddDays(1).AddTicks(-1);
+            query = query.Where(orden =>
+                orden.Fecha.HasValue && orden.Fecha.Value <= fechaFin);
+        }
+
+        if (request.ClienteId.HasValue)
+        {
+            query = query.Where(orden =>
+                orden.ClienteID == request.ClienteId.Value);
         }
 
         var totalRegistros = await query.CountAsync(cancellationToken);
@@ -212,6 +216,209 @@ public sealed class ObtenerOrdenesServicioAD(
             .Where(usuario => usuario.Id == usuarioId)
             .Select(usuario => usuario.EmployeeId)
             .FirstOrDefaultAsync(cancellationToken);
+
+    // 🔥 RM-05-01 - Asignar / Reasignar técnico
+    public async Task<AsignarTecnicoResponse> AsignarTecnicoAsync(
+        int ordenCompletaId,
+        AsignarTecnicoRequest request,
+        int? usuarioId,
+        CancellationToken cancellationToken = default)
+    {
+        var respuesta = new AsignarTecnicoResponse
+        {
+            OrdenCompletaID = ordenCompletaId
+        };
+
+        // 1. Buscar la orden
+        var orden = await dbContext.OrdenesCompletas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.OrdenCompletaID == ordenCompletaId, cancellationToken);
+
+        if (orden is null)
+        {
+            respuesta.Exitoso = false;
+            respuesta.Mensaje = "La orden no existe.";
+            return respuesta;
+        }
+
+        respuesta.NumeroOrden = orden.NumeroOrden ?? string.Empty;
+
+        // 2. Verificar estado actual
+        var estadoActual = await dbContext.Estados
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.EstadoID == orden.EstadoID, cancellationToken);
+
+        var nombreEstadoActual = estadoActual?.NombreEstado ?? string.Empty;
+
+        if (nombreEstadoActual.Equals("Terminada", StringComparison.OrdinalIgnoreCase)
+            || nombreEstadoActual.Equals("Cancelada", StringComparison.OrdinalIgnoreCase))
+        {
+            respuesta.Exitoso = false;
+            respuesta.Mensaje = "La orden ya está finalizada y no se puede modificar.";
+            respuesta.Estado = nombreEstadoActual;
+            return respuesta;
+        }
+
+        // 3. Verificar que el técnico exista y esté activo
+        var tecnico = await (from empleado in dbContext.Empleados.AsNoTracking()
+                             join persona in dbContext.Personas.AsNoTracking()
+                                 on empleado.Cedula equals persona.Cedula
+                             join usuario in dbContext.Users.AsNoTracking()
+                                 on empleado.EmpleadoId equals usuario.EmployeeId
+                             where empleado.EmpleadoId == request.TecnicoId
+                             select new
+                             {
+                                 empleado.EmpleadoId,
+                                 usuario.Id,
+                                 NombreCompleto = persona.Nombre + " "
+                                     + persona.Apellido1 + " " + persona.Apellido2
+                             }).FirstOrDefaultAsync(cancellationToken);
+
+        if (tecnico is null)
+        {
+            respuesta.Exitoso = false;
+            respuesta.Mensaje = "El técnico seleccionado no existe o no está activo.";
+            return respuesta;
+        }
+
+        // 4. ¿Es asignación nueva o reasignación?
+        var asignacionActual = await dbContext.TechnicianOrders
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.OrderId == ordenCompletaId, cancellationToken);
+
+        bool esReasignacion = asignacionActual is not null;
+
+        if (esReasignacion && string.IsNullOrWhiteSpace(request.Motivo))
+        {
+            respuesta.Exitoso = false;
+            respuesta.Mensaje = "Debe indicar el motivo de la reasignación.";
+            return respuesta;
+        }
+
+        if (esReasignacion)
+        {
+            var anterior = await (from empleado in dbContext.Empleados.AsNoTracking()
+                                  join persona in dbContext.Personas.AsNoTracking()
+                                      on empleado.Cedula equals persona.Cedula
+                                  where empleado.EmpleadoId == asignacionActual!.EmployeeId
+                                  select persona.Nombre + " "
+                                      + persona.Apellido1 + " " + persona.Apellido2
+                                  ).FirstOrDefaultAsync(cancellationToken);
+
+            respuesta.TecnicoAnterior = anterior ?? "Desconocido";
+        }
+
+        // 5. Validar CHOQUE DE HORARIO
+        if (orden.Fecha.HasValue && orden.HoraInicio.HasValue)
+        {
+            var estadosFinales = new[] { "Terminada", "Cancelada" };
+
+            var choque = await (
+                from asignacion in dbContext.TechnicianOrders.AsNoTracking()
+                join otraOrden in dbContext.OrdenesCompletas.AsNoTracking()
+                    on asignacion.OrderId equals otraOrden.OrdenCompletaID
+                join estadoOtra in dbContext.Estados.AsNoTracking()
+                    on otraOrden.EstadoID equals estadoOtra.EstadoID
+                where asignacion.EmployeeId == request.TecnicoId
+                    && otraOrden.OrdenCompletaID != ordenCompletaId
+                    && otraOrden.Fecha == orden.Fecha
+                    && otraOrden.HoraInicio == orden.HoraInicio
+                    && !estadosFinales.Contains(estadoOtra.NombreEstado)
+                select otraOrden.OrdenCompletaID
+            ).AnyAsync(cancellationToken);
+
+            if (choque)
+            {
+                respuesta.Exitoso = false;
+                respuesta.Mensaje = "El técnico seleccionado no está disponible en ese horario.";
+                return respuesta;
+            }
+        }
+
+        // 6. Registrar la asignación
+        if (esReasignacion)
+        {
+            var asignacion = await dbContext.TechnicianOrders
+                .FirstOrDefaultAsync(a => a.Id == asignacionActual!.Id, cancellationToken);
+
+            if (asignacion is not null)
+            {
+                asignacion.EmployeeId = request.TecnicoId;
+            }
+        }
+        else
+        {
+            dbContext.TechnicianOrders.Add(new TechnicianOrder
+            {
+                OrderId = ordenCompletaId,
+                EmployeeId = request.TecnicoId
+            });
+        }
+
+        // 7. Actualizar el estado de la orden a "Asignada"
+        int? estadoAsignadaId = null;
+        if (!nombreEstadoActual.Equals("Asignada", StringComparison.OrdinalIgnoreCase))
+        {
+            var estadoAsignada = await dbContext.Estados
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.NombreEstado == "Asignada", cancellationToken);
+
+            if (estadoAsignada is not null)
+            {
+                estadoAsignadaId = estadoAsignada.EstadoID;
+
+                var ordenTracked = await dbContext.OrdenesCompletas
+                    .FirstAsync(o => o.OrdenCompletaID == ordenCompletaId, cancellationToken);
+                ordenTracked.EstadoID = estadoAsignada.EstadoID;
+            }
+        }
+
+        // 8. REGISTRAR EN LA NUEVA TABLA (HistorialTecnicoOrden) 🔥
+        dbContext.TechnicianOrderHistory.Add(new TechnicianOrderHistory
+        {
+            OrderId = ordenCompletaId,
+            PreviousEmployeeId = asignacionActual?.EmployeeId, // ID del técnico anterior (o null si es nuevo)
+            NewEmployeeId = request.TecnicoId,
+            Reason = esReasignacion ? request.Motivo!.Trim() : null,
+            UserId = usuarioId ?? 0,
+            ChangedAtUtc = DateTime.UtcNow
+        });
+
+        // 9. Registrar en el historial de estados
+        if (estadoAsignadaId.HasValue || esReasignacion)
+        {
+            var motivoHistorial = esReasignacion
+                ? $"Reasignación a {tecnico.NombreCompleto}. Motivo: {request.Motivo}"
+                : $"Asignación a {tecnico.NombreCompleto}";
+
+            var estadoAnteriorId = orden.EstadoID ?? 0;
+            var estadoNuevoId = estadoAsignadaId ?? orden.EstadoID ?? 0;
+
+            dbContext.OrderStatusHistory.Add(new OrderStatusHistory
+            {
+                OrderId = ordenCompletaId,
+                PreviousStatusId = estadoAnteriorId,
+                NewStatusId = estadoNuevoId,
+                Reason = motivoHistorial,
+                UserId = usuarioId ?? 0,
+                ChangedAtUtc = DateTime.UtcNow
+            });
+        }
+
+        // 10. Guardar cambios
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        // 11. Armar respuesta
+        respuesta.Exitoso = true;
+        respuesta.Estado = estadoAsignadaId.HasValue ? "Asignada" : nombreEstadoActual;
+        respuesta.TecnicoNombre = tecnico.NombreCompleto;
+        respuesta.FechaAsignacion = DateTime.UtcNow;
+        respuesta.Mensaje = esReasignacion
+            ? "Orden reasignada correctamente."
+            : "Técnico asignado correctamente.";
+
+        return respuesta;
+    }
 
     private async Task<OrdenServicioDetalleResponse?> ObtenerOrdenBaseAsync(
         int? ordenCompletaId,

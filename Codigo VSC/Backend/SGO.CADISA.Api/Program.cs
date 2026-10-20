@@ -144,6 +144,42 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
+
+app.Use(async (context, next) =>
+{
+    await next();
+
+    if (context.Response.StatusCode == StatusCodes.Status403Forbidden
+        && context.Request.Path.StartsWithSegments("/api/ordenes", out var rest)
+        && rest.Value?.EndsWith("/exportar", StringComparison.OrdinalIgnoreCase) == true)
+    {
+        try
+        {
+            using var scope = context.RequestServices.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<CadisaDbContext>();
+
+            int? userId = int.TryParse(
+                context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                out var id) ? id : null;
+
+            db.SecurityAudits.Add(new SecurityAudit
+            {
+                UserId = userId,
+                AttemptedEmail = context.User.FindFirstValue(ClaimTypes.Email),
+                Event = userId is null
+                    ? "ExportacionDenegadaNoAutenticado"
+                    : "ExportacionDenegadaPermiso",
+                Detail = $"Ruta={context.Request.Path.Value};IP={context.Connection.RemoteIpAddress}"
+            });
+            await db.SaveChangesAsync(context.RequestAborted);
+        }
+        catch
+        {
+            // Nunca rompemos la respuesta 403 por un fallo de auditoría
+        }
+    }
+});
+
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
