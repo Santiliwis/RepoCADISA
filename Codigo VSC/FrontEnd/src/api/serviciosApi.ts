@@ -41,6 +41,7 @@ export type ServicioActivo = {
   unidadCobro: string;
   precioBase: number;
   impuesto: number;
+  tiempoEstimado?: string | null;
 };
 
 export type ActualizarServicioRequest = {

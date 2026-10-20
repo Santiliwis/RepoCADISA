@@ -6,6 +6,7 @@ export type IconName =
   | "clients"
   | "services"
   | "orders"
+  | "calendar"
   | "account"
   | "status"
   | "menu"
@@ -54,6 +55,14 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M9 7h6" />
       <path d="M9 11h6" />
       <path d="M9 15h4" />
+    </>
+  ),
+
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="16" rx="2" />
+      <path d="M7.5 3v4M16.5 3v4M3.5 9h17" />
+      <path d="m8.5 14 2 2 5-5" />
     </>
   ),
 

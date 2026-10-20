@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
+
 import {
   asignarTecnico,
   obtenerDetalleSeguimientoOrden,
@@ -103,9 +105,7 @@ export function ListadoOrdenesPanel({
         const resultado = await buscarClientes(textoCliente, 1, 20);
         if (!activo) return;
 
-        // Asumiendo que la API devuelve un arreglo en .clientes o .items
-        const lista = Array.isArray(resultado) ? resultado : (resultado.clientes || resultado.items || []);
-        setClientes(lista);
+        setClientes(resultado.clientes);
       } catch {
         // silencioso
       } finally {
@@ -655,6 +655,15 @@ export function ListadoOrdenesPanel({
                       "Hora no registrada"}
                   </strong>
                 </div>
+                {MOSTRAR_HORA_FIN_ESTIMADA && (
+                  <div>
+                    <span>Hora de finalización estimada</span>
+                    <strong>
+                      {ordenSeleccionada.horaFinEstimada?.slice(0, 5) ??
+                        "No disponible"}
+                    </strong>
+                  </div>
+                )}
                 <div>
                   <span>Monto estimado</span>
                   <strong>
@@ -766,6 +775,18 @@ export function ListadoOrdenesPanel({
                   </ul>
                 )}
               </div>
+
+              {puedeGestionar && (
+                <div className="order-detail-footer">
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => onModificar(ordenSeleccionada.numeroOrden)}
+                  >
+                    Modificar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>

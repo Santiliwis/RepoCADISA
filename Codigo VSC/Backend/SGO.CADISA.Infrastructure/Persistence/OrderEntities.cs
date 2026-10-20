@@ -7,6 +7,12 @@ public sealed class TechnicianOrder
     public int EmployeeId { get; set; }
 }
 
+public sealed class TecnicoEspecialidad
+{
+    public int EmpleadoId { get; set; }
+    public int CategoriaServicioId { get; set; }
+}
+
 public sealed class OrderStatusHistory
 {
     public int Id { get; set; }

@@ -45,6 +45,7 @@ public class OrdenServicioDetalleResponse
     public List<DireccionOrdenServicioResponse> Direcciones { get; set; } = [];
     public DateTime? FechaServicio { get; set; }
     public TimeSpan? HoraInicio { get; set; }
+    public TimeSpan? HoraFinEstimada { get; set; }
     public string Prioridad { get; set; } = string.Empty;
     public string? Observaciones { get; set; }
     public decimal? MontoEstimado { get; set; }
@@ -70,6 +71,7 @@ public sealed class ServicioOrdenResponse
     public string NombreServicio { get; set; } = string.Empty;
     public string CodigoServicio { get; set; } = string.Empty;
     public decimal Cantidad { get; set; }
+    public string? TiempoEstimado { get; set; }
 }
 
 public sealed class AsignacionOrdenServicioResponse

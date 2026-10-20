@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.InterfazServicios;
 using SGO.CADISA.Application.Objetos;
+using SGO.CADISA.Application.Agenda;
 using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure.Persistence;
 using SGO.CADISA.Infrastructure.Persistence.AccesoDatos;
@@ -57,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IObtenerOrdenServicioAD, ObtenerOrdenesServicioAD>();
         services.AddScoped<IActualizarOrdenServicioAD, ActualizarOrdenServicioAD>();
         services.AddScoped<IExportarOrdenServicioAD, ExportarOrdenServicioAD>();
+        services.AddScoped<IAgendaService, AgendaService>();
         services.AddSingleton<IOrdenPdfGenerator, QuestPdfOrdenGenerator>();
 
         return services;
