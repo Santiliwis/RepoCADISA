@@ -38,6 +38,9 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET",  "/api/ordenes/buscar?numeroOrden=ORD-000001",    ClientManagement },
         { "POST", "/api/ordenes",                                  ClientManagement },
         { "PUT",  "/api/ordenes/1",                                ClientManagement },
+        { "GET",  "/api/agenda/opciones",                          ClientManagement },
+        { "GET",  "/api/agenda/disponibilidad?fecha=2026-10-20&horaInicio=09:00&horaFin=11:00", ClientManagement },
+        { "PUT",  "/api/agenda/tecnicos/1/especialidades",         ClientManagement },
 
         { "GET",  "/api/auth/me",                                  AnyAuthenticated },
         { "POST", "/api/auth/logout",                              AnyAuthenticated },

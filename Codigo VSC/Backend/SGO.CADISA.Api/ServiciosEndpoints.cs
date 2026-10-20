@@ -59,7 +59,10 @@ public static class ServiciosEndpoints
                                 servicio.PrecioBase,
 
                             impuesto =
-                                servicio.Impuesto
+                                servicio.Impuesto,
+
+                            tiempoEstimado =
+                                servicio.TiempoEstimado
                         }));
             })
             .RequireAuthorization(

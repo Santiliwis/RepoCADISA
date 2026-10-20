@@ -11,6 +11,8 @@ import {
   obtenerServiciosActivos,
   type ServicioActivo,
 } from "../api/serviciosApi";
+import { calcularHoraFinEstimada } from "../utils/duracionOrden";
+import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
 
 type FormularioEdicion = {
   direccionID: string;
@@ -98,6 +100,18 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
     formulario !== null &&
     formulario.fechaServicio !== obtenerFechaInput(orden.fechaServicio);
   const puedeEditar = orden !== null && esEditable(orden.estado);
+  const horaFinEstimada = calcularHoraFinEstimada(
+    formulario?.horaInicio,
+    detalles.map((detalle) => {
+      const id = Number(detalle.servicioID);
+      return {
+        tiempoEstimado:
+          servicios.find((item) => item.servicioId === id)?.tiempoEstimado
+          ?? orden?.servicios.find((item) => item.servicioID === id)?.tiempoEstimado,
+        cantidad: Number(detalle.cantidad),
+      };
+    })
+  );
 
   function cambiarCampo(
     campo: keyof FormularioEdicion,
@@ -426,6 +440,24 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
                     />
                     <CampoError campo="horaInicio" />
                   </div>
+
+                  {MOSTRAR_HORA_FIN_ESTIMADA && (
+                  <div className="form-field">
+                    <label htmlFor="horaFinOrdenEditada">Hora estimada de finalización</label>
+                    <input
+                      id="horaFinOrdenEditada"
+                      type="time"
+                      value={horaFinEstimada ?? ""}
+                      readOnly
+                      aria-describedby="horaFinAyuda"
+                    />
+                    <small id="horaFinAyuda">
+                      {horaFinEstimada
+                        ? "Se calcula automáticamente: tiempo de cada servicio más 15 min entre servicios."
+                        : "No disponible: algún servicio no tiene tiempo estimado."}
+                    </small>
+                  </div>
+                  )}
 
                   <div className="form-field form-field-full">
                     <label htmlFor="direccionOrdenEditada">Dirección del servicio</label>

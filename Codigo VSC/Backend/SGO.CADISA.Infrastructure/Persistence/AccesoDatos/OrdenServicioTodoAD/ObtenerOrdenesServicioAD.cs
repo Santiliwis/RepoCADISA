@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SGO.CADISA.Application.Agenda;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
 
@@ -191,6 +192,7 @@ public sealed class ObtenerOrdenesServicioAD(
             Direcciones = orden.Direcciones,
             FechaServicio = orden.FechaServicio,
             HoraInicio = orden.HoraInicio,
+            HoraFinEstimada = orden.HoraFinEstimada,
             Prioridad = orden.Prioridad,
             Observaciones = orden.Observaciones,
             MontoEstimado = orden.MontoEstimado,
@@ -472,8 +474,18 @@ public sealed class ObtenerOrdenesServicioAD(
                        ServicioID = servicio.ServicioID,
                        NombreServicio = servicio.Nombre,
                        CodigoServicio = servicio.Codigo,
-                       Cantidad = detalle.Cantidad ?? 0
+                       Cantidad = detalle.Cantidad ?? 0,
+                       TiempoEstimado = servicio.TiempoEstimado
                    }).ToListAsync(cancellationToken);
+
+        TimeSpan? horaFinEstimada = null;
+        var duracion = DisponibilidadTecnicosCalculator.CalcularDuracionOrden(
+            servicios.Select(item => (item.TiempoEstimado, item.Cantidad)).ToList());
+        if (orden.HoraInicio.HasValue && duracion.HasValue)
+        {
+            horaFinEstimada = TimeSpan.FromTicks(
+                (orden.HoraInicio.Value + duracion.Value).Ticks % TimeSpan.TicksPerDay);
+        }
 
         return new OrdenServicioDetalleResponse
         {
@@ -486,6 +498,7 @@ public sealed class ObtenerOrdenesServicioAD(
             Direcciones = direcciones,
             FechaServicio = orden.Fecha,
             HoraInicio = orden.HoraInicio,
+            HoraFinEstimada = horaFinEstimada,
             Prioridad = orden.Prioridad ?? string.Empty,
             Observaciones = orden.Descripcion,
             MontoEstimado = orden.MontoEstimado,

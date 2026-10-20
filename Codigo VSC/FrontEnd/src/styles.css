@@ -1456,6 +1456,11 @@ td {
   padding-top: 18px;
 }
 
+.order-detail-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .order-detail-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
