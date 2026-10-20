@@ -39,4 +39,15 @@ public sealed class MostrarOrdenservicioLogica(
         obtenerOrdenServicioAD.ObtenerEmpleadoIdAsync(
             usuarioId,
             cancellationToken);
+
+    public Task<AsignarTecnicoResponse> AsignarTecnicoAsync(
+        int ordenCompletaId,
+        AsignarTecnicoRequest request,
+        int? usuarioId,
+        CancellationToken cancellationToken = default) =>
+        obtenerOrdenServicioAD.AsignarTecnicoAsync(
+            ordenCompletaId,
+            request,
+            usuarioId,
+            cancellationToken);
 }

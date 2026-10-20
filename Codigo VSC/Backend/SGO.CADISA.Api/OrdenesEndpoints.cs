@@ -1,9 +1,10 @@
 using System.Globalization;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazServicios;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
 using SGO.CADISA.Application.LogicaNegocio.Ordenes;
 using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Infrastructure.Persistence;
@@ -101,6 +102,29 @@ public static class OrdenesEndpoints
                     : Results.Ok(orden);
             });
 
+        // 🔥 RM-05-01: Obtener técnicos desde la tabla Usuario
+        gestion.MapGet(
+            "/tecnicos-disponibles",
+            async Task<IResult> (
+                CadisaDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                var tecnicos = await (
+                    from usuario in db.Users.AsNoTracking()
+                    join rol in db.Roles.AsNoTracking()
+                        on usuario.RoleId equals rol.Id
+                    where usuario.EmployeeId != null
+                    orderby usuario.Name
+                    select new
+                    {
+                        empleadoId = usuario.EmployeeId!.Value,
+                        nombre = usuario.Name
+                    }
+                ).ToListAsync(cancellationToken);
+
+                return Results.Ok(tecnicos);
+            });
+
         gestion.MapPost(
             "/",
             async Task<IResult> (
@@ -180,6 +204,49 @@ public static class OrdenesEndpoints
                         errores = resultado.Errores
                     })
                 };
+            });
+
+        // 🔥 RM-05-01: Asignar / Reasignar técnico
+        gestion.MapPost(
+            "/{ordenCompletaId:int}/asignar-tecnico",
+            async Task<IResult> (
+                int ordenCompletaId,
+                AsignarTecnicoRequest request,
+                ClaimsPrincipal principal,
+                MostrarOrdenservicioLogica logica,
+                HttpContext httpContext,
+                IAntiforgery antiforgery,
+                CancellationToken cancellationToken) =>
+            {
+                if (!await antiforgery.IsRequestValidAsync(httpContext))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
+
+                if (!int.TryParse(
+                    principal.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var usuarioId))
+                {
+                    return Results.Forbid();
+                }
+
+                var resultado = await logica.AsignarTecnicoAsync(
+                    ordenCompletaId,
+                    request,
+                    usuarioId,
+                    cancellationToken);
+
+                if (!resultado.Exitoso)
+                {
+                    return Results.BadRequest(resultado);
+                }
+
+                return Results.Ok(resultado);
             });
 
         lectura.MapGet(
