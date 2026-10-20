@@ -40,6 +40,26 @@ public class CambiarContraseña(
                 criteriosIncumplidos);
         }
 
+        var passwordHashActual = await usuarioAD.ObtenerPasswordHashAsync(
+            usuarioId,
+            cancellationToken);
+
+        if (passwordHashActual is not null)
+        {
+            var resultadoContraseñaRepetida =
+                passwordHasher.VerifyHashedPassword(
+                    new Usuario { UsuarioId = usuarioId },
+                    passwordHashActual,
+                    contraseñaNueva);
+
+            if (resultadoContraseñaRepetida != PasswordVerificationResult.Failed)
+            {
+                return new CambioContraseñaResultado(
+                    false,
+                    ["No puede reutilizar una contraseña anterior."]);
+            }
+        }
+
         var usuario = new Usuario
         {
             UsuarioId = usuarioId,
@@ -64,9 +84,9 @@ public class CambiarContraseña(
     {
         var criterios = new List<string>();
 
-        if (contraseñaNueva.Length < 8)
+        if (contraseñaNueva.Length < 12)
         {
-            criterios.Add("Debe tener al menos 8 caracteres.");
+            criterios.Add("Debe tener al menos 12 caracteres.");
         }
 
         if (!Regex.IsMatch(contraseñaNueva, "[A-Z]"))

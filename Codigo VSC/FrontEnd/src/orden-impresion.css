@@ -1,0 +1,129 @@
+.documento-orden {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 15mm;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color: #111;
+  background: #fff;
+}
+
+.doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 2px solid #111;
+  padding-bottom: 6px;
+  margin-bottom: 16px;
+}
+
+  .doc-header h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 1px;
+  }
+
+  .doc-header h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+.doc-meta p {
+  margin: 0;
+  font-size: 12px;
+  text-align: right;
+}
+
+.documento-orden section {
+  margin-bottom: 14px;
+}
+
+.documento-orden h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 4px;
+  color: #444;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 2px;
+}
+
+.documento-orden p {
+  margin: 2px 0;
+  font-size: 12px;
+}
+
+.doc-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+  .doc-tabla th,
+  .doc-tabla td {
+    border: 1px solid #333;
+    padding: 4px 6px;
+    text-align: left;
+  }
+
+  .doc-tabla th {
+    background: #eee;
+  }
+
+  .doc-tabla .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+.pre-wrap {
+  white-space: pre-wrap;
+}
+
+.doc-footer {
+  margin-top: 24px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+  .doc-footer button {
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+
+    .doc-footer button.secundario {
+      background: #eee;
+    }
+
+@media print {
+  nav, aside, header.app-header, footer.app-footer,
+  .sidebar, .topbar, .no-print {
+    display: none !important;
+  }
+
+  body, html {
+    background: #fff !important;
+    margin: 0 !important;
+  }
+
+  .documento-orden {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+
+  .doc-tabla th {
+    background: #eee !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a[href]::after {
+    content: "";
+  }
+
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+}

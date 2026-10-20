@@ -24,4 +24,12 @@ public interface IRegistroClienteAD
         Direccion direccion,
         Cliente cliente,
         CancellationToken cancellationToken = default);
+
+    Task<bool> ExisteDistritoAsync(
+        int distritoId,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> ExisteTipoPagoAsync(
+        int tipoPagoId,
+        CancellationToken cancellationToken = default);
 }

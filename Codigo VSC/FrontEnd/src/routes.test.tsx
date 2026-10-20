@@ -1,0 +1,335 @@
+﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { RouterProvider, createMemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { routes } from "./routes";
+import Swal from "sweetalert2";
+
+vi.mock("sweetalert2", () => ({
+  default: { fire: vi.fn().mockResolvedValue({ isConfirmed: true }) },
+}));
+
+const administrator = { id: 1, name: "Ana Admin", email: "ana@cadisa.test", role: "Administrador" };
+const protectedRoutes = [
+  "/",
+  "/usuarios",
+  "/mi-cuenta",
+  "/usuarios/cambiar-contraseña",
+  "/clientes",
+  "/estado",
+  "/servicios",
+  "/ordenes",
+  "/agenda",
+  "/tecnicos",
+  "/facturacion",
+  "/cuentas-por-cobrar",
+  "/reportes",
+  "/administracion",
+];
+
+function respond(body: unknown, status = 200) {
+  return { ok: status < 400, status, json: async () => body };
+}
+
+function renderAt(path: string) {
+  return render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("rutas de SGO-CADISA", () => {
+  it.each(protectedRoutes)("redirige a iniciar sesión desde %s sin sesión", async (path) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(null, 401)));
+    renderAt(path);
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
+  });
+
+  it("muestra la entrada profesional y la navegación propia del administrador", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
+    renderAt("/");
+    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Usuarios");
+    expect(screen.getByRole("img", { name: "CADISA, Calidad y Distinción" })).toBeInTheDocument();
+  });
+
+  it("permite contraer la barra lateral en escritorio", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contraer barra lateral" }));
+    expect(screen.getByRole("button", { name: "Expandir barra lateral" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("title", "Clientes");
+    fireEvent.click(screen.getByRole("button", { name: "Expandir barra lateral" }));
+  });
+
+  it("permite ver y ocultar la contraseña al iniciar sesión", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(null, 401)));
+    renderAt("/iniciar-sesion");
+    const password = await screen.findByLabelText("Contraseña");
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(password).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
+  it("no ofrece gestión de usuarios a Operaciones", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Operaciones" })));
+    renderAt("/");
+    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).not.toHaveTextContent("Usuarios");
+  });
+
+  it("redirige a Operaciones si intenta abrir la gestión de usuarios directamente", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Operaciones" })));
+    renderAt("/usuarios");
+    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Nueva cuenta" })).not.toBeInTheDocument();
+  });
+
+  it("muestra usuarios reales sin métricas inventadas", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/users" ? respond([{ ...administrator, status: "Activo" }]) : respond(administrator),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/usuarios");
+    expect(await screen.findByRole("heading", { name: "Usuarios" })).toBeInTheDocument();
+    expect(await screen.findByText("ana@cadisa.test")).toBeInTheDocument();
+  });
+
+  it("permite al técnico consultar solo el listado asignado y no ofrece acciones operativas", async () => {
+    const tecnico = { id: 7, name: "Luis Mora", email: "luis@cadisa.test", role: "Técnico" };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(tecnico)
+        : url.startsWith("/api/ordenes?")
+          ? respond({
+              ordenes: [{
+                ordenCompletaID: 12,
+                numeroOrden: "ORD-000012",
+                clienteNombre: "Cliente de prueba",
+                fechaServicio: "2026-10-09T00:00:00",
+                tecnicoNombre: "Luis Mora",
+                montoEstimado: 25000,
+                estado: "Asignada",
+              }],
+              pagina: 1,
+              tamanoPagina: 10,
+              totalRegistros: 1,
+              totalPaginas: 1,
+            })
+          : url === "/api/servicios/activos"
+            ? respond([])
+            : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    expect(screen.getByText(/únicamente las órdenes asignadas/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver detalle" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Modificar" })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/ordenes?pagina=1&tamanoPagina=10",
+      { credentials: "same-origin" },
+    );
+  });
+
+  it("lista todas las órdenes y muestra el detalle de la orden", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    const orden = {
+      ordenCompletaID: 12,
+      numeroOrden: "ORD-000012",
+      clienteNombre: "Cliente de prueba",
+      fechaServicio: "2026-10-09T00:00:00",
+      tecnicoNombre: "Luis Mora",
+      montoEstimado: 25000,
+      estado: "Asignada",
+    };
+    const detalle = {
+      ...orden,
+      clienteID: 3,
+      direccionID: 5,
+      direcciones: [{ direccionID: 5, descripcion: "San José - Centro" }],
+      horaInicio: "09:00:00",
+      prioridad: "Normal",
+      observaciones: "Revisar equipo",
+      servicios: [{
+        servicioID: 2,
+        nombreServicio: "Mantenimiento",
+        codigoServicio: "MANT",
+        cantidad: 1,
+      }],
+      asignaciones: [],
+      historialEstados: [],
+      documentos: [],
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(operador)
+        : url.startsWith("/api/ordenes?")
+          ? respond({
+              ordenes: [orden],
+              pagina: 1,
+              tamanoPagina: 10,
+              totalRegistros: 1,
+              totalPaginas: 1,
+            })
+          : url === "/api/ordenes/12/detalle"
+            ? respond(detalle)
+            : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/ordenes?pagina=1&tamanoPagina=10",
+      { credentials: "same-origin" },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ver detalle" }));
+
+    expect(await screen.findByText("San José - Centro")).toBeInTheDocument();
+    expect(screen.getByText("MANT · Mantenimiento")).toBeInTheDocument();
+  });
+
+  it("busca, valida y reprograma una orden desde el flujo de modificación", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    const fechaOriginal = new Date();
+    fechaOriginal.setDate(fechaOriginal.getDate() + 1);
+    const fechaNueva = new Date(fechaOriginal);
+    fechaNueva.setDate(fechaNueva.getDate() + 1);
+    const comoFecha = (fecha: Date) => [
+      fecha.getFullYear(),
+      String(fecha.getMonth() + 1).padStart(2, "0"),
+      String(fecha.getDate()).padStart(2, "0"),
+    ].join("-");
+    const orden = {
+      ordenCompletaID: 12,
+      numeroOrden: "ORD-000012",
+      clienteNombre: "Cliente de prueba",
+      fechaServicio: `${comoFecha(fechaOriginal)}T00:00:00`,
+      tecnicoNombre: "Luis Mora",
+      montoEstimado: 25000,
+      estado: "Asignada",
+    };
+    const detalle = {
+      ...orden,
+      clienteID: 3,
+      direccionID: 5,
+      direcciones: [{ direccionID: 5, descripcion: "San José - Centro" }],
+      horaInicio: "09:00:00",
+      prioridad: "Normal",
+      observaciones: "Revisar equipo",
+      servicios: [{
+        servicioID: 2,
+        nombreServicio: "Mantenimiento",
+        codigoServicio: "MANT",
+        cantidad: 1,
+      }],
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(operador)
+        : url.startsWith("/api/ordenes?")
+          ? respond({
+              ordenes: [orden],
+              pagina: 1,
+              tamanoPagina: 10,
+              totalRegistros: 1,
+              totalPaginas: 1,
+            })
+          : url === "/api/ordenes/buscar?numeroOrden=ORD-000012"
+            ? respond(detalle)
+            : url === "/api/servicios/activos"
+              ? respond([{
+                  servicioId: 2,
+                  codigo: "MANT",
+                  nombre: "Mantenimiento",
+                  unidadCobro: "Unidad",
+                  precioBase: 25000,
+                  impuesto: 13,
+                }])
+              : url === "/api/auth/csrf"
+                ? respond({ token: "csrf-test" })
+                : url === "/api/ordenes/12"
+                  ? respond({
+                      mensaje: "La orden fue reprogramada.",
+                      estado: "Reprogramada",
+                      cambios: [{
+                        campo: "fechaServicio",
+                        valorAnterior: comoFecha(fechaOriginal),
+                        valorNuevo: comoFecha(fechaNueva),
+                      }],
+                    })
+                  : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Modificar" }));
+    fireEvent.change(await screen.findByLabelText("Fecha del servicio"), {
+      target: { value: comoFecha(fechaNueva) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(await screen.findByText("Revise los datos indicados antes de guardar.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "/api/ordenes/12",
+      expect.objectContaining({ method: "PUT" }),
+    );
+
+    fireEvent.change(screen.getByLabelText("Motivo de reprogramación"), {
+      target: { value: "Solicitud del cliente" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(Swal.fire).toHaveBeenCalledWith(
+      expect.objectContaining({ icon: "success", title: "Guardado correctamente" }),
+    ));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/ordenes/12",
+      expect.objectContaining({
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-TOKEN": "csrf-test",
+        },
+        body: JSON.stringify({
+          direccionID: 5,
+          fechaServicio: `${comoFecha(fechaNueva)}T00:00:00`,
+          horaInicio: "09:00:00",
+          observaciones: "Revisar equipo",
+          motivoReprogramacion: "Solicitud del cliente",
+          servicios: [{ servicioID: 2, cantidad: 1 }],
+        }),
+      }),
+    );
+  });
+
+  it("confirma visiblemente el cambio de rol de una cuenta", async () => {
+    const operador = { id: 2, name: "Luis Mora", email: "luis@cadisa.test", role: "Operaciones", status: "Activo" };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/users" ? respond([operador]) : url === "/api/auth/csrf" ? respond({ token: "t" }) : respond(administrator),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/usuarios");
+    fireEvent.change(await screen.findByLabelText("Rol de Luis Mora"), { target: { value: "Gerente" } });
+    expect(await screen.findByRole("status")).toHaveTextContent("Rol actualizado: Luis Mora ahora tiene el rol Gerente.");
+  });
+
+  it("revalida el estado real del sistema sin recargar la aplicación", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/system/status"
+        ? respond({ api: "available", database: "available", checkedAtUtc: "2026-09-23T18:00:00Z" })
+        : respond(administrator),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/estado");
+    expect(await screen.findByText("Base de datos")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a comprobar" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/api/system/status")).toHaveLength(2));
+  });
+});
+

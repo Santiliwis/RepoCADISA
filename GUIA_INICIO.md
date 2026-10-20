@@ -8,7 +8,7 @@ Esta guía explica cómo preparar el proyecto una sola vez y cómo iniciarlo des
 - Git.
 - .NET SDK 10.0.401.
 - Node.js 22.13 o posterior.
-- SQL Server y la herramienta `sqlcmd` de ODBC 18.
+- SQL Server y `sqlcmd` disponible en PowerShell.
 
 ## 1. Obtener el proyecto
 
@@ -36,13 +36,25 @@ No ejecutar estos comandos desde `C:\Windows\System32`. Cada integrante debe cam
 Comprobar si `CADISADB` ya existe:
 
 ```powershell
-& "C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE" -S ".\SQLEXPRESS" -E -C -b -Q "SELECT DB_ID(N'CADISADB') AS DatabaseId;"
+sqlcmd -S ".\SQLEXPRESS" -E -C -b -Q "SELECT DB_ID(N'CADISADB') AS DatabaseId;"
 ```
 
 Si el resultado es `NULL`, crearla ejecutando el script una sola vez:
 
 ```powershell
-& "C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE" -S ".\SQLEXPRESS" -E -C -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Tablas"
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Tablas"
+```
+
+Si `CADISADB` ya existe con el esquema anterior, actualizar solo las tablas de acceso. El script puede repetirse sin duplicar roles ni estados y se detiene si encuentra usuarios antiguos que necesitan conversión manual:
+
+```powershell
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Sprint1Seguridad.sql"
+```
+
+Para usar **Clientes** en una base nueva o anterior, ejecutar también el script de Roberto. Añade las columnas de registro y búsqueda que no están en `Tablas` y carga provincias, cantones, distritos y condiciones de pago. Revisar el respaldo de la base antes de ejecutarlo sobre datos existentes:
+
+```powershell
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RM-02-01_Clientes.sql"
 ```
 
 Para una instancia predeterminada de SQL Server Developer, cambiar `-S ".\SQLEXPRESS"` por `-S "localhost"`.
@@ -67,6 +79,17 @@ dotnet dev-certs https --trust
 ```
 
 Para SQL Server Developer predeterminado, usar `Server=localhost` en la cadena de conexión. La conexión se guarda localmente y no se agrega al repositorio.
+
+### Crear el primer administrador
+
+Solo en desarrollo y cuando todavía no existen usuarios, configurar temporalmente el correo y una contraseña propia de al menos 12 caracteres con mayúscula, minúscula y número. Sustituir los dos valores de ejemplo antes de ejecutar:
+
+```powershell
+dotnet user-secrets set "BootstrapAdmin:Email" "admin@su-dominio.example" --project "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo VSC\Backend\SGO.CADISA.Api\SGO.CADISA.Api.csproj"
+dotnet user-secrets set "BootstrapAdmin:Password" "Cambie_Esta_Clave123" --project "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo VSC\Backend\SGO.CADISA.Api\SGO.CADISA.Api.csproj"
+```
+
+Iniciar la API una vez. Después de verificar que el primer administrador puede entrar, quitar esos dos valores locales con `dotnet user-secrets remove` para cada clave. Los administradores posteriores se crean desde **Usuarios**; el código de activación se entrega por un canal privado y vence en 24 horas. Si vence, **Nuevo código** invalida el anterior. Nunca se publica ni se guarda en el repositorio.
 
 ## 3. Inicio diario
 
@@ -102,13 +125,13 @@ En cada ventana de la API y del frontend presionar `Ctrl+C`.
 
 Cada integrante debe poder mostrar estos cuatro resultados en su propia computadora.
 
-Base de datos con las 35 tablas:
+Base de datos con las 37 tablas:
 
 ```powershell
-& "C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE" -S ".\SQLEXPRESS" -E -C -b -d CADISADB -Q "SELECT COUNT(*) AS Tablas FROM sys.tables; SELECT COUNT(*) AS ClavesForaneas FROM sys.foreign_keys;"
+sqlcmd -S ".\SQLEXPRESS" -E -C -b -d CADISADB -Q "SELECT COUNT(*) AS Tablas FROM sys.tables; SELECT COUNT(*) AS ClavesForaneas FROM sys.foreign_keys;"
 ```
 
-Resultado esperado: 35 tablas y 57 claves foráneas.
+Resultado esperado: 37 tablas y 60 claves foráneas.
 
 Compilación y pruebas del backend:
 
@@ -128,6 +151,6 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Resultado esperado: 11 pruebas aprobadas y compilación correcta.
+Resultado esperado: 6 pruebas de rutas aprobadas y compilación correcta.
 
-Aplicación en ejecución: iniciar `iniciar-desarrollo.cmd`, abrir `http://localhost:5173` y confirmar que el tablero muestra la base de datos como disponible y que la navegación de los diez módulos responde.
+Aplicación en ejecución: iniciar `iniciar-desarrollo.cmd`, abrir `http://localhost:5173` y confirmar que aparece **Iniciar sesión**. Con la cuenta de administrador, **Usuarios** permite crear una cuenta y asignar un rol. **Clientes** permite registrar y buscar después de cargar su script SQL. **Estado del sistema** muestra la disponibilidad de API y base de datos.

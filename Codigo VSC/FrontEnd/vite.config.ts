@@ -7,12 +7,12 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "https://localhost:7043",
+        target: process.env.CADISA_API_TARGET ?? "https://localhost:7043",
         changeOrigin: true,
         secure: false,
       },
       "/health": {
-        target: "https://localhost:7043",
+        target: process.env.CADISA_API_TARGET ?? "https://localhost:7043",
         changeOrigin: true,
         secure: false,
       },

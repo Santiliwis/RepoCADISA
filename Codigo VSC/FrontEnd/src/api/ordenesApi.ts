@@ -1,0 +1,465 @@
+import { getCsrfToken } from "./authApi";
+
+export type CrearOrdenServicioDetalleRequest = {
+  servicioID: number;
+  cantidad: number;
+};
+
+export type CrearOrdenServicioRequest = {
+  clienteID: number;
+  direccionID: number;
+  fechaServicio: string;
+  horaInicio: string;
+  prioridad: string;
+  observaciones: string;
+  servicios: CrearOrdenServicioDetalleRequest[];
+};
+
+export type ServicioActivo = {
+  servicioId: number;
+  codigo: string;
+  nombre: string;
+  unidadCobro: string;
+  precioBase: number;
+  impuesto: number;
+};
+
+export type CrearOrdenServicioResponse = {
+  exitoso: boolean;
+  ordenCompletaID: number;
+  numeroOrden: string;
+  montoEstimado: number;
+  estado: string;
+  mensaje: string;
+  errores: Record<string, string[]>;
+};
+
+export interface ServicioOrden {
+  codigo: string;
+  nombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  impuesto: number;
+  total: number;
+}
+
+export interface OrdenResumen {
+  ordenId: number;
+  numero: string;
+  fechaCreacion: string;
+  clienteNombre: string;
+  clienteIdentificacion: string;
+  direccion: string;
+  estado: string;
+  tecnico: string;
+  observaciones: string | null;
+  servicios: ServicioOrden[];
+}
+
+export type DireccionOrdenServicio = {
+  direccionID: number;
+  descripcion: string;
+};
+
+export type DetalleOrdenServicio = {
+  servicioID: number;
+  nombreServicio: string;
+  codigoServicio: string;
+  cantidad: number;
+};
+
+export type OrdenServicioDetalle = {
+  ordenCompletaID: number;
+  numeroOrden: string;
+  clienteID: number;
+  clienteNombre: string;
+  estado: string;
+  direccionID: number;
+  direcciones: DireccionOrdenServicio[];
+  fechaServicio: string | null;
+  horaInicio: string | null;
+  prioridad: string;
+  observaciones: string | null;
+  servicios: DetalleOrdenServicio[];
+};
+
+export type ActualizarOrdenServicioRequest = {
+  direccionID: number;
+  fechaServicio: string;
+  horaInicio: string;
+  observaciones: string;
+  motivoReprogramacion?: string;
+  servicios: CrearOrdenServicioDetalleRequest[];
+};
+
+export type CambioOrdenServicio = {
+  campo: string;
+  valorAnterior: string;
+  valorNuevo: string;
+};
+
+export type ActualizarOrdenServicioResponse = {
+  mensaje: string;
+  estado: string;
+  cambios: CambioOrdenServicio[];
+};
+
+export type OrdenServicioResumen = {
+  ordenCompletaID: number;
+  numeroOrden: string;
+  clienteNombre: string;
+  fechaServicio: string | null;
+  tecnicoNombre: string | null;
+  montoEstimado: number | null;
+  estado: string;
+};
+
+export type ResultadoOrdenesServicio = {
+  ordenes: OrdenServicioResumen[];
+  pagina: number;
+  tamanoPagina: number;
+  totalRegistros: number;
+  totalPaginas: number;
+};
+
+export type FiltrosOrdenesServicio = {
+  numeroOrden?: string;
+  clienteNombre?: string;
+  fechaOrden?: string;
+  estado?: string;
+};
+
+export type AsignacionOrdenServicio = {
+  tecnicoNombre: string;
+  estado: string;
+  fechaAsignacion: string | null;
+};
+
+export type CambioEstadoOrdenServicio = {
+  estadoAnterior: string | null;
+  estadoNuevo: string;
+  fechaCambio: string;
+  motivo: string | null;
+  usuario: string;
+};
+
+export type DocumentoOrdenServicio = {
+  nombre: string;
+  url: string;
+  fechaRegistro: string;
+};
+
+export type DetalleSeguimientoOrdenServicio = OrdenServicioDetalle & {
+  montoEstimado: number | null;
+  asignaciones: AsignacionOrdenServicio[];
+  historialEstados: CambioEstadoOrdenServicio[];
+  documentos: DocumentoOrdenServicio[];
+};
+
+type ApiErrorResponse = {
+  mensaje?: string;
+  message?: string;
+  detail?: string;
+  errores?: Record<string, string[]>;
+  trackingId?: string;
+};
+
+export class OrdenValidationError extends Error {
+  errores: Record<string, string[]>;
+
+  constructor(
+    mensaje: string,
+    errores: Record<string, string[]>
+  ) {
+    super(mensaje);
+
+    this.name = "OrdenValidationError";
+    this.errores = errores;
+  }
+}
+
+const API_URL = "";
+
+async function leerRespuesta<T>(
+  response: Response,
+  mensajePorDefecto: string
+): Promise<T> {
+  const datos: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const problema = datos as ApiErrorResponse | null;
+    throw new Error(
+      problema?.mensaje ??
+      problema?.message ??
+      problema?.detail ??
+      mensajePorDefecto
+    );
+  }
+
+  return datos as T;
+}
+
+
+// =========================================================
+// RM-04-03 - CONSULTAR ÓRDENES DE SERVICIO
+// =========================================================
+
+export async function obtenerOrdenesServicio(
+  pagina = 1,
+  tamanoPagina = 10,
+  filtros: FiltrosOrdenesServicio = {}
+): Promise<ResultadoOrdenesServicio> {
+  const parametros = new URLSearchParams({
+    pagina: String(pagina),
+    tamanoPagina: String(tamanoPagina),
+  });
+
+  if (filtros.numeroOrden?.trim()) {
+    parametros.set("numeroOrden", filtros.numeroOrden.trim());
+  }
+  if (filtros.clienteNombre?.trim()) {
+    parametros.set("clienteNombre", filtros.clienteNombre.trim());
+  }
+  if (filtros.fechaOrden) parametros.set("fechaOrden", filtros.fechaOrden);
+  if (filtros.estado) parametros.set("estado", filtros.estado);
+
+  const response = await fetch(
+    `${API_URL}/api/ordenes?${parametros.toString()}`,
+    { credentials: "same-origin" }
+  );
+
+  return leerRespuesta(
+    response,
+    "No fue posible cargar las órdenes de servicio."
+  );
+}
+
+export async function obtenerDetalleSeguimientoOrden(
+  ordenId: number
+): Promise<DetalleSeguimientoOrdenServicio> {
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenId}/detalle`,
+    { credentials: "same-origin" }
+  );
+
+  return leerRespuesta(
+    response,
+    "No fue posible cargar el detalle de la orden."
+  );
+}
+
+
+// =========================================================
+// RM-04-01 - CREAR ORDEN DE SERVICIO
+// =========================================================
+
+export async function crearOrdenServicio(
+  orden: CrearOrdenServicioRequest
+): Promise<CrearOrdenServicioResponse> {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${API_URL}/api/ordenes`,
+    {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify(orden),
+    }
+  );
+
+  const datos = await response
+    .json()
+    .catch(() => null) as
+      | CrearOrdenServicioResponse
+      | ApiErrorResponse
+      | null;
+
+
+  if (!response.ok) {
+    const errorDatos =
+      datos as ApiErrorResponse | null;
+
+    const mensaje =
+      errorDatos?.mensaje ??
+      errorDatos?.message ??
+      errorDatos?.detail ??
+      "No fue posible crear la orden de servicio.";
+
+    if (errorDatos?.errores) {
+      throw new OrdenValidationError(
+        mensaje,
+        errorDatos.errores
+      );
+    }
+
+    throw new Error(mensaje);
+  }
+
+
+  return datos as CrearOrdenServicioResponse;
+}
+
+// =========================================================
+// RM-04-02 - MODIFICAR ORDEN DE SERVICIO
+// =========================================================
+
+export async function buscarOrdenServicio(
+  numeroOrden: string
+): Promise<OrdenServicioDetalle> {
+  const parametros = new URLSearchParams({ numeroOrden });
+  const response = await fetch(
+    `${API_URL}/api/ordenes/buscar?${parametros.toString()}`,
+    { credentials: "same-origin" }
+  );
+  const datos = await response.json().catch(() => null) as
+    | OrdenServicioDetalle
+    | ApiErrorResponse
+    | null;
+
+  if (!response.ok) {
+    const errorDatos = datos as ApiErrorResponse | null;
+    throw new Error(
+      errorDatos?.mensaje ??
+      errorDatos?.message ??
+      errorDatos?.detail ??
+      "No fue posible buscar la orden de servicio."
+    );
+  }
+
+  return datos as OrdenServicioDetalle;
+}
+
+export async function actualizarOrdenServicio(
+  ordenId: number,
+  orden: ActualizarOrdenServicioRequest
+): Promise<ActualizarOrdenServicioResponse> {
+  const csrfToken = await getCsrfToken();
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenId}`,
+    {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify(orden),
+    }
+  );
+  const datos = await response.json().catch(() => null) as
+    | ActualizarOrdenServicioResponse
+    | ApiErrorResponse
+    | null;
+
+  if (!response.ok) {
+    const errorDatos = datos as ApiErrorResponse | null;
+    const mensaje =
+      errorDatos?.mensaje ??
+      errorDatos?.message ??
+      errorDatos?.detail ??
+      "No fue posible actualizar la orden de servicio.";
+    const mensajeConSeguimiento = errorDatos?.trackingId
+      ? `${mensaje} (Código de seguimiento: ${errorDatos.trackingId})`
+      : mensaje;
+
+    if (errorDatos?.errores) {
+      throw new OrdenValidationError(mensajeConSeguimiento, errorDatos.errores);
+    }
+
+    throw new Error(mensajeConSeguimiento);
+  }
+
+  return datos as ActualizarOrdenServicioResponse;
+}
+
+export async function obtenerServiciosActivos():
+Promise<ServicioActivo[]> {
+  const response = await fetch(
+    "/api/servicios/activos",
+    {
+      credentials: "same-origin",
+    }
+  );
+
+  const datos = await response
+    .json()
+    .catch(() => null) as
+      | ServicioActivo[]
+      | {
+          mensaje?: string;
+          message?: string;
+          detail?: string;
+        }
+      | null;
+
+  if (!response.ok) {
+    const problema = datos as {
+      mensaje?: string;
+      message?: string;
+      detail?: string;
+    } | null;
+
+    throw new Error(
+      problema?.mensaje ??
+      problema?.message ??
+      problema?.detail ??
+      "No fue posible cargar los servicios activos."
+    );
+  }
+
+  return datos as ServicioActivo[];
+}
+
+export async function obtenerOrden(
+  id: number | string,
+): Promise<OrdenResumen> {
+  const response = await fetch(
+    `/api/ordenes/${id}`,
+    { credentials: "same-origin" }
+  );
+
+  if (response.status === 404) {
+    throw new Error("La orden no existe.");
+  }
+  if (response.status === 403) {
+    throw new Error("No tiene permiso para ver esta orden.");
+  }
+  if (!response.ok) {
+    throw new Error("No se pudo cargar la orden.");
+  }
+
+  return response.json();
+}
+
+export async function descargarPdfOrden(
+  id: number | string,
+): Promise<void> {
+  const response = await fetch(
+    `/api/ordenes/${id}/exportar`,
+    { credentials: "same-origin" }
+  );
+
+  if (response.status === 403) {
+    throw new Error("No tiene permiso para exportar esta orden.");
+  }
+  if (response.status === 404) {
+    throw new Error("La orden no existe.");
+  }
+  if (!response.ok) {
+    throw new Error("No se pudo generar el PDF.");
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `orden-${id}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

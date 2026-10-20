@@ -1,0 +1,69 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml,md}]
+indent_size = 2
+
+[*.{ts,tsx,js,jsx,css,html}]
+indent_size = 2
+quote_type = double
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Organización de usings
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+csharp_using_directive_placement = outside_namespace:warning
+
+# Estilo del lenguaje
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+csharp_style_prefer_pattern_matching = true:suggestion
+csharp_style_throw_expression = true:suggestion
+csharp_prefer_simple_using_statement = true:suggestion
+
+# Calidad
+dotnet_style_readonly_field = true:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:warning
+dotnet_style_null_propagation = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+
+# Nomenclatura
+dotnet_naming_rule.interfaces_con_i.severity = warning
+dotnet_naming_rule.interfaces_con_i.symbols = interfaces
+dotnet_naming_rule.interfaces_con_i.style = i_mayuscula
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.i_mayuscula.required_prefix = I
+dotnet_naming_style.i_mayuscula.capitalization = pascal_case
+
+dotnet_naming_rule.tipos_pascal.severity = warning
+dotnet_naming_rule.tipos_pascal.symbols = tipos_y_miembros
+dotnet_naming_rule.tipos_pascal.style = pascal
+dotnet_naming_symbols.tipos_y_miembros.applicable_kinds = class,struct,enum,property,method,event,namespace
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+dotnet_naming_rule.parametros_camel.severity = warning
+dotnet_naming_rule.parametros_camel.symbols = parametros_y_locales
+dotnet_naming_rule.parametros_camel.style = camel
+dotnet_naming_symbols.parametros_y_locales.applicable_kinds = parameter,local
+dotnet_naming_style.camel.capitalization = camel_case
+
+# Reglas que sí deben romper la compilación
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.IDE0005.severity = warning

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SGO.CADISA.Api.Tests/SGO.CADISA.Api.Tests.csproj" />
+  <Project Path="SGO.CADISA.Api/SGO.CADISA.Api.csproj" />
+  <Project Path="SGO.CADISA.Application/SGO.CADISA.Application.csproj" />
+  <Project Path="SGO.CADISA.Infrastructure/SGO.CADISA.Infrastructure.csproj" />
+</Solution>
