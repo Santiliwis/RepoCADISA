@@ -65,8 +65,8 @@ Se ejecutaron en paralelo la versión anterior (`1fffb36`) y la nueva contra la 
 
 ```powershell
 # 1. Base desechable (desde una copia de CADISADB) y datos ficticios
-sqlcmd -S localhost -E -C -I -b -d CADISADB_RQNF005 -i "Codigo BD\Pruebas\RQNF005_DatosRepresentativos.sql"
-sqlcmd -S localhost -E -C -I -b -d CADISADB_RQNF005 -i "Codigo BD\RQNF005_IndicesBusquedaClientes.sql"
+sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\Pruebas\RQNF005_DatosRepresentativos.sql"
+sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\RQNF005_IndicesBusquedaClientes.sql"
 
 # 2. API contra la base desechable (otra terminal); el administrador se crea solo si la base no tiene usuarios
 $env:ASPNETCORE_ENVIRONMENT = "Development"; $env:ASPNETCORE_URLS = "http://localhost:5091"
