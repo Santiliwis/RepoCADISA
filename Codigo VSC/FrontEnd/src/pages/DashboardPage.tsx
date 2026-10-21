@@ -7,15 +7,28 @@ import type {
   Session,
 } from "../api/authApi";
 
+type AreaDeTrabajo = {
+  to: string;
+  titulo: string;
+  descripcion: string;
+  roles?: string[];
+};
+
+const gestion = ["Administrador", "Operaciones"];
+
+// Mismos roles que la navegación lateral (AppLayout) y que la API.
+const areas: AreaDeTrabajo[] = [
+  { to: "/ordenes", titulo: "Órdenes", descripcion: "Seguimiento, impresión y asignación de trabajos", roles: [...gestion, "Técnico"] },
+  { to: "/agenda", titulo: "Agenda", descripcion: "Disponibilidad y especialidades de técnicos", roles: gestion },
+  { to: "/clientes", titulo: "Clientes", descripcion: "Expedientes y datos de contacto", roles: gestion },
+  { to: "/servicios", titulo: "Servicios", descripcion: "Catálogo de servicios de limpieza", roles: gestion },
+  { to: "/usuarios", titulo: "Usuarios", descripcion: "Cuentas y permisos de acceso", roles: ["Administrador"] },
+  { to: "/mi-cuenta", titulo: "Mi cuenta", descripcion: "Contraseña y seguridad del acceso" },
+];
+
 export function DashboardPage() {
   const session =
     useRouteLoaderData("app") as Session;
-
-  const puedeGestionar =
-    [
-      "Administrador",
-      "Operaciones",
-    ].includes(session.role);
 
   return (
     <div className="page">
@@ -36,88 +49,29 @@ export function DashboardPage() {
       </div>
 
       <div className="work-list">
-        {puedeGestionar && (
-          <Link
-            to="/clientes"
-            className="work-row"
-          >
-            <span>
-              <strong>
-                Clientes
-              </strong>
+        {areas
+          .filter((area) => !area.roles || area.roles.includes(session.role))
+          .map((area) => (
+            <Link
+              key={area.to}
+              to={area.to}
+              className="work-row"
+            >
+              <span>
+                <strong>
+                  {area.titulo}
+                </strong>
 
-              <small>
-                Expedientes y datos de contacto
-              </small>
-            </span>
+                <small>
+                  {area.descripcion}
+                </small>
+              </span>
 
-            <span aria-hidden="true">
-              →
-            </span>
-          </Link>
-        )}
-
-        {puedeGestionar && (
-          <Link
-            to="/servicios"
-            className="work-row"
-          >
-            <span>
-              <strong>
-                Servicios
-              </strong>
-
-              <small>
-                Catálogo de servicios de limpieza
-              </small>
-            </span>
-
-            <span aria-hidden="true">
-              →
-            </span>
-          </Link>
-        )}
-
-        {session.role ===
-          "Administrador" && (
-          <Link
-            to="/usuarios"
-            className="work-row"
-          >
-            <span>
-              <strong>
-                Usuarios
-              </strong>
-
-              <small>
-                Cuentas y permisos de acceso
-              </small>
-            </span>
-
-            <span aria-hidden="true">
-              →
-            </span>
-          </Link>
-        )}
-
-        <Link
-          to="/mi-cuenta"
-          className="work-row"
-        >
-          <span>
-            <strong>
-              Mi cuenta
-            </strong>
-
-            <small>
-              Contraseña y seguridad del acceso
-            </small>
-          </span>
-
-          <span aria-hidden="true">
-            →
-          </span>
-        </Link>
+              <span aria-hidden="true">
+                →
+              </span>
+            </Link>
+          ))}
       </div>
     </div>
   );

@@ -54,6 +54,22 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.getByRole("img", { name: "CADISA, Calidad y Distinción" })).toBeInTheDocument();
   });
 
+  it.each([
+    ["Administrador", ["Órdenes", "Agenda", "Clientes", "Servicios", "Usuarios", "Mi cuenta"]],
+    ["Operaciones", ["Órdenes", "Agenda", "Clientes", "Servicios", "Mi cuenta"]],
+    ["Técnico", ["Órdenes", "Mi cuenta"]],
+  ])("muestra en Inicio solo las áreas permitidas a %s", async (rol, areas) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: rol })));
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Buen día, Ana" });
+
+    const enlaces = screen.getAllByRole("link")
+      .filter((enlace) => enlace.classList.contains("work-row"))
+      .map((enlace) => enlace.querySelector("strong")?.textContent);
+    expect(enlaces).toEqual(areas);
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Órdenes");
+  });
+
   it("permite contraer la barra lateral en escritorio", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
     renderAt("/");

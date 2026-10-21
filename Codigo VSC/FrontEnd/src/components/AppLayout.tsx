@@ -29,7 +29,7 @@ const navItems: NavItem[] = [
   { to: "/usuarios", label: "Usuarios", icon: "users", end: true, roles: ["Administrador"] },
   { to: "/clientes", label: "Clientes", icon: "clients", roles: gestion },
   { to: "/servicios", label: "Servicios", icon: "services", roles: gestion },
-  { to: "/ordenes", label: "Órdenes", icon: "orders", roles: gestion },
+  { to: "/ordenes", label: "Órdenes", icon: "orders", roles: [...gestion, "Técnico"] },
   { to: "/agenda", label: "Agenda", icon: "calendar", roles: gestion },
   { to: "/mi-cuenta", label: "Mi cuenta", icon: "account", alsoActiveOn: "/usuarios/cambiar-contraseña" },
 ];
