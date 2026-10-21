@@ -77,11 +77,19 @@ public sealed class ObtenerOrdenesServicioAD(
         var totalRegistros = await query.CountAsync(cancellationToken);
         var skip = (request.Pagina - 1) * request.TamanoPagina;
 
-        var ordenes = await query
+        // RQNF-005: primero se pagina solo por ID. Si la proyección con subconsultas va
+        // en la misma consulta, SQL Server la calcula para todas las filas antes de saltar.
+        var idsPagina = await query
             .OrderByDescending(orden => orden.Fecha)
             .ThenByDescending(orden => orden.OrdenCompletaID)
             .Skip(skip)
             .Take(request.TamanoPagina)
+            .Select(orden => orden.OrdenCompletaID)
+            .ToListAsync(cancellationToken);
+
+        var resumenes = await dbContext.OrdenesCompletas
+            .AsNoTracking()
+            .Where(orden => idsPagina.Contains(orden.OrdenCompletaID))
             .Select(orden => new OrdenServicioResumenResponse
             {
                 OrdenCompletaID = orden.OrdenCompletaID,
@@ -118,6 +126,10 @@ public sealed class ObtenerOrdenesServicioAD(
                 ).FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
+
+        var ordenes = idsPagina
+            .Join(resumenes, id => id, resumen => resumen.OrdenCompletaID, (_, resumen) => resumen)
+            .ToList();
 
         var totalPaginas = (int)(((long)totalRegistros + request.TamanoPagina - 1)
             / request.TamanoPagina);
