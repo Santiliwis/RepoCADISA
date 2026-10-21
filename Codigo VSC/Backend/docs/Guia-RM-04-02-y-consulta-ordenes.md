@@ -44,7 +44,7 @@ Ejecuta en SSMS, en este orden. Si usas `sqlcmd`, agrega siempre `-f 65001` (ver
 12. `Codigo BD/RQNF005_IndicesBusquedaClientes.sql`, opcional, para optimizar búsquedas de clientes.
 13. `Codigo BD/Pruebas/Demo_5Clientes_5Tecnicos_5Ordenes.sql`, si necesitas datos ficticios locales.
 
-`Codigo BD/RepararTildes.sql` es opcional y solo se usa si distritos o estados muestran textos como `EscazÃº`. `Codigo BD/CorregirNombresRoles.sql` es opcional y solo se usa si los nombres de roles quedaron mal codificados. `Codigo BD/RM-04-01_OrdenesServicio.sql` está vacío; para el esquema de órdenes se usa `OrdenesServicio.sql`.
+`Codigo BD/RepararTildes.sql` es opcional y solo se usa si distritos o estados muestran textos como `EscazÃº`. `Codigo BD/CorregirNombresRoles.sql` es opcional y solo se usa si los nombres de roles quedaron mal codificados.
 
 ### Para la base local que ya estás usando
 
