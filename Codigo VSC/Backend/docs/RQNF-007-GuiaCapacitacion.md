@@ -81,7 +81,7 @@ La contraseña debe tener al menos 12 caracteres, con mayúscula, minúscula y n
 - En **Cuentas registradas**, pulse **Nuevo código** en la fila de la cuenta pendiente.
 
 **Cambiar el rol de una cuenta**
-- En la columna **Rol**, elija el nuevo rol. El cambio se guarda de inmediato y aparece el mensaje «Rol actualizado».
+- En la columna **Rol**, elija el nuevo rol. El cambio se guarda de inmediato y aparece el mensaje «El rol de … cambió a …».
 - Solo se cambia el rol de cuentas **Activas**.
 
 | Rol | Puede usar hoy |

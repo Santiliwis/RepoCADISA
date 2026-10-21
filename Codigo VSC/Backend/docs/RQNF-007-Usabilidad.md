@@ -18,7 +18,7 @@ Estado al 4 de octubre de 2026: **prueba guiada ejecutada; Sebastián declaró r
 | O4 | Operaciones | Cambiar el teléfono de un cliente | El expediente muestra el teléfono nuevo |
 | O5 | Operaciones | Registrar un servicio | Ve el mensaje de registro exitoso |
 | A1 | Administrador | Crear una cuenta de Operaciones y copiar su código | El código queda copiado |
-| A2 | Administrador | Cambiar el rol de una cuenta activa | Ve «Rol actualizado» |
+| A2 | Administrador | Cambiar el rol de una cuenta activa | Ve «El rol de … cambió a …» |
 | A3 | Administrador | Generar un código nuevo para una cuenta pendiente | Aparece un código nuevo |
 
 - Fuera de alcance: los roles Técnico, Gerente y Facturación todavía no tienen módulos.
@@ -31,7 +31,7 @@ Se revisaron los textos, mensajes y flujos de las pantallas existentes con las h
 | # | Hallazgo | Heurística | Estado |
 |---|---|---|---|
 | 1 | Mi cuenta trataba al usuario de «tú»; el resto del sistema usa «usted» | Consistencia | **Corregido** en `Usuario.tsx` (solo textos) |
-| 2 | Cambiar el rol se guardaba sin ningún aviso; el administrador no sabía si se aplicó | Visibilidad del estado | **Corregido**: mensaje «Rol actualizado: … ahora tiene el rol …» junto a la tabla |
+| 2 | Cambiar el rol se guardaba sin ningún aviso; el administrador no sabía si se aplicó | Visibilidad del estado | **Corregido**: mensaje «El rol de … cambió a …» junto a la tabla |
 | 3 | El código de activación se muestra una sola vez y había que seleccionarlo a mano | Prevención de errores | **Corregido**: botón **Copiar código**. Por HTTP en la red local el navegador puede bloquear el portapapeles; en ese caso aparece un mensaje para copiarlo a mano |
 | 4 | Menú móvil cortado, campos pequeños, sin opción para ver la contraseña | Flexibilidad y control | **Corregido** antes, en el rediseño de RQNF-008 |
 | 5 | Al registrar un cliente, el mensaje muestra «Cliente ID: n», un dato interno sin significado para el usuario | Lenguaje del usuario | Pendiente: propuesta a Roberto (RM-02-01) |
