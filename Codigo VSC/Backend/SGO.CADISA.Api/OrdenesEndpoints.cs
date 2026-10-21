@@ -17,9 +17,12 @@ public static class OrdenesEndpoints
 
     public static void MapOrdenesEndpoints(this WebApplication app)
     {
-        var grupo = app.MapGroup("/api/ordenes");
-        var lectura = grupo.RequireAuthorization(CadisaPolicies.OrderRead);
-        var gestion = grupo.RequireAuthorization(CadisaPolicies.OrderManagement);
+        // Dos grupos separados: RequireAuthorization devuelve el mismo grupo, así que
+        // aplicarlo dos veces sobre uno exigiría ambas políticas y bloquearía al Técnico.
+        var lectura = app.MapGroup("/api/ordenes")
+            .RequireAuthorization(CadisaPolicies.OrderRead);
+        var gestion = app.MapGroup("/api/ordenes")
+            .RequireAuthorization(CadisaPolicies.OrderManagement);
 
         lectura.MapGet(
             "/",
