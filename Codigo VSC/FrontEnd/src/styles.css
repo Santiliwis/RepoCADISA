@@ -1428,6 +1428,16 @@ td {
     padding: 6px 13px;
   }
 
+/* RQNF-008: en pantallas táctiles o angostas, los botones compactos de órdenes
+   miden al menos 44 px de alto. */
+@media (max-width: 900px), (pointer: coarse) {
+  .order-row-actions .secondary-button,
+  .order-row-actions .primary-button,
+  .order-pagination .secondary-button {
+    min-height: 44px;
+  }
+}
+
 .order-detail-panel {
   margin-top: 26px;
   padding: 20px;
@@ -1826,8 +1836,9 @@ td {
     padding: 20px;
   }
 
+  /* minmax(0, 1fr): con 1fr la columna crece al contenido más ancho y desborda a 375 px. */
   .client-form, .password-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .form-field-full, .form-section-title, .form-actions {

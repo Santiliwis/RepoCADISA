@@ -20,8 +20,15 @@ Leyenda: ✅ aprobado · ⚠️ aprobado con observación · ❌ falla · ⏳ pe
 | Mi cuenta | `/mi-cuenta` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Cambiar contraseña | `/usuarios/cambiar-contraseña` | ✅ | ⏳ | ✅ | ⏳ | ⏳ | ⏳ |
 | Estado del sistema | `/estado` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| Órdenes: listado y filtros | `/ordenes` | ✅ | ✅ | ⚠️ (4) | ⏳ | ⏳ | ⏳ |
+| Órdenes: detalle, imprimir y exportar | `/ordenes` (Ver detalle) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| Órdenes: asignar o reasignar técnico | `/ordenes` (Asignar técnico) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| Órdenes: crear | `/ordenes` (Crear orden) | ✅ | ✅ | ✅ (5) | ⏳ | ⏳ | ⏳ |
+| Órdenes: modificar o reprogramar | `/ordenes` (Modificar) | ✅ | ✅ | ✅ (5) | ⏳ | ⏳ | ⏳ |
+| Vista de impresión | `/ordenes/{id}/imprimir` | ✅ | ✅ | ✅ (6) | ⏳ | ⏳ | ⏳ |
+| Agenda: disponibilidad y especialidades | `/agenda` | ✅ | ✅ | ⚠️ (7) | ⏳ | ⏳ | ⏳ |
 
-Las órdenes de servicio (RM-04-xx) y la agenda (RM-05-xx) se agregan a la matriz cuando existan.
+Los números entre paréntesis remiten a una falla corregida (tablas de fallas) o a una observación abierta (sección «Observaciones abiertas»). Cada número se usa una sola vez.
 
 ## Método
 
@@ -38,6 +45,18 @@ Las órdenes de servicio (RM-04-xx) y la agenda (RM-05-xx) se agregan a la matri
 | 3 | Botón «Salir» de 23 px de alto, por debajo del mínimo táctil. | Todas las vistas autenticadas | Debajo de 620 px, `min-height: 44px`. |
 
 Después de corregir: 0 vistas con desbordamiento horizontal a 375, 768 y 1366 px. Lint sin problemas, 19/19 pruebas de frontend y build correcto.
+
+## Órdenes, impresión y agenda (21 de octubre de 2026)
+
+Mismo método. Sesión de Administrador sobre la base desechable `CADISADB_RQNF005`, con 6 000 órdenes y 40 técnicos ficticios (ver RQNF-005), para revisar el diseño con volumen real.
+
+| # | Falla | Vista | Corrección |
+|---|---|---|---|
+| 4 | Los botones de cada fila (Ver detalle, Asignar, Modificar) y la paginación medían 36 y 37 px. | Órdenes: listado | `styles.css`: en pantallas táctiles o de 900 px o menos miden 44 px. |
+| 5 | La página se desbordaba a 375 px: la columna del formulario usaba `1fr` y crecía hasta 412 px por su contenido más ancho. | Órdenes: crear y modificar | `styles.css`: `.client-form` y `.password-layout` usan `minmax(0, 1fr)` en móvil. Se comprobó que Clientes, Servicios, Mi cuenta y Cambiar contraseña siguen sin desbordarse. |
+| 6 | La tabla de servicios medía 486 px a 375 px y desbordaba la página; los botones Imprimir y Cerrar medían 37 px. | Vista de impresión | `orden-impresion.css`: solo en pantalla, a 620 px o menos, la tabla se desplaza dentro de su propio espacio y los botones miden 44 px. La impresión en papel no cambia. |
+
+Después de corregir: 0 vistas con desbordamiento horizontal a 375, 768 y 1366 px. Los demás controles miden 43 px, igual que en el resto del sistema, y los campos usan 16 px a 375 px.
 
 ## Pruebas en dispositivos reales (4 de octubre de 2026)
 
@@ -61,6 +80,8 @@ Después de corregir: 0 vistas con desbordamiento horizontal a 375, 768 y 1366 p
 1. Los resultados de búsqueda de clientes usan una tabla de 850 px de ancho mínimo. En 375 px se desplaza dentro de su propio contenedor sin romper la página, pero obliga a deslizar de lado. Una vista en tarjetas para móvil mejoraría el uso; queda a decisión de Roberto, autor del componente.
 2. Resuelta con el rediseño: el menú móvil ahora es un cajón lateral.
 3. Los enlaces de texto («¿Olvidó su contraseña?», «Volver a iniciar sesión») miden 15 a 19 px de alto. Son enlaces dentro de texto y quedan exentos del tamaño mínimo táctil, pero conviene vigilarlos.
+4. El listado de órdenes es una tabla de 930 px que, a 375 px, se desplaza dentro de su propio contenedor sin romper la página; las acciones quedan a la derecha y obligan a deslizar de lado. Una vista en tarjetas para móvil está en el plan de mejoras (2.10).
+7. La tabla de disponibilidad de la agenda mide 372 px y se desplaza dentro de su contenedor (339 px) a 375 px. Es una diferencia pequeña y no rompe la página.
 
 ## Pendiente para cerrar RQNF-008
 

@@ -20,7 +20,11 @@ param(
     [Parameter(Mandatory = $true)][string]$Email,
     [int]$Repeticiones = 30,
     [int]$Concurrencia = 1,
-    [double]$LimiteMs = 3000
+    [double]$LimiteMs = 3000,
+    # Valores existentes en una base cargada con RQNF005_OrdenesRepresentativas.sql.
+    [int]$OrdenId = 3001,
+    [int]$ClienteConOrdenes = 1589,
+    [int]$TecnicoConOrdenes = 23
 )
 
 $ErrorActionPreference = "Stop"
@@ -45,6 +49,22 @@ $consultas = [ordered]@{
     "Buscar cliente: última página"  = "/api/clientes/buscar?termino=a&pagina=200&tamanoPagina=50"
     "Expediente de cliente"          = "/api/clientes/4321"
 }
+
+# Órdenes (RM-04-03, RM-04-05) y agenda (RM-05-01, RM-05-02).
+$hoy = (Get-Date).ToString("yyyy-MM-dd")
+$enUnaSemana = (Get-Date).AddDays(7).ToString("yyyy-MM-dd")
+$numeroOrden = "ORD-{0:000000}" -f $OrdenId
+$consultas["Órdenes: primera página"]      = "/api/ordenes?pagina=1&tamanoPagina=10"
+$consultas["Órdenes: última página"]       = "/api/ordenes?pagina=600&tamanoPagina=10"
+$consultas["Órdenes: filtro por estado"]   = "/api/ordenes?pagina=1&tamanoPagina=10&estado=Pendiente"
+$consultas["Órdenes: filtro por cliente"]  = "/api/ordenes?pagina=1&tamanoPagina=10&clienteId=$ClienteConOrdenes"
+$consultas["Órdenes: filtro por técnico"]  = "/api/ordenes?pagina=1&tamanoPagina=10&tecnicoId=$TecnicoConOrdenes"
+$consultas["Órdenes: filtro por fechas"]   = "/api/ordenes?pagina=1&tamanoPagina=10&fechaInicio=$hoy&fechaFin=$enUnaSemana"
+$consultas["Órdenes: buscar por número"]   = "/api/ordenes/buscar?numeroOrden=$numeroOrden"
+$consultas["Órdenes: detalle"]             = "/api/ordenes/$OrdenId/detalle"
+$consultas["Órdenes: técnicos asignables"] = "/api/ordenes/tecnicos-disponibles"
+$consultas["Agenda: opciones"]             = "/api/agenda/opciones"
+$consultas["Agenda: disponibilidad"]       = "/api/agenda/disponibilidad?fecha=$enUnaSemana&horaInicio=09:00"
 
 # Inicio de sesión: token CSRF + credenciales.
 $sesion = New-Object Microsoft.PowerShell.Commands.WebRequestSession

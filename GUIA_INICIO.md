@@ -63,7 +63,7 @@ Para habilitar **Servicios**, **Órdenes** y **Agenda** (Sprint 2), ejecutar los
 
 ```powershell
 $bd = "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD"
-foreach ($f in "Sprint2RecuperacionContrasena.sql","RegistrarServicios.sql","OrdenesServicio.sql","ActualizarServicios.sql","RM-04-02_HistorialOrdenEstado.sql","HistorialTecnicoOrden.sql","RM-04-03_EspecialidadesTecnicos.sql","EstadosEmpleados.sql","RQNF005_IndicesBusquedaClientes.sql") { Write-Host "== $f"; sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "$bd\$f"; if (-not $?) { Write-Host "FALLO en $f"; break } }
+foreach ($f in "Sprint2RecuperacionContrasena.sql","RegistrarServicios.sql","OrdenesServicio.sql","ActualizarServicios.sql","RM-04-02_HistorialOrdenEstado.sql","HistorialTecnicoOrden.sql","RM-04-03_EspecialidadesTecnicos.sql","EstadosEmpleados.sql","RQNF005_IndicesBusquedaClientes.sql","RQNF005_IndicesOrdenes.sql") { Write-Host "== $f"; sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "$bd\$f"; if (-not $?) { Write-Host "FALLO en $f"; break } }
 ```
 
 Si los scripts se ejecutaron antes sin `-f 65001` y aparecen textos como `EscazÃº`, repararlos una vez (solo cambia las filas dañadas y se puede repetir):
