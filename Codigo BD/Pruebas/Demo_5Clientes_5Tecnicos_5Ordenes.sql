@@ -381,20 +381,21 @@ BEGIN TRY
            CASE WHEN Numero <= 5 THEN @EstadoClienteID ELSE @EstadoEmpleadoID END
     FROM @Personas;
 
-    INSERT dbo.Correo (TipoCorreo, Correo, Cedula)
-    SELECT N'Principal', Correo, Cedula
+    INSERT dbo.Correo (TipoCorreo, Correo)
+    SELECT N'Principal', Correo
     FROM @Personas;
 
-    INSERT dbo.Telefono (NumeroTelefono, TipoNumero, Cedula)
-    SELECT Telefono, N'Principal', Cedula
+    INSERT dbo.Telefono (NumeroTelefono, TipoNumero)
+    SELECT Telefono, N'Principal'
     FROM @Personas;
 
     UPDATE persona
     SET persona.CorreoID = correo.CorreoID,
         persona.NumeroTelefono = telefono.NumeroTelefono
     FROM dbo.Persona persona
-    JOIN dbo.Correo correo ON correo.Cedula = persona.Cedula
-    JOIN dbo.Telefono telefono ON telefono.Cedula = persona.Cedula
+    JOIN @Personas demo ON demo.Cedula = persona.Cedula
+    JOIN dbo.Correo correo ON correo.Correo = demo.Correo
+    JOIN dbo.Telefono telefono ON telefono.NumeroTelefono = demo.Telefono
     WHERE persona.Cedula BETWEEN '999990001' AND '999990010';
 
     DECLARE @DistritoIDs TABLE (

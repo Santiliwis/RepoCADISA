@@ -5,7 +5,7 @@
   El script se niega a ejecutarse sobre CADISADB.
 
   Uso:
-    sqlcmd -S localhost -E -C -I -b -d CADISADB_RQNF005 -i "Codigo BD\Pruebas\RQNF005_DatosRepresentativos.sql"
+    sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\Pruebas\RQNF005_DatosRepresentativos.sql"
 
   Volumen por defecto: 7 000 personas físicas, 3 000 personas jurídicas y 500 servicios.
   Todos los correos terminan en @rqnf005.test y las cédulas empiezan con 0 (no válidas en Costa Rica).

@@ -18,9 +18,17 @@ WHERE Codigo IS NULL
 GO
 
 
-/* Código obligatorio */
-ALTER TABLE dbo.Servicio
-ALTER COLUMN Codigo NVARCHAR(30) NOT NULL;
+/* Código obligatorio (solo la primera vez: después lo usa UX_Servicio_Codigo) */
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('dbo.Servicio')
+      AND name = 'Codigo'
+      AND is_nullable = 1
+)
+BEGIN
+    ALTER TABLE dbo.Servicio
+    ALTER COLUMN Codigo NVARCHAR(30) NOT NULL;
+END;
 GO
 
 
@@ -41,8 +49,16 @@ WHERE UnidadCobro IS NULL
 GO
 
 
-ALTER TABLE dbo.Servicio
-ALTER COLUMN UnidadCobro NVARCHAR(50) NOT NULL;
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('dbo.Servicio')
+      AND name = 'UnidadCobro'
+      AND is_nullable = 1
+)
+BEGIN
+    ALTER TABLE dbo.Servicio
+    ALTER COLUMN UnidadCobro NVARCHAR(50) NOT NULL;
+END;
 GO
 
 
