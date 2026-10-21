@@ -1456,6 +1456,24 @@ td {
   padding-top: 18px;
 }
 
+.orden-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+}
+
+  .orden-acciones a.secondary-button {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .orden-acciones .field-error {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
 .order-detail-footer {
   display: flex;
   justify-content: flex-end;

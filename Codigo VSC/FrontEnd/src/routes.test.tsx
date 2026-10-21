@@ -136,8 +136,11 @@ describe("rutas de SGO-CADISA", () => {
     );
   });
 
-  it("lista todas las órdenes y muestra el detalle de la orden", async () => {
-    const operador = { ...administrator, role: "Operaciones" };
+  it.each([
+    ["Operaciones", false],
+    ["Administrador", true],
+  ])("lista las órdenes y muestra el detalle a %s (exportar: %s)", async (rol, puedeExportar) => {
+    const operador = { ...administrator, role: rol };
     const orden = {
       ordenCompletaID: 12,
       numeroOrden: "ORD-000012",
@@ -192,6 +195,14 @@ describe("rutas de SGO-CADISA", () => {
 
     expect(await screen.findByText("San José - Centro")).toBeInTheDocument();
     expect(screen.getByText("MANT · Mantenimiento")).toBeInTheDocument();
+
+    if (puedeExportar) {
+      expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Imprimir" })).toHaveAttribute("href", "/ordenes/12/imprimir");
+    } else {
+      expect(screen.queryByRole("button", { name: "Exportar PDF" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Imprimir" })).not.toBeInTheDocument();
+    }
   });
 
   it("busca, valida y reprograma una orden desde el flujo de modificación", async () => {
@@ -316,7 +327,7 @@ describe("rutas de SGO-CADISA", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/usuarios");
     fireEvent.change(await screen.findByLabelText("Rol de Luis Mora"), { target: { value: "Gerente" } });
-    expect(await screen.findByRole("status")).toHaveTextContent("Rol actualizado: Luis Mora ahora tiene el rol Gerente.");
+    expect(await screen.findByRole("status")).toHaveTextContent("El rol de Luis Mora cambió a Gerente.");
   });
 
   it("revalida el estado real del sistema sin recargar la aplicación", async () => {

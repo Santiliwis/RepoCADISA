@@ -516,6 +516,7 @@ export async function obtenerOrden(
 
 export async function descargarPdfOrden(
   id: number | string,
+  numeroOrden: string,
 ): Promise<void> {
   const response = await fetch(
     `/api/ordenes/${id}/exportar`,
@@ -536,7 +537,7 @@ export async function descargarPdfOrden(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `orden-${id}.pdf`;
+  a.download = `orden-${numeroOrden}.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -73,6 +73,8 @@ export function OrdenesPage() {
     .toLocaleLowerCase("es");
   const esTecnico = rolNormalizado === "tecnico";
   const puedeGestionar = ["administrador", "operaciones"].includes(rolNormalizado);
+  // La API solo permite exportar e imprimir al Administrador.
+  const puedeExportar = rolNormalizado === "administrador";
   const [modo, setModo] = useState<"listado" | "crear" | "modificar">("listado");
   const [numeroOrdenEditar, setNumeroOrdenEditar] = useState("");
 
@@ -537,6 +539,7 @@ export function OrdenesPage() {
         <ListadoOrdenesPanel
           key={modo}
           puedeGestionar={puedeGestionar}
+          puedeExportar={puedeExportar}
           esTecnico={esTecnico}
           onCrear={() => setModo("crear")}
           onModificar={(numeroOrden) => {
@@ -575,14 +578,17 @@ export function OrdenesPage() {
           <div className="inline-success" role="status">
             <p style={{ margin: 0 }}>{mensajeExito}</p>
 
-            {ordenCreadaId !== null && (
+            {puedeExportar && ordenCreadaId !== null && (
               <div style={{ marginTop: 12 }}>
                 <p style={{ margin: "0 0 8px", fontSize: 13 }}>
                   Descargue o imprima el respaldo de{" "}
                   <strong>{ordenCreadaNumero}</strong>:
                 </p>
 
-                <OrdenAcciones ordenId={ordenCreadaId} />
+                <OrdenAcciones
+                  ordenId={ordenCreadaId}
+                  numeroOrden={ordenCreadaNumero}
+                />
               </div>
             )}
           </div>

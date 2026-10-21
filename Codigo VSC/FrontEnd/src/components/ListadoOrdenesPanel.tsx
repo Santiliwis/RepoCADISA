@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
+import { OrdenAcciones } from "./OrdenAcciones";
 
 import {
   asignarTecnico,
@@ -20,6 +21,7 @@ import {
 
 type Props = {
   puedeGestionar: boolean;
+  puedeExportar: boolean;
   esTecnico: boolean;
   onCrear: () => void;
   onModificar: (numeroOrden: string) => void;
@@ -51,6 +53,7 @@ const filtrosVacios: FiltrosOrdenesServicio = {};
 
 export function ListadoOrdenesPanel({
   puedeGestionar,
+  puedeExportar,
   esTecnico,
   onCrear,
   onModificar,
@@ -635,6 +638,12 @@ export function ListadoOrdenesPanel({
             <div className="inline-error" role="alert">
               {errorDetalle}
             </div>
+          )}
+          {ordenSeleccionada && puedeExportar && (
+            <OrdenAcciones
+              ordenId={ordenSeleccionada.ordenCompletaID}
+              numeroOrden={ordenSeleccionada.numeroOrden}
+            />
           )}
           {ordenSeleccionada && (
             <div className="order-detail-content">

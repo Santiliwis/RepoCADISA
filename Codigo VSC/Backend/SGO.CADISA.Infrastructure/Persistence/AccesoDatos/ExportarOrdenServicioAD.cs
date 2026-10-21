@@ -24,7 +24,7 @@ public sealed class ExportarOrdenServicioAD(CadisaDbContext dbContext)
             .Select(e => e.NombreEstado)
             .FirstOrDefaultAsync(cancellationToken) ?? "";
 
-        // 3. Cliente + Persona (join por Cedula)
+        // 3. Cliente: persona física (por cédula) o persona jurídica (por empresa)
         var cliente = await dbContext.Clientes
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.ClienteID == orden.ClienteID, cancellationToken);
@@ -35,10 +35,16 @@ public sealed class ExportarOrdenServicioAD(CadisaDbContext dbContext)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Cedula == cliente.Cedula, cancellationToken);
 
-        var clienteNombre = persona is null
-            ? "(sin cliente)"
-            : $"{persona.Nombre} {persona.Apellido1} {persona.Apellido2}".Trim();
-        var clienteIdentificacion = persona?.Cedula ?? cliente?.Cedula ?? "";
+        var empresa = persona is null && cliente?.EmpresaID is not null
+            ? await dbContext.Empresas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.EmpresaID == cliente.EmpresaID, cancellationToken)
+            : null;
+
+        var clienteNombre = persona is not null
+            ? $"{persona.Nombre} {persona.Apellido1} {persona.Apellido2}".Trim()
+            : empresa?.RazonSocial ?? "(sin cliente)";
+        var clienteIdentificacion = persona?.Cedula ?? empresa?.Cedula ?? cliente?.Cedula ?? "";
 
         // 4. Dirección
         var direccion = await dbContext.Direcciones
@@ -67,9 +73,25 @@ public sealed class ExportarOrdenServicioAD(CadisaDbContext dbContext)
             )
         ).ToListAsync(cancellationToken);
 
-        // 6. Fecha
+        // 6. Técnico asignado: el mismo criterio que el listado de órdenes
+        var tecnico = await (
+            from asignacion in dbContext.TechnicianOrders.AsNoTracking()
+            join empleado in dbContext.Empleados.AsNoTracking()
+                on asignacion.EmployeeId equals empleado.EmpleadoId
+            join personaTecnico in dbContext.Personas.AsNoTracking()
+                on empleado.Cedula equals personaTecnico.Cedula
+            where asignacion.OrderId == ordenId
+            orderby asignacion.Id
+            select personaTecnico.Nombre + " "
+                + personaTecnico.Apellido1 + " " + personaTecnico.Apellido2
+        ).FirstOrDefaultAsync(cancellationToken);
+
+        // 7. Fecha y hora del servicio en hora local de Costa Rica, sin conversión
+        // (offset cero, igual que el listado; el cliente la formatea en UTC).
         var fecha = orden.Fecha.HasValue
-            ? new DateTimeOffset(orden.Fecha.Value, TimeSpan.Zero)
+            ? new DateTimeOffset(
+                orden.Fecha.Value.Date + (orden.HoraInicio ?? TimeSpan.Zero),
+                TimeSpan.Zero)
             : DateTimeOffset.UtcNow;
 
         return new OrdenExportacionDto(
@@ -80,7 +102,7 @@ public sealed class ExportarOrdenServicioAD(CadisaDbContext dbContext)
             clienteIdentificacion,
             direccion,
             estado,
-            "Sin asignar",
+            tecnico?.Trim() ?? "Sin asignar",
             orden.Descripcion,
             servicios);
     }
