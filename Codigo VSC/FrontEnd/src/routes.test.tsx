@@ -9,6 +9,8 @@ vi.mock("sweetalert2", () => ({
 }));
 
 const administrator = { id: 1, name: "Ana Admin", email: "ana@cadisa.test", role: "Administrador" };
+// El saludo cambia según la hora (Buenos días, Buenas tardes, Buenas noches).
+const SALUDO_ANA = /^Buen(os días|as tardes|as noches), Ana$/;
 const protectedRoutes = [
   "/",
   "/usuarios",
@@ -49,7 +51,7 @@ describe("rutas de SGO-CADISA", () => {
   it("muestra la entrada profesional y la navegación propia del administrador", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
     renderAt("/");
-    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: SALUDO_ANA })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Usuarios");
     expect(screen.getByRole("img", { name: "CADISA, Calidad y Distinción" })).toBeInTheDocument();
   });
@@ -61,10 +63,10 @@ describe("rutas de SGO-CADISA", () => {
   ])("muestra en Inicio solo las áreas permitidas a %s", async (rol, areas) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: rol })));
     renderAt("/");
-    await screen.findByRole("heading", { name: "Buen día, Ana" });
+    await screen.findByRole("heading", { name: SALUDO_ANA });
 
     const enlaces = screen.getAllByRole("link")
-      .filter((enlace) => enlace.classList.contains("work-row"))
+      .filter((enlace) => enlace.classList.contains("area-card"))
       .map((enlace) => enlace.querySelector("strong")?.textContent);
     expect(enlaces).toEqual(areas);
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Órdenes");
@@ -93,14 +95,14 @@ describe("rutas de SGO-CADISA", () => {
   it("no ofrece gestión de usuarios a Operaciones", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Operaciones" })));
     renderAt("/");
-    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: SALUDO_ANA })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).not.toHaveTextContent("Usuarios");
   });
 
   it("redirige a Operaciones si intenta abrir la gestión de usuarios directamente", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Operaciones" })));
     renderAt("/usuarios");
-    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: SALUDO_ANA })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Nueva cuenta" })).not.toBeInTheDocument();
   });
 

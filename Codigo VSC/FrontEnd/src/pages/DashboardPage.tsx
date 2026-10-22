@@ -6,11 +6,14 @@ import {
 import type {
   Session,
 } from "../api/authApi";
+import { Icon, type IconName } from "../components/Icon";
+import { saludoSegunHora } from "../utils/saludo";
 
 type AreaDeTrabajo = {
   to: string;
   titulo: string;
   descripcion: string;
+  icono: IconName;
   roles?: string[];
 };
 
@@ -18,12 +21,12 @@ const gestion = ["Administrador", "Operaciones"];
 
 // Mismos roles que la navegación lateral (AppLayout) y que la API.
 const areas: AreaDeTrabajo[] = [
-  { to: "/ordenes", titulo: "Órdenes", descripcion: "Seguimiento, impresión y asignación de trabajos", roles: [...gestion, "Técnico"] },
-  { to: "/agenda", titulo: "Agenda", descripcion: "Disponibilidad y especialidades de técnicos", roles: gestion },
-  { to: "/clientes", titulo: "Clientes", descripcion: "Expedientes y datos de contacto", roles: gestion },
-  { to: "/servicios", titulo: "Servicios", descripcion: "Catálogo de servicios de limpieza", roles: gestion },
-  { to: "/usuarios", titulo: "Usuarios", descripcion: "Cuentas y permisos de acceso", roles: ["Administrador"] },
-  { to: "/mi-cuenta", titulo: "Mi cuenta", descripcion: "Contraseña y seguridad del acceso" },
+  { to: "/ordenes", titulo: "Órdenes", descripcion: "Seguimiento, impresión y asignación de trabajos", icono: "orders", roles: [...gestion, "Técnico"] },
+  { to: "/agenda", titulo: "Agenda", descripcion: "Disponibilidad y especialidades de técnicos", icono: "calendar", roles: gestion },
+  { to: "/clientes", titulo: "Clientes", descripcion: "Expedientes y datos de contacto", icono: "clients", roles: gestion },
+  { to: "/servicios", titulo: "Servicios", descripcion: "Catálogo de servicios de limpieza", icono: "services", roles: gestion },
+  { to: "/usuarios", titulo: "Usuarios", descripcion: "Cuentas y permisos de acceso", icono: "users", roles: ["Administrador"] },
+  { to: "/mi-cuenta", titulo: "Mi cuenta", descripcion: "Contraseña y seguridad del acceso", icono: "account" },
 ];
 
 export function DashboardPage() {
@@ -38,7 +41,7 @@ export function DashboardPage() {
         </p>
 
         <h1>
-          Buen día,{" "}
+          {saludoSegunHora(new Date().getHours())},{" "}
           {session.name.split(" ")[0]}
         </h1>
 
@@ -48,26 +51,28 @@ export function DashboardPage() {
         </p>
       </div>
 
-      <div className="work-list">
+      <div className="area-grid">
         {areas
           .filter((area) => !area.roles || area.roles.includes(session.role))
           .map((area) => (
             <Link
               key={area.to}
               to={area.to}
-              className="work-row"
+              className="area-card"
             >
-              <span>
-                <strong>
-                  {area.titulo}
-                </strong>
-
-                <small>
-                  {area.descripcion}
-                </small>
+              <span className="area-card-icon">
+                <Icon name={area.icono} size={24} />
               </span>
 
-              <span aria-hidden="true">
+              <strong>
+                {area.titulo}
+              </strong>
+
+              <small>
+                {area.descripcion}
+              </small>
+
+              <span className="area-card-arrow" aria-hidden="true">
                 →
               </span>
             </Link>
