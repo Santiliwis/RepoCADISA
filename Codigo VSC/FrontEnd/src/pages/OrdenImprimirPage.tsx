@@ -1,20 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { obtenerOrden, type OrdenResumen } from "../api/ordenesApi";
+import { fechaHoraServicio, formatearColones } from "../utils/formato";
 import "../orden-impresion.css";
-
-const money = new Intl.NumberFormat("es-CR", {
-  style: "currency",
-  currency: "CRC",
-});
-
-// La API envía la hora local del servicio con desfase cero; formatear en UTC
-// evita que el navegador la corra seis horas (mismo criterio que el listado).
-const fechaServicio = new Intl.DateTimeFormat("es-CR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 export default function OrdenImprimirPage() {
   const { id } = useParams<{ id: string }>();
@@ -42,7 +30,7 @@ export default function OrdenImprimirPage() {
           <p><strong>N.º:</strong> {orden.numero}</p>
           <p>
             <strong>Fecha del servicio:</strong>{" "}
-            {fechaServicio.format(new Date(orden.fechaCreacion))}
+            {fechaHoraServicio(orden.fechaCreacion)}
           </p>
           <p><strong>Estado:</strong> {orden.estado}</p>
         </div>
@@ -80,9 +68,9 @@ export default function OrdenImprimirPage() {
                 <td>{s.codigo}</td>
                 <td>{s.nombre}</td>
                 <td className="num">{s.cantidad}</td>
-                <td className="num">{money.format(s.precioUnitario)}</td>
+                <td className="num">{formatearColones(s.precioUnitario)}</td>
                 <td className="num">{s.impuesto} %</td>
-                <td className="num">{money.format(s.total)}</td>
+                <td className="num">{formatearColones(s.total)}</td>
               </tr>
             ))}
           </tbody>

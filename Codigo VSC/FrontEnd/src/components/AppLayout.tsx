@@ -96,18 +96,19 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  // En Inicio la barra lateral empieza oculta (las tarjetas ya muestran las áreas).
-  // Se guarda la visita (location.key) en la que el usuario la abrió: al volver
-  // a Inicio en otra navegación, vuelve a empezar oculta.
-  const [barraInicioAbiertaEn, setBarraInicioAbiertaEn] = useState<string | null>(null);
+  // En Inicio la barra lateral empieza contraída (logo de la hoja e iconos), porque
+  // las tarjetas ya muestran las áreas. Se guarda la visita (location.key) en la que
+  // el usuario la expandió: al volver a Inicio en otra navegación, empieza contraída.
+  const [barraInicioExpandidaEn, setBarraInicioExpandidaEn] = useState<string | null>(null);
   const [perfilAbierto, setPerfilAbierto] = useState(false);
   const perfilRef = useRef<HTMLDivElement>(null);
 
   const drawerOpen = compact && menuOpen;
   const currentPath = decodeURIComponent(location.pathname);
   const enInicio = currentPath === "/";
-  const barraOculta = !compact && enInicio && barraInicioAbiertaEn !== location.key;
-  const railCollapsed = !compact && !barraOculta && collapsed;
+  const railCollapsed = !compact && (
+    enInicio ? barraInicioExpandidaEn !== location.key : collapsed
+  );
 
   useEffect(() => {
     if (!drawerOpen) {
@@ -158,7 +159,7 @@ export function AppLayout() {
     }
 
     if (enInicio) {
-      setBarraInicioAbiertaEn(barraOculta ? location.key : null);
+      setBarraInicioExpandidaEn(railCollapsed ? location.key : null);
       return;
     }
 
@@ -207,7 +208,6 @@ export function AppLayout() {
       className={[
         "app-shell",
         railCollapsed && "collapsed",
-        barraOculta && "sin-barra",
       ].filter(Boolean).join(" ")}
     >
       <aside
@@ -217,7 +217,7 @@ export function AppLayout() {
             ? "sidebar open"
             : "sidebar"
         }
-        inert={(compact && !menuOpen) || barraOculta}
+        inert={compact && !menuOpen}
       >
         <NavLink
           className="brand"
@@ -329,20 +329,14 @@ export function AppLayout() {
             aria-expanded={
               compact
                 ? menuOpen
-                : enInicio
-                  ? !barraOculta
-                  : !collapsed
+                : !railCollapsed
             }
             aria-label={
               compact
                 ? "Abrir menú"
-                : enInicio
-                  ? barraOculta
-                    ? "Mostrar barra lateral"
-                    : "Ocultar barra lateral"
-                  : collapsed
-                    ? "Expandir barra lateral"
-                    : "Contraer barra lateral"
+                : railCollapsed
+                  ? "Expandir barra lateral"
+                  : "Contraer barra lateral"
             }
           >
             <Icon

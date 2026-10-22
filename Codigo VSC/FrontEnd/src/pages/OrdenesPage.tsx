@@ -21,6 +21,8 @@ import type { Session } from "../api/authApi";
 
 import { OrdenAcciones } from "../components/OrdenAcciones";
 import { PageHeading } from "../components/PageHeading";
+import { formatearColones } from "../utils/formato";
+import { normalizarRol } from "../utils/roles";
 
 type DetalleOrden = {
   servicioID: string;
@@ -59,19 +61,9 @@ function fechaActual(): string {
   return `${anio}-${mes}-${dia}`;
 }
 
-function formatearColones(valor: number): string {
-  return new Intl.NumberFormat("es-CR", {
-    style: "currency",
-    currency: "CRC",
-  }).format(valor);
-}
-
 export function OrdenesPage() {
   const session = useRouteLoaderData("app") as Session;
-  const rolNormalizado = session.role
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("es");
+  const rolNormalizado = normalizarRol(session.role);
   const esTecnico = rolNormalizado === "tecnico";
   const puedeGestionar = ["administrador", "operaciones"].includes(rolNormalizado);
   // La API solo permite exportar e imprimir al Administrador.

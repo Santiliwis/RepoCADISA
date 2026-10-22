@@ -28,7 +28,7 @@ builder.Services.AddScoped<RegistroServicioLogica>();
 builder.Services.AddScoped<ActualizarServicioLogica>();
 builder.Services.AddScoped<CrearOrdenServicioLogica>();
 builder.Services.AddScoped<ExportarOrdenServicioLogica>();
-builder.Services.AddScoped<MostrarOrdenservicioLogica>();
+builder.Services.AddScoped<MostrarOrdenServicioLogica>();
 builder.Services.AddScoped<ModificarOrdenServicioLogica>();
 
 builder.Logging.ClearProviders();

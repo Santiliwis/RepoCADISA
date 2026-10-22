@@ -29,7 +29,7 @@ public static class OrdenesEndpoints
             async Task<IResult> (
                 [AsParameters] ObtenerOrdenServicioRequest request,
                 ClaimsPrincipal principal,
-                MostrarOrdenservicioLogica logica,
+                MostrarOrdenServicioLogica logica,
                 CancellationToken cancellationToken) =>
             {
                 if (!PaginaValida(request))
@@ -61,7 +61,7 @@ public static class OrdenesEndpoints
             async Task<IResult> (
                 int ordenCompletaId,
                 ClaimsPrincipal principal,
-                MostrarOrdenservicioLogica logica,
+                MostrarOrdenServicioLogica logica,
                 CancellationToken cancellationToken) =>
             {
                 var tecnico = await ResolverTecnicoAsync(
@@ -105,7 +105,7 @@ public static class OrdenesEndpoints
             "/buscar",
             async Task<IResult> (
                 string? numeroOrden,
-                MostrarOrdenservicioLogica logica,
+                MostrarOrdenServicioLogica logica,
                 CancellationToken cancellationToken) =>
             {
                 if (string.IsNullOrWhiteSpace(numeroOrden))
@@ -124,7 +124,7 @@ public static class OrdenesEndpoints
                     : Results.Ok(orden);
             });
 
-        // 🔥 RM-05-01: Obtener técnicos desde la tabla Usuario
+        // RM-05-01: Obtener técnicos desde la tabla Usuario
         gestion.MapGet(
             "/tecnicos-disponibles",
             async Task<IResult> (
@@ -228,14 +228,14 @@ public static class OrdenesEndpoints
                 };
             });
 
-        // 🔥 RM-05-01: Asignar / Reasignar técnico
+        // RM-05-01: Asignar / Reasignar técnico
         gestion.MapPost(
             "/{ordenCompletaId:int}/asignar-tecnico",
             async Task<IResult> (
                 int ordenCompletaId,
                 AsignarTecnicoRequest request,
                 ClaimsPrincipal principal,
-                MostrarOrdenservicioLogica logica,
+                MostrarOrdenServicioLogica logica,
                 HttpContext httpContext,
                 IAntiforgery antiforgery,
                 CancellationToken cancellationToken) =>
@@ -332,7 +332,7 @@ public static class OrdenesEndpoints
 
     private static async Task<(bool Prohibido, int? EmpleadoId)> ResolverTecnicoAsync(
         ClaimsPrincipal principal,
-        MostrarOrdenservicioLogica logica,
+        MostrarOrdenServicioLogica logica,
         CancellationToken cancellationToken)
     {
         if (!principal.IsInRole(CadisaRoles.Tecnico))

@@ -22,7 +22,7 @@ public interface IObtenerOrdenServicioAD
         int usuarioId,
         CancellationToken cancellationToken = default);
 
-    // 🔥 NUEVO: RM-05-01 - Método para asignar / reasignar técnico
+    // RM-05-01 - Método para asignar / reasignar técnico
     Task<AsignarTecnicoResponse> AsignarTecnicoAsync(
         int ordenCompletaId,
         AsignarTecnicoRequest request,

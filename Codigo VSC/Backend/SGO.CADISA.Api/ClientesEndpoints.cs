@@ -20,8 +20,7 @@ public static class ClientesEndpoints
             IAntiforgery antiforgery,
             CancellationToken cancellationToken) =>
         {
-            try { await antiforgery.ValidateRequestAsync(http); }
-            catch (AntiforgeryValidationException) { return Results.BadRequest(); }
+            if (!await antiforgery.IsRequestValidAsync(http)) return Results.BadRequest();
 
             var resultado =
                 await registroClienteLogica.RegistrarAsync(
@@ -119,11 +118,7 @@ public static class ClientesEndpoints
             IAntiforgery antiforgery,
             CancellationToken cancellationToken) =>
         {
-            try
-            {
-                await antiforgery.ValidateRequestAsync(http);
-            }
-            catch (AntiforgeryValidationException)
+            if (!await antiforgery.IsRequestValidAsync(http))
             {
                 return Results.BadRequest(new
                 {

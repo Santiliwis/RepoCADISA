@@ -51,7 +51,7 @@ public sealed class ObtenerOrdenesServicioAD(
                 && orden.NumeroOrden == numeroOrden);
         }
 
-        // 🔥 CORREGIDO: Filtro de fecha exacta (busca desde las 00:00 hasta las 23:59 de ese día)
+        // Filtro de fecha exacta (busca desde las 00:00 hasta las 23:59 de ese día)
         if (request.FechaInicio.HasValue)
         {
             var fechaInicio = request.FechaInicio.Value.Date;
@@ -229,7 +229,7 @@ public sealed class ObtenerOrdenesServicioAD(
             .Select(usuario => usuario.EmployeeId)
             .FirstOrDefaultAsync(cancellationToken);
 
-    // 🔥 RM-05-01 - Asignar / Reasignar técnico
+    // RM-05-01 - Asignar / Reasignar técnico
     public async Task<AsignarTecnicoResponse> AsignarTecnicoAsync(
         int ordenCompletaId,
         AsignarTecnicoRequest request,
@@ -382,7 +382,7 @@ public sealed class ObtenerOrdenesServicioAD(
             }
         }
 
-        // 8. REGISTRAR EN LA NUEVA TABLA (HistorialTecnicoOrden) 🔥
+        // 8. REGISTRAR EN LA NUEVA TABLA (HistorialTecnicoOrden)
         dbContext.TechnicianOrderHistory.Add(new TechnicianOrderHistory
         {
             OrderId = ordenCompletaId,

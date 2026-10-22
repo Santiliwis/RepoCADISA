@@ -72,16 +72,17 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Órdenes");
   });
 
-  it("oculta la barra lateral en Inicio y permite mostrarla", async () => {
+  it("muestra la barra lateral contraída en Inicio y permite expandirla", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
     renderAt("/");
-    const boton = await screen.findByRole("button", { name: "Mostrar barra lateral" });
+    const boton = await screen.findByRole("button", { name: "Expandir barra lateral" });
     expect(boton).toHaveAttribute("aria-expanded", "false");
-    expect(document.querySelector(".app-shell")).toHaveClass("sin-barra");
+    expect(document.querySelector(".app-shell")).toHaveClass("collapsed");
+    expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("title", "Clientes");
 
     fireEvent.click(boton);
-    expect(screen.getByRole("button", { name: "Ocultar barra lateral" })).toHaveAttribute("aria-expanded", "true");
-    expect(document.querySelector(".app-shell")).not.toHaveClass("sin-barra");
+    expect(screen.getByRole("button", { name: "Contraer barra lateral" })).toHaveAttribute("aria-expanded", "true");
+    expect(document.querySelector(".app-shell")).not.toHaveClass("collapsed");
   });
 
   it("abre el menú de perfil con Mi cuenta, Cambiar contraseña y Cerrar sesión", async () => {

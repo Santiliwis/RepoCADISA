@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
 import { OrdenAcciones } from "./OrdenAcciones";
 import { claseEstadoOrden, esEstadoCerrado } from "../utils/estadosOrden";
+import { dineroLegible, fechaLegible } from "../utils/formato";
 
 import {
   asignarTecnico,
@@ -28,25 +29,6 @@ type Props = {
   onModificar: (numeroOrden: string) => void;
 };
 
-
-function fechaLegible(fecha: string | null): string {
-  if (!fecha) return "Fecha no registrada";
-  const valor = new Date(fecha);
-  if (Number.isNaN(valor.getTime())) return fecha;
-
-  return new Intl.DateTimeFormat("es-CR", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(valor);
-}
-
-function dineroLegible(valor: number | null): string {
-  if (valor === null) return "No disponible";
-  return new Intl.NumberFormat("es-CR", {
-    style: "currency",
-    currency: "CRC",
-  }).format(valor);
-}
 
 const filtrosVacios: FiltrosOrdenesServicio = {};
 
@@ -76,7 +58,7 @@ export function ListadoOrdenesPanel({
   const [cargandoClientes, setCargandoClientes] = useState(false);
   const [textoCliente, setTextoCliente] = useState("");
 
-  // 🔥 RM-05-01: Modal de asignación de técnico
+  // RM-05-01: Modal de asignación de técnico
   const [tecnicos, setTecnicos] = useState<TecnicoDisponible[]>([]);
   const [cargandoTecnicos, setCargandoTecnicos] = useState(false);
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -109,7 +91,7 @@ export function ListadoOrdenesPanel({
     };
   }, []);
 
-  // 🔥 MEJORA: Buscar clientes en tiempo real mientras se escribe
+  // Buscar clientes en tiempo real mientras se escribe
   useEffect(() => {
     let activo = true;
 
@@ -196,7 +178,7 @@ export function ListadoOrdenesPanel({
     actualizarFiltro("clienteId", cliente ? cliente.clienteID : undefined);
   }
 
-  // 🔥 MEJORA: Busca por coincidencia parcial (ej. "Luisa" encuentra "Luisa Venegas")
+  // Busca por coincidencia parcial (ej. "Luisa" encuentra "Luisa Venegas")
   function buscar() {
     let clienteIdFinal = filtros.clienteId;
 
@@ -818,7 +800,7 @@ export function ListadoOrdenesPanel({
       )}
 
       {/* ============================================== */}
-      {/* 🔥 RM-05-01: MODAL DE ASIGNAR / REASIGNAR     */}
+      {/* RM-05-01: MODAL DE ASIGNAR / REASIGNAR     */}
       {/* ============================================== */}
       {modalAbierto && ordenParaAsignar && (
         <div
