@@ -14,9 +14,17 @@ export type IconName =
   | "close"
   | "logout"
   | "eye"
-  | "eyeOff";
+  | "eyeOff"
+  | "lock";
 
 const paths: Record<IconName, ReactNode> = {
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+
   home: (
     <>
       <path d="M3 10.5 12 3l9 7.5" />

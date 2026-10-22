@@ -72,9 +72,45 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Órdenes");
   });
 
-  it("permite contraer la barra lateral en escritorio", async () => {
+  it("oculta la barra lateral en Inicio y permite mostrarla", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
     renderAt("/");
+    const boton = await screen.findByRole("button", { name: "Mostrar barra lateral" });
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelector(".app-shell")).toHaveClass("sin-barra");
+
+    fireEvent.click(boton);
+    expect(screen.getByRole("button", { name: "Ocultar barra lateral" })).toHaveAttribute("aria-expanded", "true");
+    expect(document.querySelector(".app-shell")).not.toHaveClass("sin-barra");
+  });
+
+  it("abre el menú de perfil con Mi cuenta, Cambiar contraseña y Cerrar sesión", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(administrator) : respond([]),
+    )));
+    renderAt("/clientes");
+    const perfil = await screen.findByRole("button", { name: "Perfil de Ana Admin" });
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).not.toHaveTextContent("Mi cuenta");
+
+    fireEvent.click(perfil);
+    const menu = screen.getByRole("menu", { name: "Opciones de la cuenta" });
+    expect(menu).toHaveTextContent("ana@cadisa.test");
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Mi cuenta",
+      "Cambiar contraseña",
+      "Cerrar sesión",
+    ]);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(perfil).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("permite contraer la barra lateral en escritorio", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(administrator) : respond([]),
+    )));
+    renderAt("/clientes");
     fireEvent.click(await screen.findByRole("button", { name: "Contraer barra lateral" }));
     expect(screen.getByRole("button", { name: "Expandir barra lateral" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("title", "Clientes");

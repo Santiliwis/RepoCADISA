@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { PageHeading } from "../components/PageHeading";
 import {
   actualizarServicio,
   obtenerCategoriasServicio,
@@ -397,6 +398,11 @@ export function ServiciosPage() {
 
   return (
     <div className="content">
+      <PageHeading
+        etiqueta="CATÁLOGO"
+        titulo="Servicios"
+        descripcion="Registre y actualice los servicios de limpieza que se usan en las órdenes."
+      />
 
       {/* REGISTRAR SERVICIO */}
       <section className="client-panel">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
 import { OrdenAcciones } from "./OrdenAcciones";
+import { claseEstadoOrden, esEstadoCerrado } from "../utils/estadosOrden";
 
 import {
   asignarTecnico,
@@ -24,12 +25,9 @@ type Props = {
   puedeGestionar: boolean;
   puedeExportar: boolean;
   esTecnico: boolean;
-  onCrear: () => void;
   onModificar: (numeroOrden: string) => void;
 };
 
-// Mismos estados cerrados que la API (EstadosOrden.Finales).
-const ESTADOS_NO_EDITABLES = ["Finalizada", "Terminada", "Completada", "Cancelada", "Anulada"];
 
 function fechaLegible(fecha: string | null): string {
   if (!fecha) return "Fecha no registrada";
@@ -56,7 +54,6 @@ export function ListadoOrdenesPanel({
   puedeGestionar,
   puedeExportar,
   esTecnico,
-  onCrear,
   onModificar,
 }: Props) {
   const [ordenes, setOrdenes] = useState<OrdenServicioResumen[]>([]);
@@ -340,7 +337,7 @@ export function ListadoOrdenesPanel({
   );
 
   function puedeAsignarTecnico(orden: OrdenServicioResumen): boolean {
-    return puedeGestionar && !ESTADOS_NO_EDITABLES.includes(orden.estado);
+    return puedeGestionar && !esEstadoCerrado(orden.estado);
   }
 
   function esReasignacion(orden: OrdenServicioResumen): boolean {
@@ -348,23 +345,7 @@ export function ListadoOrdenesPanel({
   }
 
   return (
-    <section className="order-tracking">
-      <header className="order-tracking-heading">
-        <div>
-          <span className="eyebrow">OPERACIONES · SEGUIMIENTO</span>
-          <h2>Órdenes de servicio</h2>
-          <p>
-            Consulte el avance de los trabajos, revise su detalle y dé
-            seguimiento a cada orden.
-          </p>
-        </div>
-        {puedeGestionar && (
-          <button type="button" className="primary-button" onClick={onCrear}>
-            Crear orden
-          </button>
-        )}
-      </header>
-
+    <section className="order-tracking" aria-label="Listado de órdenes">
       <div className="order-filters-card">
         <div className="order-filters-header">
           <h3>Filtros de búsqueda</h3>
@@ -540,15 +521,16 @@ export function ListadoOrdenesPanel({
               <tbody>
                 {ordenes.map((orden) => (
                   <tr key={orden.ordenCompletaID}>
-                    <td>
+                    {/* data-label: en celular cada fila se muestra como tarjeta con etiquetas */}
+                    <td className="celda-numero">
                       <strong>{orden.numeroOrden}</strong>
                     </td>
-                    <td>{orden.clienteNombre}</td>
-                    <td>{fechaLegible(orden.fechaServicio)}</td>
-                    <td>{orden.tecnicoNombre ?? "Sin asignar"}</td>
-                    <td>{dineroLegible(orden.montoEstimado)}</td>
-                    <td>
-                      <span className="order-state-pill">{orden.estado}</span>
+                    <td className="celda-cliente" data-label="Cliente">{orden.clienteNombre}</td>
+                    <td data-label="Fecha">{fechaLegible(orden.fechaServicio)}</td>
+                    <td data-label="Técnico">{orden.tecnicoNombre ?? "Sin asignar"}</td>
+                    <td data-label="Monto">{dineroLegible(orden.montoEstimado)}</td>
+                    <td className="celda-estado">
+                      <span className={claseEstadoOrden(orden.estado)}>{orden.estado}</span>
                     </td>
                     <td className="order-row-actions">
                       <button
@@ -666,7 +648,11 @@ export function ListadoOrdenesPanel({
                 </div>
                 <div>
                   <span>Estado</span>
-                  <strong>{ordenSeleccionada.estado}</strong>
+                  <strong>
+                    <span className={claseEstadoOrden(ordenSeleccionada.estado)}>
+                      {ordenSeleccionada.estado}
+                    </span>
+                  </strong>
                 </div>
                 <div>
                   <span>Fecha y hora</span>
