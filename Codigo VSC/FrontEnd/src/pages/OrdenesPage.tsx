@@ -20,6 +20,7 @@ import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
 
 import { OrdenAcciones } from "../components/OrdenAcciones";
+import { PageHeading } from "../components/PageHeading";
 
 type DetalleOrden = {
   servicioID: string;
@@ -522,6 +523,17 @@ export function OrdenesPage() {
 
   return (
     <div className="content">
+      <PageHeading
+        etiqueta="OPERACIONES · SEGUIMIENTO"
+        titulo="Órdenes de servicio"
+        descripcion="Consulte el avance de los trabajos, revise su detalle y dé seguimiento a cada orden."
+        acciones={modo === "listado" && puedeGestionar ? (
+          <button type="button" className="primary-button" onClick={() => setModo("crear")}>
+            Crear orden
+          </button>
+        ) : undefined}
+      />
+
       {modo !== "listado" && (
         <div className="order-mode-tabs" role="group" aria-label="Gestión de órdenes">
           <button
@@ -541,7 +553,6 @@ export function OrdenesPage() {
           puedeGestionar={puedeGestionar}
           puedeExportar={puedeExportar}
           esTecnico={esTecnico}
-          onCrear={() => setModo("crear")}
           onModificar={(numeroOrden) => {
             setNumeroOrdenEditar(numeroOrden);
             setModo("modificar");

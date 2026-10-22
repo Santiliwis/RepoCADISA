@@ -20,6 +20,7 @@ import {
 import { BusquedaClientesPanel } from "../components/BusquedaClientesPanel";
 import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
+import { PageHeading } from "../components/PageHeading";
 
 type TipoCliente = "fisica" | "juridica";
 
@@ -299,6 +300,12 @@ export function ClientesPage() {
 
   return (
     <div className="content">
+      <PageHeading
+        etiqueta="GESTIÓN DE CLIENTES"
+        titulo="Clientes"
+        descripcion="Busque, registre y actualice los expedientes de personas físicas y jurídicas."
+      />
+
       <BusquedaClientesPanel canRegister={canRegister} />
 
       {canRegister && (

@@ -17,11 +17,13 @@ Cubre las funciones disponibles en el Sprint 2: acceso, usuarios, clientes, serv
 ## 1. Recorrido general
 
 - **Iniciar sesión:** escriba su correo y contraseña y pulse **Ingresar**. El ícono del ojo muestra u oculta la contraseña.
-- **Menú lateral:** muestra solo las áreas que su rol puede usar.
-  - En computadora, el botón de la esquina superior izquierda contrae el menú a íconos.
+- **Inicio:** muestra en tarjetas las áreas que su rol puede usar. Pulse una para entrar.
+- **Menú lateral:** muestra las mismas áreas.
+  - En Inicio empieza oculto; el botón de la esquina superior izquierda lo muestra.
+  - En las demás pantallas de computadora, ese botón contrae el menú a íconos.
   - En celular, ese mismo botón (☰) abre el menú. Se cierra con la ✕, tocando fuera o al elegir una opción.
-- **Barra superior:** indica en qué pantalla está y con qué cuenta y rol trabaja.
-- **Cerrar sesión:** botón **Salir**, arriba a la derecha. Por seguridad, la sesión se cierra sola después de 15 minutos sin actividad.
+- **Barra superior:** indica en qué pantalla está. A la derecha están sus iniciales y su nombre; al pulsarlos se abre el **menú de perfil** con **Mi cuenta**, **Cambiar contraseña** y **Cerrar sesión**.
+- **Cerrar sesión:** menú de perfil → **Cerrar sesión**. Por seguridad, la sesión se cierra sola después de 15 minutos sin actividad.
 
 ## 2. Mi cuenta
 
@@ -31,7 +33,7 @@ Cubre las funciones disponibles en el Sprint 2: acceso, usuarios, clientes, serv
 3. Escriba el código y su nueva contraseña dos veces y pulse **Activar cuenta**.
 
 **Cambiar la contraseña**
-1. Menú **Mi cuenta** → **Cambiar contraseña**.
+1. Menú de perfil (arriba a la derecha) → **Cambiar contraseña**.
 2. Escriba la contraseña actual y la nueva dos veces.
 3. Pulse **Guardar nueva contraseña**.
 
@@ -86,6 +88,7 @@ La contraseña debe tener al menos 12 caracteres, con mayúscula, minúscula y n
 
 | Rol | Puede usar hoy |
 |---|---|
-| Administrador | Todo: usuarios, clientes, servicios y estado del sistema |
-| Operaciones | Clientes y servicios |
-| Técnico, Gerente, Facturación | Solo Mi cuenta. Sus módulos llegan en sprints posteriores. |
+| Administrador | Todo: órdenes (incluye imprimir y exportar), agenda, clientes, servicios, usuarios y estado del sistema |
+| Operaciones | Órdenes, agenda, clientes y servicios |
+| Técnico | Sus órdenes asignadas y Mi cuenta |
+| Gerente, Facturación | Solo Mi cuenta. Sus módulos llegan en sprints posteriores. |

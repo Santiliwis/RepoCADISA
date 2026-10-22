@@ -20,7 +20,7 @@ Leyenda: ✅ aprobado · ⚠️ aprobado con observación · ❌ falla · ⏳ pe
 | Mi cuenta | `/mi-cuenta` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Cambiar contraseña | `/usuarios/cambiar-contraseña` | ✅ | ⏳ | ✅ | ⏳ | ⏳ | ⏳ |
 | Estado del sistema | `/estado` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Órdenes: listado y filtros | `/ordenes` | ✅ | ✅ | ⚠️ (4) | ⏳ | ⏳ | ⏳ |
+| Órdenes: listado y filtros | `/ordenes` | ✅ | ✅ | ✅ (4) | ⏳ | ⏳ | ⏳ |
 | Órdenes: detalle, imprimir y exportar | `/ordenes` (Ver detalle) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Órdenes: asignar o reasignar técnico | `/ordenes` (Asignar técnico) | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Órdenes: crear | `/ordenes` (Crear orden) | ✅ | ✅ | ✅ (5) | ⏳ | ⏳ | ⏳ |
@@ -80,7 +80,7 @@ Después de corregir: 0 vistas con desbordamiento horizontal a 375, 768 y 1366 p
 1. Los resultados de búsqueda de clientes usan una tabla de 850 px de ancho mínimo. En 375 px se desplaza dentro de su propio contenedor sin romper la página, pero obliga a deslizar de lado. Una vista en tarjetas para móvil mejoraría el uso; queda a decisión de Roberto, autor del componente.
 2. Resuelta con el rediseño: el menú móvil ahora es un cajón lateral.
 3. Los enlaces de texto («¿Olvidó su contraseña?», «Volver a iniciar sesión») miden 15 a 19 px de alto. Son enlaces dentro de texto y quedan exentos del tamaño mínimo táctil, pero conviene vigilarlos.
-4. El listado de órdenes es una tabla de 930 px que, a 375 px, se desplaza dentro de su propio contenedor sin romper la página; las acciones quedan a la derecha y obligan a deslizar de lado. Una vista en tarjetas para móvil está en el plan de mejoras (2.10).
+4. Resuelta (21 de octubre): a 620 px o menos, cada orden se muestra como tarjeta (número y estado arriba, datos con etiqueta y acciones de 44 px abajo). Ya no hay que deslizar de lado.
 7. La tabla de disponibilidad de la agenda mide 372 px y se desplaza dentro de su contenedor (339 px) a 375 px. Es una diferencia pequeña y no rompe la página.
 
 ## Pendiente para cerrar RQNF-008

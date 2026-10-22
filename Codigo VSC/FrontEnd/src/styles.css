@@ -87,6 +87,15 @@ a {
     --sidebar-w: 76px;
   }
 
+  .app-shell.sin-barra {
+    --sidebar-w: 0px;
+  }
+
+    .app-shell.sin-barra .sidebar {
+      visibility: hidden;
+      border-right: 0;
+    }
+
 .sidebar {
   position: sticky;
   top: 0;
@@ -289,11 +298,32 @@ a {
   }
 
 .account-menu {
+  position: relative;
   margin-left: auto;
+}
+
+.account-trigger {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  text-align: left;
+  transition: background-color .15s, border-color .15s;
 }
+
+  .account-trigger:hover, .account-trigger[aria-expanded="true"] {
+    border-color: var(--line);
+    background: var(--surface);
+  }
+
+  .account-trigger:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+  }
 
 .avatar {
   flex: none;
@@ -325,26 +355,88 @@ a {
     font-size: 12px;
   }
 
-.logout-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  margin-left: 4px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--blue);
-  background: var(--surface);
-  font-size: 14px;
-  font-weight: 600;
-  transition: background-color .15s, border-color .15s;
+.account-chevron {
+  color: var(--muted);
+  font-size: 12px;
+  transition: transform .2s var(--ease);
 }
 
-  .logout-button:hover {
-    border-color: #b8c9de;
-    background: #f4f8fc;
+  .account-trigger[aria-expanded="true"] .account-chevron {
+    transform: rotate(180deg);
   }
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: min(280px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 18px 40px rgb(20 30 40 / .14);
+  animation: fade-in .15s var(--ease) both;
+}
+
+.account-dropdown-header {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+  .account-dropdown-header strong {
+    color: var(--ink);
+    font-size: 15px;
+  }
+
+  .account-dropdown-header small {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+.account-role {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #315400;
+  background: #eef4e2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-dropdown-item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+}
+
+  .account-dropdown-item:hover, .account-dropdown-item:focus-visible {
+    background: var(--hover);
+    outline: none;
+  }
+
+.account-dropdown-logout {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+  color: var(--danger);
+}
 
 .content {
   width: 100%;
@@ -366,6 +458,33 @@ a {
   border-bottom: 1px solid var(--line);
 }
 
+/* PageHeading: encabezado común con espacio debajo y acciones a la derecha */
+.page-heading-bloque {
+  margin-bottom: 28px;
+}
+
+.page-heading-con-acciones {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.page-heading-acciones {
+  flex: none;
+}
+
+@media (max-width: 620px) {
+  .page-heading-con-acciones {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+    .page-heading-acciones > * {
+      width: 100%;
+    }
+}
+
 .overline {
   margin: 0 0 12px;
   color: var(--green);
@@ -382,7 +501,7 @@ h1 {
   line-height: 1.12;
 }
 
-.page-heading > p:last-child, .auth-content > p:not(.overline), .section-title p {
+.page-heading > p:last-child, .page-heading-bloque > div > p:last-child, .auth-content > p:not(.overline), .section-title p {
   margin: 11px 0 0;
   color: var(--muted);
   font-size: 16px;
@@ -1349,33 +1468,10 @@ td {
   min-height: 88px;
 }
 
+/* Sin recuadro propio: los filtros ya son una tarjeta (evita tarjeta dentro de tarjeta). */
 .order-tracking {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  padding: 0;
 }
-
-.order-tracking-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--line);
-}
-
-  .order-tracking-heading h2 {
-    margin: 7px 0 6px;
-    font-size: 24px;
-  }
-
-  .order-tracking-heading p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.5;
-  }
 
 .order-list-toolbar {
   display: flex;
@@ -1446,9 +1542,92 @@ td {
     vertical-align: middle;
   }
 
+/* RQNF-008 / 2.10: en celular cada orden es una tarjeta y las acciones quedan a la vista */
+@media (max-width: 620px) {
+  .order-list-scroll {
+    overflow: visible;
+    border: 0;
+  }
+
+  .order-list-table, .order-list-table tbody {
+    display: block;
+    min-width: 0;
+    background: transparent;
+  }
+
+  .order-list-table thead {
+    display: none;
+  }
+
+  .order-list-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .order-list-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .order-list-table td[data-label] {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+    .order-list-table td[data-label]::before {
+      color: var(--muted);
+      content: attr(data-label);
+    }
+
+  .order-list-table .celda-numero {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: center;
+    font-size: 16px;
+  }
+
+  .order-list-table .celda-estado {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    justify-self: end;
+  }
+
+  .order-list-table .celda-cliente {
+    font-weight: 600;
+  }
+
+  .order-list-table .order-row-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    white-space: normal;
+  }
+
+    .order-list-table .order-row-actions > button {
+      flex: 1 1 auto;
+    }
+}
+
 .order-state-pill {
-  display: inline-block;
-  padding: 5px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
   border: 1px solid #d6e3be;
   border-radius: 20px;
   color: #315400;
@@ -1457,6 +1636,23 @@ td {
   font-weight: 700;
   white-space: nowrap;
 }
+
+  /* Punto de color: el estado no depende solo del color del fondo */
+  .order-state-pill::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+  }
+
+  .estado-pendiente { border-color: #ecd9a6; color: #7a5300; background: #fdf6e3; }
+  .estado-asignada { border-color: #c6d8ee; color: #1f4f8a; background: #eef4fb; }
+  .estado-en-progreso { border-color: #d6cdee; color: #4b3a8f; background: #f4f1fb; }
+  .estado-reprogramada { border-color: #f0cdb3; color: #8a4310; background: #fdf1e8; }
+  .estado-finalizada { border-color: #d6e3be; color: #315400; background: #f3f7ee; }
+  .estado-cancelada { border-color: #e7c3c1; color: #8f2420; background: #fbefee; }
+  .estado-otro { border-color: var(--line); color: var(--muted); background: #f6f8f6; }
 
 .order-row-actions {
   display: flex;
@@ -1830,30 +2026,15 @@ td {
     display: none;
   }
 
-  .account-menu {
-    gap: 8px;
+  .account-trigger {
+    gap: 6px;
+    padding: 4px 8px 4px 4px;
   }
 
   .avatar {
     width: 34px;
     height: 34px;
     font-size: 12px;
-  }
-
-  .logout-button {
-    width: 44px;
-    height: 44px;
-    justify-content: center;
-    margin-left: 0;
-    padding: 0;
-  }
-
-  .logout-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
 
   :is(.app-shell, .auth-page) :is(input, select, textarea) {
@@ -1998,15 +2179,6 @@ td {
 }
 
 @media (max-width: 620px) {
-  .order-tracking {
-    padding: 16px;
-  }
-
-  .order-tracking-heading {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .order-detail-panel {
     padding: 15px;
   }
