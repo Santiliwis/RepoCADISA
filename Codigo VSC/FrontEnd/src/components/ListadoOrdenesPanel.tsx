@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
 import { OrdenAcciones } from "./OrdenAcciones";
@@ -89,6 +89,15 @@ export function ListadoOrdenesPanel({
   const [exitoMensaje, setExitoMensaje] = useState("");
   const [refrescar, setRefrescar] = useState(0);
   const [estadosDisponibles, setEstadosDisponibles] = useState<string[]>([]);
+  const tituloDetalleRef = useRef<HTMLHeadingElement>(null);
+
+  // 2.11: al abrir un detalle, llevar la vista hasta él y el foco a su título
+  // (en celular el detalle queda debajo de la lista).
+  useEffect(() => {
+    if (!ordenSeleccionada) return;
+    tituloDetalleRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    tituloDetalleRef.current?.focus({ preventScroll: true });
+  }, [ordenSeleccionada]);
 
   useEffect(() => {
     let activo = true;
@@ -276,6 +285,15 @@ export function ListadoOrdenesPanel({
       setCargandoTecnicos(false);
     }
   }
+
+  useEffect(() => {
+    if (!modalAbierto) return;
+    const cerrarConEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cerrarModal();
+    };
+    window.addEventListener("keydown", cerrarConEscape);
+    return () => window.removeEventListener("keydown", cerrarConEscape);
+  }, [modalAbierto]);
 
   function cerrarModal() {
     setModalAbierto(false);
@@ -472,7 +490,7 @@ export function ListadoOrdenesPanel({
       )}
 
       {error && (
-        <div className="inline-error" role="alert" style={{ marginBottom: "1rem" }}>
+        <div className="inline-error separado" role="alert">
           {error}
         </div>
       )}
@@ -611,7 +629,7 @@ export function ListadoOrdenesPanel({
           aria-labelledby="detalleOrdenTitulo"
         >
           <div className="order-detail-heading">
-            <h3 id="detalleOrdenTitulo">
+            <h3 id="detalleOrdenTitulo" ref={tituloDetalleRef} tabIndex={-1}>
               {ordenSeleccionada
                 ? `Detalle · ${ordenSeleccionada.numeroOrden}`
                 : "Detalle de la orden"}
@@ -806,35 +824,20 @@ export function ListadoOrdenesPanel({
         <div
           className="modal-backdrop"
           onClick={cerrarModal}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-          }}
         >
           <div
             className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-asignar-tecnico"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              background: "#fff",
-              borderRadius: 12,
-              padding: 24,
-              maxWidth: 500,
-              width: "90%",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
           >
-            <h3 style={{ marginTop: 0, marginBottom: 4 }}>
+            <h3 id="titulo-asignar-tecnico">
               {esReasignacion(ordenParaAsignar)
                 ? "Reasignar técnico"
                 : "Asignar técnico"}
             </h3>
-            <p style={{ marginTop: 0, color: "#647071", fontSize: 13 }}>
+            <p className="modal-subtitulo">
               Orden <strong>{ordenParaAsignar.numeroOrden}</strong>
               {esReasignacion(ordenParaAsignar) && (
                 <>
@@ -845,18 +848,18 @@ export function ListadoOrdenesPanel({
             </p>
 
             {exitoMensaje && (
-              <div className="inline-success" style={{ marginBottom: 12 }}>
+              <div className="inline-success separado">
                 {exitoMensaje}
               </div>
             )}
 
             {mensajeModal && (
-              <div className="inline-error" style={{ marginBottom: 12 }}>
+              <div className="inline-error separado">
                 {mensajeModal}
               </div>
             )}
 
-            <div className="form-field" style={{ marginBottom: 16 }}>
+            <div className="form-field modal-campo">
               <label htmlFor="modal-tecnico">Técnico</label>
               <select
                 id="modal-tecnico"
@@ -882,7 +885,7 @@ export function ListadoOrdenesPanel({
             </div>
 
             {esReasignacion(ordenParaAsignar) && (
-              <div className="form-field" style={{ marginBottom: 16 }}>
+              <div className="form-field modal-campo">
                 <label htmlFor="modal-motivo">
                   Motivo de la reasignación *
                 </label>
@@ -897,14 +900,7 @@ export function ListadoOrdenesPanel({
               </div>
             )}
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 10,
-                marginTop: 20,
-              }}
-            >
+            <div className="modal-acciones">
               <button
                 type="button"
                 className="secondary-button"

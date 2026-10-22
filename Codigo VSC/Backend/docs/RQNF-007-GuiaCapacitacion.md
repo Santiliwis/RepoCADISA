@@ -50,7 +50,7 @@ La contraseña debe tener al menos 12 caracteres, con mayúscula, minúscula y n
    - Si escribe parte de un nombre, muestra todas las coincidencias por páginas.
 
 **Registrar un cliente**
-1. En **Clientes**, abra **Registrar cliente**.
+1. En **Clientes**, abra la pestaña **Registrar** (o pulse **Registrar cliente** en la pestaña **Buscar**).
 2. En **Tipo de cliente**, elija:
    - Persona física: cédula de 9 dígitos.
    - Persona jurídica: cédula jurídica de 10 dígitos.
@@ -65,7 +65,7 @@ La contraseña debe tener al menos 12 caracteres, con mayúscula, minúscula y n
 
 ## 4. Servicios
 
-1. Menú **Servicios**.
+1. Menú **Servicios**, pestaña **Registrar**. Para cambiar un servicio existente use la pestaña **Actualizar**.
 2. Escriba el código (por ejemplo `LIM-001`), el nombre y la descripción.
 3. Elija la categoría, la unidad de cobro (por ejemplo «Hora» o «Servicio»), el precio base y el impuesto.
 4. Pulse **Registrar servicio**. El código no puede repetirse.

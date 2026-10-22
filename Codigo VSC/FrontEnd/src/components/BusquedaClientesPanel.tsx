@@ -17,7 +17,13 @@ import {
     type TipoPago,
     } from "../api/clientesApi";
 
-    export function BusquedaClientesPanel({ canRegister }: { canRegister: boolean }) {
+    export function BusquedaClientesPanel({
+      canRegister,
+      onRegistrar,
+    }: {
+      canRegister: boolean;
+      onRegistrar?: () => void;
+    }) {
     const [termino, setTermino] = useState("");
     const [resultado, setResultado] =
         useState<ResultadoBusquedaClientes | null>(null);
@@ -116,12 +122,7 @@ import {
 
     function irARegistro() {
         limpiarBusqueda();
-
-        document
-        .getElementById("registro-cliente")
-        ?.scrollIntoView({
-            behavior: "smooth",
-        });
+        onRegistrar?.();
     }
 
     //RM-02-02 - ABRIR EXPEDIENTE

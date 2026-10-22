@@ -587,11 +587,11 @@ export function OrdenesPage() {
 
         {mensajeExito && (
           <div className="inline-success" role="status">
-            <p style={{ margin: 0 }}>{mensajeExito}</p>
+            <p className="sin-margen">{mensajeExito}</p>
 
             {puedeExportar && ordenCreadaId !== null && (
-              <div style={{ marginTop: 12 }}>
-                <p style={{ margin: "0 0 8px", fontSize: 13 }}>
+              <div className="orden-creada-acciones">
+                <p>
                   Descargue o imprima el respaldo de{" "}
                   <strong>{ordenCreadaNumero}</strong>:
                 </p>
