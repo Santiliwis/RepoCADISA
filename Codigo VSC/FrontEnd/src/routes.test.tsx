@@ -106,6 +106,37 @@ describe("rutas de SGO-CADISA", () => {
     expect(perfil).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("separa Clientes en pestañas Buscar y Registrar para el Administrador", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(administrator) : respond([]),
+    )));
+    renderAt("/clientes");
+
+    const buscar = await screen.findByRole("tab", { name: "Buscar" });
+    const registrar = screen.getByRole("tab", { name: "Registrar" });
+    expect(buscar).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Buscar" })).toBeVisible();
+
+    fireEvent.click(registrar);
+    expect(registrar).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Registro de cliente" })).toBeVisible();
+
+    fireEvent.keyDown(registrar, { key: "ArrowLeft" });
+    expect(buscar).toHaveAttribute("aria-selected", "true");
+    expect(buscar).toHaveFocus();
+  });
+
+  it("no muestra la pestaña Registrar de Clientes a Operaciones", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(operador) : respond([]),
+    )));
+    renderAt("/clientes");
+
+    expect(await screen.findByRole("heading", { name: "Clientes" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Registrar" })).not.toBeInTheDocument();
+  });
+
   it("permite contraer la barra lateral en escritorio", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
       url === "/api/auth/me" ? respond(administrator) : respond([]),
@@ -254,6 +285,7 @@ describe("rutas de SGO-CADISA", () => {
 
     expect(await screen.findByText("San José - Centro")).toBeInTheDocument();
     expect(screen.getByText("MANT · Mantenimiento")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Detalle · ORD-000012" })).toHaveFocus());
 
     if (puedeExportar) {
       expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeInTheDocument();

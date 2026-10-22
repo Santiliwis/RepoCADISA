@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useRouteLoaderData } from "react-router-dom";
 import { CambioContraseñaError, cambiarContraseña } from "../api/useraApi";
 import { PasswordInput } from "../components/PasswordInput";
+import { PageHeading } from "../components/PageHeading";
+import type { Session } from "../api/authApi";
 
 function BotonCambiarContrasena() {
   return (
     <section className="security-panel">
       <div className="security-panel-heading">
-        <span className="eyebrow">SEGURIDAD DE LA CUENTA</span>
-        <h2>Cambiar contraseña</h2>
+        <span className="eyebrow">SEGURIDAD</span>
+        <h2>Contraseña</h2>
         <p>Proteja su cuenta actualizando su contraseña.</p>
       </div>
       <Link className="primary-button" to="/usuarios/cambiar-contraseña">
@@ -19,14 +21,32 @@ function BotonCambiarContrasena() {
 }
 
 export function Usuario() {
+  const session = useRouteLoaderData("app") as Session;
+
   return (
     <div className="content">
-      <section className="page-heading">
-        <div>
-          <p className="overline">MI CUENTA</p>
-          <h1>Seguridad de la cuenta</h1>
-          <p>Actualice su contraseña de acceso.</p>
-        </div>
+      <PageHeading
+        etiqueta="MI CUENTA"
+        titulo="Mi cuenta"
+        descripcion="Revise los datos de su cuenta y mantenga segura su contraseña."
+      />
+
+      <section className="account-details" aria-labelledby="datos-cuenta">
+        <h2 id="datos-cuenta">Datos de la cuenta</h2>
+        <dl>
+          <div>
+            <dt>Nombre</dt>
+            <dd>{session.name}</dd>
+          </div>
+          <div>
+            <dt>Correo</dt>
+            <dd>{session.email}</dd>
+          </div>
+          <div>
+            <dt>Rol</dt>
+            <dd>{session.role}</dd>
+          </div>
+        </dl>
       </section>
 
       <BotonCambiarContrasena />
