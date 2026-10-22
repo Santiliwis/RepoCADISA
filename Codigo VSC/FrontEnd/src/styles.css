@@ -395,55 +395,115 @@ h2 {
   font-weight: 600;
 }
 
-.work-list {
-  margin-top: 24px;
-  border-top: 1px solid var(--line);
+/* Inicio: áreas de trabajo como tarjetas en cuadrícula */
+.area-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-top: 28px;
 }
 
-.work-row {
-  min-height: 86px;
+.area-card {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 16px 12px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 6px;
-  transition: background-color .2s, color .2s;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 168px;
+  padding: 22px 22px 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(20 30 30 / .04);
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s;
 }
 
-  .work-row:hover {
-    color: var(--blue);
-    background: var(--surface);
+  .area-card:hover {
+    border-color: #b9cde4;
+    box-shadow: 0 10px 24px rgb(20 40 60 / .08);
+    transform: translateY(-3px);
   }
 
-  .work-row > span:last-child {
-    transition: transform .25s var(--ease);
+  .area-card:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
   }
 
-  .work-row:hover > span:last-child {
-    transform: translateX(5px);
+  .area-card-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    color: var(--green);
+    background: #eef4e2;
+    transition: color .2s, background-color .2s;
   }
 
-  .work-row strong, .work-row small {
-    display: block;
+  .area-card:hover .area-card-icon {
+    color: #fff;
+    background: var(--green);
   }
 
-  .work-row strong {
+  .area-card strong {
+    color: var(--ink);
     font-size: 19px;
     font-weight: 600;
   }
 
-  .work-row small {
-    margin-top: 3px;
+  .area-card small {
     color: var(--muted);
     font-size: 14px;
+    line-height: 1.45;
   }
 
-  .work-row > span:last-child {
+  .area-card-arrow {
+    position: absolute;
+    right: 20px;
+    bottom: 14px;
     color: var(--blue);
-    font-size: 26px;
+    font-size: 24px;
+    transition: transform .25s var(--ease);
   }
+
+  .area-card:hover .area-card-arrow {
+    transform: translateX(5px);
+  }
+
+@media (max-width: 620px) {
+  .area-card {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: center;
+    min-height: 0;
+    padding: 16px 52px 16px 16px;
+  }
+
+    .area-card-icon {
+      grid-row: span 2;
+      margin-bottom: 0;
+    }
+
+    .area-card strong {
+      align-self: end;
+    }
+
+    .area-card small {
+      align-self: start;
+    }
+
+    .area-card-arrow {
+      top: 50%;
+      bottom: auto;
+      transform: translateY(-50%);
+    }
+
+    .area-card:hover .area-card-arrow {
+      transform: translate(5px, -50%);
+    }
+}
 
 .section-block {
   margin-top: 40px;
