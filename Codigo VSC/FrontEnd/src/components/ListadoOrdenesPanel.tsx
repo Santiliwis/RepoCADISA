@@ -6,6 +6,7 @@ import { OrdenAcciones } from "./OrdenAcciones";
 import {
   asignarTecnico,
   obtenerDetalleSeguimientoOrden,
+  obtenerEstadosOrden,
   obtenerOrdenesServicio,
   obtenerTecnicosActivos,
   type DetalleSeguimientoOrdenServicio,
@@ -27,8 +28,8 @@ type Props = {
   onModificar: (numeroOrden: string) => void;
 };
 
-const ESTADOS_DISPONIBLES = ["Pendiente", "En Proceso", "Terminada", "Cancelada"];
-const ESTADOS_NO_EDITABLES = ["Terminada", "Cancelada", "Finalizada"];
+// Mismos estados cerrados que la API (EstadosOrden.Finales).
+const ESTADOS_NO_EDITABLES = ["Finalizada", "Terminada", "Completada", "Cancelada", "Anulada"];
 
 function fechaLegible(fecha: string | null): string {
   if (!fecha) return "Fecha no registrada";
@@ -90,6 +91,17 @@ export function ListadoOrdenesPanel({
   const [mensajeModal, setMensajeModal] = useState("");
   const [exitoMensaje, setExitoMensaje] = useState("");
   const [refrescar, setRefrescar] = useState(0);
+  const [estadosDisponibles, setEstadosDisponibles] = useState<string[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+    void obtenerEstadosOrden().then((estados) => {
+      if (activo) setEstadosDisponibles(estados);
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   // 🔥 MEJORA: Buscar clientes en tiempo real mientras se escribe
   useEffect(() => {
@@ -422,7 +434,7 @@ export function ListadoOrdenesPanel({
               }
             >
               <option value="">Todos los estados</option>
-              {ESTADOS_DISPONIBLES.map((estado) => (
+              {estadosDisponibles.map((estado) => (
                 <option key={estado} value={estado}>
                   {estado}
                 </option>

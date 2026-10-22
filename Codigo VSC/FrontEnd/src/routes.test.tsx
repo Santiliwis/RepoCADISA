@@ -197,12 +197,17 @@ describe("rutas de SGO-CADISA", () => {
             })
           : url === "/api/ordenes/12/detalle"
             ? respond(detalle)
-            : respond(null, 404),
+            : url === "/api/ordenes/estados"
+              ? respond(["Pendiente", "Asignada", "En progreso", "Finalizada"])
+              : respond(null, 404),
     ));
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/ordenes");
 
     expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    await waitFor(() => expect(
+      [...screen.getByRole("option", { name: "Todos los estados" }).closest("select")!.options].map((o) => o.text),
+    ).toEqual(["Todos los estados", "Pendiente", "Asignada", "En progreso", "Finalizada"]));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/ordenes?pagina=1&tamanoPagina=10",
       { credentials: "same-origin" },

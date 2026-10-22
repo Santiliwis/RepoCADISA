@@ -262,8 +262,7 @@ public sealed class ObtenerOrdenesServicioAD(
 
         var nombreEstadoActual = estadoActual?.NombreEstado ?? string.Empty;
 
-        if (nombreEstadoActual.Equals("Terminada", StringComparison.OrdinalIgnoreCase)
-            || nombreEstadoActual.Equals("Cancelada", StringComparison.OrdinalIgnoreCase))
+        if (EstadosOrden.EsFinal(nombreEstadoActual))
         {
             respuesta.Exitoso = false;
             respuesta.Mensaje = "La orden ya está finalizada y no se puede modificar.";
@@ -323,8 +322,6 @@ public sealed class ObtenerOrdenesServicioAD(
         // 5. Validar CHOQUE DE HORARIO
         if (orden.Fecha.HasValue && orden.HoraInicio.HasValue)
         {
-            var estadosFinales = new[] { "Terminada", "Cancelada" };
-
             var choque = await (
                 from asignacion in dbContext.TechnicianOrders.AsNoTracking()
                 join otraOrden in dbContext.OrdenesCompletas.AsNoTracking()
@@ -335,7 +332,7 @@ public sealed class ObtenerOrdenesServicioAD(
                     && otraOrden.OrdenCompletaID != ordenCompletaId
                     && otraOrden.Fecha == orden.Fecha
                     && otraOrden.HoraInicio == orden.HoraInicio
-                    && !estadosFinales.Contains(estadoOtra.NombreEstado)
+                    && !EstadosOrden.Finales.Contains(estadoOtra.NombreEstado)
                 select otraOrden.OrdenCompletaID
             ).AnyAsync(cancellationToken);
 

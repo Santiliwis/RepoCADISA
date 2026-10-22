@@ -69,6 +69,7 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
     [Theory]
     [InlineData("/api/ordenes/")]
     [InlineData("/api/ordenes/{ordenCompletaId:int}/detalle")]
+    [InlineData("/api/ordenes/estados")]
     public void LecturaDeOrdenesSoloExigeLaPoliticaDeLectura(string ruta)
     {
         var endpoint = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -87,6 +88,7 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
     [Theory]
     [InlineData("/api/ordenes?pagina=1&tamanoPagina=10")]
     [InlineData("/api/ordenes/1/detalle")]
+    [InlineData("/api/ordenes/estados")]
     public async Task LecturaDeOrdenesRechazaRolesSinPermiso(string path)
     {
         foreach (var role in CadisaRoles.All.Except(OrderRead))
