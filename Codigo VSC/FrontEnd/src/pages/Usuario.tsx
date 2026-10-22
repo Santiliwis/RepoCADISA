@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useRouteLoaderData } from "react-router-dom";
-import { CambioContraseñaError, cambiarContraseña } from "../api/useraApi";
+import { CambioContraseñaError, cambiarContraseña } from "../api/usuarioApi";
 import { PasswordInput } from "../components/PasswordInput";
 import { PageHeading } from "../components/PageHeading";
 import type { Session } from "../api/authApi";

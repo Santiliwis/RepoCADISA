@@ -3,7 +3,7 @@ using SGO.CADISA.Application.Objetos;
 
 namespace SGO.CADISA.Application.LogicaNegocio.Ordenes;
 
-public sealed class MostrarOrdenservicioLogica(
+public sealed class MostrarOrdenServicioLogica(
     IObtenerOrdenServicioAD obtenerOrdenServicioAD)
 {
     public Task<ObtenerOrdenServicioResponse> ListAsync(

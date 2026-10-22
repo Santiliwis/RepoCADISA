@@ -137,7 +137,12 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             });
         });
 
-        modelBuilder.Entity<Empleado>().ToTable("Empleado");
+        modelBuilder.Entity<Empleado>(entity =>
+        {
+            entity.ToTable("Empleado");
+            // Igual que la columna DECIMAL(12,2) de Codigo BD/Tablas.
+            entity.Property(empleado => empleado.Salario).HasPrecision(12, 2);
+        });
 
         modelBuilder.Entity<TechnicianOrder>(entity =>
         {

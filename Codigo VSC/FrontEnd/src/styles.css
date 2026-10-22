@@ -87,15 +87,6 @@ a {
     --sidebar-w: 76px;
   }
 
-  .app-shell.sin-barra {
-    --sidebar-w: 0px;
-  }
-
-    .app-shell.sin-barra .sidebar {
-      visibility: hidden;
-      border-right: 0;
-    }
-
 .sidebar {
   position: sticky;
   top: 0;
@@ -1449,10 +1440,17 @@ td {
 /* RM-04-02 - Modificar orden */
 .order-mode-tabs {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin-bottom: 18px;
   border-bottom: 1px solid var(--line);
 }
+
+  .order-mode-tabs > span {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
 
   .order-mode-tabs button {
     min-height: 42px;
@@ -1987,19 +1985,8 @@ td {
   padding-left: 28px;
 }
 
-.order-mode-tabs {
-  align-items: center;
-}
 
-  .order-mode-tabs > span {
-    color: var(--muted);
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-
-/* 🔥🔥🔥 AGREGADO RM-04-05 - EMPIEZA AQUÍ 🔥🔥🔥 */
-/* Todo este bloque es NUEVO. Es el estilo del panel de filtros */
+/* RM-04-05: filtros de órdenes (inicio) */
 
 /* Contenedor principal de la tarjeta de filtros */
 .order-filters-card {
@@ -2097,7 +2084,7 @@ td {
     min-width: 160px;
   }
 
-/* 🔥🔥🔥 AGREGADO RM-04-05 - TERMINA AQUÍ 🔥🔥🔥 */
+/* RM-04-05: filtros de órdenes (fin) */
 
 
 @media (max-width: 900px) {
@@ -2160,7 +2147,7 @@ td {
     grid-template-columns: 1fr;
   }
 
-  /* 🔥 AGREGADO RM-04-05: en tabletas el grid de filtros pasa a 2 columnas */
+  /* RM-04-05: en tabletas el grid de filtros pasa a 2 columnas */
   .order-filters-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
@@ -2316,7 +2303,7 @@ td {
     align-self: flex-start;
   }
 
-  /* 🔥 AGREGADO RM-04-05: en móvil el grid de filtros pasa a 1 columna y los botones se apilan */
+  /* RM-04-05: en móvil el grid de filtros pasa a 1 columna y los botones se apilan */
   .order-filters-card {
     padding: 16px;
   }
