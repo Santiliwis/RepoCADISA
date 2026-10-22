@@ -336,6 +336,20 @@ export async function obtenerTecnicosActivos(): Promise<TecnicoDisponible[]> {
   return response.json();
 }
 
+// Estados reales de las órdenes (Codigo BD/EstadosOrdenes.sql) para el filtro.
+export async function obtenerEstadosOrden(): Promise<string[]> {
+  const response = await fetch(
+    `${API_URL}/api/ordenes/estados`,
+    { credentials: "same-origin" }
+  );
+
+  if (!response.ok) {
+    return [];
+  }
+
+  return response.json();
+}
+
 export async function crearOrdenServicio(
   orden: CrearOrdenServicioRequest
 ): Promise<CrearOrdenServicioResponse> {

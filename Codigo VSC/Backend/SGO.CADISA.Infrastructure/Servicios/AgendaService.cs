@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.Agenda;
+using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Infrastructure.Persistence;
 
 namespace SGO.CADISA.Infrastructure.Servicios;
@@ -139,7 +140,7 @@ public sealed class AgendaService(CadisaDbContext dbContext) : IAgendaService
             .ToListAsync(cancellationToken);
 
         var asignacionesActivas = asignaciones
-            .Where(asignacion => !EsEstadoFinal(asignacion.Estado))
+            .Where(asignacion => !EstadosOrden.EsFinal(asignacion.Estado))
             .ToList();
 
         var idsOrdenes = asignacionesActivas
@@ -301,20 +302,6 @@ public sealed class AgendaService(CadisaDbContext dbContext) : IAgendaService
         }
 
         return duraciones;
-    }
-
-    private static bool EsEstadoFinal(string? estado)
-    {
-        if (string.IsNullOrWhiteSpace(estado))
-        {
-            return false;
-        }
-
-        var normalizado = estado.Trim().Normalize().ToLowerInvariant();
-        return normalizado is "finalizada" or "finalizado"
-            or "completada" or "completado"
-            or "cancelada" or "cancelado"
-            or "anulada" or "anulado";
     }
 
     private static ConsultaDisponibilidadResponse CrearRespuestaVacia(

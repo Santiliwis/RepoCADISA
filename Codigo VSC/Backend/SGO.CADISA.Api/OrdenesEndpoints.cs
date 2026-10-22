@@ -82,6 +82,25 @@ public static class OrdenesEndpoints
                     : Results.Ok(detalle);
             });
 
+        // Estados reales de la categoría «Ordenes» para el filtro del listado (RM-04-05).
+        lectura.MapGet(
+            "/estados",
+            async Task<IResult> (
+                CadisaDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                var estados = await (
+                    from estado in db.Estados.AsNoTracking()
+                    join categoria in db.StateCategories.AsNoTracking()
+                        on estado.CategoriaEstadoID equals categoria.Id
+                    where categoria.Name == "Ordenes"
+                    orderby estado.EstadoID
+                    select estado.NombreEstado
+                ).ToListAsync(cancellationToken);
+
+                return Results.Ok(estados);
+            });
+
         gestion.MapGet(
             "/buscar",
             async Task<IResult> (

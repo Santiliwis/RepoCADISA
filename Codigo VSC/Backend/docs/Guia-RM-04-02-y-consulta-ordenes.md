@@ -35,7 +35,7 @@ Ejecuta en SSMS, en este orden. Si usas `sqlcmd`, agrega siempre `-f 65001` (ver
 3. `Codigo BD/Sprint1Seguridad.sql`
 4. `Codigo BD/Sprint2RecuperacionContrasena.sql`
 5. `Codigo BD/RegistrarServicios.sql`
-6. `Codigo BD/OrdenesServicio.sql`
+6. `Codigo BD/OrdenesServicio.sql` y después `Codigo BD/EstadosOrdenes.sql` (estados de las órdenes)
 7. `Codigo BD/ActualizarServicios.sql`
 8. `Codigo BD/RM-04-02_HistorialOrdenEstado.sql`
 9. `Codigo BD/HistorialTecnicoOrden.sql`
