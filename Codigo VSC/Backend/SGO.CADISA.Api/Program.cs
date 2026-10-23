@@ -202,6 +202,10 @@ app.MapUsuarioEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapServiciosEndpoints();
 app.MapOrdenesEndpoints();
+
+// 👇 LÍNEA NUEVA AGREGADA AQUÍ 👇
+app.MapFacturacionEndpoints();
+
 await AuthenticationEndpoints.BootstrapAdminAsync(app.Services, app.Configuration, app.Environment);
 
 app.Run();

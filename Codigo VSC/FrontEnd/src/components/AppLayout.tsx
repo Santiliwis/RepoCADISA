@@ -30,12 +30,15 @@ const navItems: NavItem[] = [
   { to: "/clientes", label: "Clientes", icon: "clients", roles: gestion },
   { to: "/servicios", label: "Servicios", icon: "services", roles: gestion },
   { to: "/ordenes", label: "Órdenes", icon: "orders", roles: gestion },
+  // 👇 MOVIDO AQUÍ ABAJO 👇
+  { to: "/facturacion", label: "Facturación", icon: "orders", roles: ["Administrador"] },
   { to: "/mi-cuenta", label: "Mi cuenta", icon: "account", alsoActiveOn: "/usuarios/cambiar-contraseña" },
 ];
 
 const extraTitles: Record<string, string> = {
   "/estado": "Estado del sistema",
   "/usuarios/cambiar-contraseña": "Cambiar contraseña",
+  "/facturacion": "Facturación",
 };
 
 const compactQuery = "(max-width: 900px)";
@@ -157,12 +160,12 @@ export function AppLayout() {
       { isActive }: { isActive: boolean }
     ) =>
       isActive ||
-      (
-        item.alsoActiveOn &&
-        currentPath.startsWith(
-          item.alsoActiveOn
+        (
+          item.alsoActiveOn &&
+          currentPath.startsWith(
+            item.alsoActiveOn
+          )
         )
-      )
         ? "nav-link active"
         : "nav-link";
   }

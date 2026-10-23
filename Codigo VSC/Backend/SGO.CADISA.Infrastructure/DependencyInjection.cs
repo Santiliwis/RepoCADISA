@@ -35,29 +35,24 @@ public static class DependencyInjection
         services.AddScoped<IClienteAD, ClienteAD>();
         services.AddScoped<IPersonaAD, PersonaAD>();
         services.AddScoped<IClienteCatalogosAD, ClienteCatalogosAD>();
-        services.AddScoped<IRegistroClienteAD, RegistroClienteAD>();
         services.AddScoped<IActualizarServicioAD, ActualizarServicioAD>();
-        services.AddScoped<IBusquedaClienteAD, BusquedaClienteAD>();
-        services.AddScoped<IActualizarClienteAD, ActualizarClienteAD>();
         services.AddScoped<IUsuarioAD, UsuarioAD>();
         services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
         services.AddScoped<IEmailService, SmtpEmailService>();
-        services.AddScoped<IRegistroServicioAD, RegistroServicioAD>();
-        services.AddScoped<IActualizarServicioAD, ActualizarServicioAD>();
         services.AddScoped<IEstadoAD, EstadoAD>();
         services.AddScoped<ICrearOrdenServicioAD, CrearOrdenServicioAD>();
 
-
         services.AddScoped<IExportarOrdenServicioAD, ExportarOrdenServicioAD>();
         services.AddSingleton<IOrdenPdfGenerator, QuestPdfOrdenGenerator>();
 
         services.AddScoped<IObtenerOrdenServicioAD, ObtenerOrdenesServicioAD>();
         services.AddScoped<IActualizarOrdenServicioAD, ActualizarOrdenServicioAD>();
 
-        services.AddScoped<IObtenerOrdenServicioAD, ObtenerOrdenesServicioAD>();
-        services.AddScoped<IActualizarOrdenServicioAD, ActualizarOrdenServicioAD>();
-        services.AddScoped<IExportarOrdenServicioAD, ExportarOrdenServicioAD>();
-        services.AddSingleton<IOrdenPdfGenerator, QuestPdfOrdenGenerator>();
+        services.AddScoped<IGenerarFacturaAD, GenerarFacturaAD>();
+        services.AddScoped<IRegistrarPagoAD, RegistrarPagoAD>();
+
+        
+        services.AddScoped<IConsultarFacturacionAD, ConsultarFacturacionAD>();
 
         return services;
     }

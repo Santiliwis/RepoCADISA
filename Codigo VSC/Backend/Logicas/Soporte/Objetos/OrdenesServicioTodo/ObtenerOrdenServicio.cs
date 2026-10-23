@@ -102,6 +102,10 @@ public sealed class ActualizarOrdenServicioRequest
     public TimeSpan HoraInicio { get; set; }
     public string Observaciones { get; set; } = string.Empty;
     public string? MotivoReprogramacion { get; set; }
+
+    // 👇 AQUÍ ESTÁ LA LÍNEA MÁGICA QUE AGREGAMOS 👇
+    public string? Estado { get; set; }
+
     public List<CrearOrdenServicioDetalleRequest> Servicios { get; set; } = [];
 }
 

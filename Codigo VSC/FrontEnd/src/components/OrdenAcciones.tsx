@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { descargarPdfOrden } from "../api/ordenesApi";
+import BotonFactura from "./BotonFactura";
 
 interface Props {
   ordenId: number;
@@ -23,18 +24,33 @@ export function OrdenAcciones({ ordenId }: Props) {
   };
 
   return (
-    <div className="orden-acciones no-print">
+    <div className="orden-acciones no-print" style={{ display: "flex", alignItems: "center" }}>
       <button type="button" onClick={exportar} disabled={exportando}>
         {exportando ? "Generando PDF…" : "Exportar PDF"}
       </button>
+
       <Link
         to={`/ordenes/${ordenId}/imprimir`}
         target="_blank"
         rel="noreferrer"
+        style={{ marginLeft: "10px", marginRight: "15px" }} // 👈 Un poco de espacio entre PDF e Imprimir
       >
         <button type="button">Imprimir</button>
       </Link>
-      {error && <p role="alert" className="error">{error}</p>}
+
+      {/* 👇 Separador visual (una línea vertical gris) 👇 */}
+      <span
+        style={{
+          borderLeft: "2px solid #dcdcdc",
+          height: "24px",
+          marginRight: "15px"
+        }}
+      />
+
+      {/* 👇 Botón de factura con su propio espacio 👇 */}
+      <BotonFactura ordenId={ordenId} />
+
+      {error && <p role="alert" className="error" style={{ marginLeft: "15px" }}>{error}</p>}
     </div>
   );
 }

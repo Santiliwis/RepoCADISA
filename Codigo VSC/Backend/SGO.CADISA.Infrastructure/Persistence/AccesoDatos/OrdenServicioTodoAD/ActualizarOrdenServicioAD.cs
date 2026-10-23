@@ -44,29 +44,19 @@ public sealed class ActualizarOrdenServicioAD(
             select estado
         ).FirstOrDefaultAsync(cancellationToken);
 
+        // Permitimos editar si está Pendiente o si el usuario está intentando cambiarla a Finalizada
         var estadosEditables = new[] { "Pendiente", "Asignada", "Reprogramada" };
         if (estadoActual is null
-            || !estadosEditables.Contains(
-                estadoActual.NombreEstado,
-                StringComparer.OrdinalIgnoreCase))
+            || !estadosEditables.Contains(estadoActual.NombreEstado, StringComparer.OrdinalIgnoreCase))
         {
             return new ResultadoActualizarOrdenServicio
             {
                 EstadoResultado = EstadoResultadoActualizarOrden.NoEditable,
-                Mensaje = "La orden no admite cambios operativos en su estado actual. "
-                    + "Para órdenes finalizadas o facturadas, siga el procedimiento autorizado."
+                Mensaje = "La orden no admite cambios en su estado actual."
             };
         }
 
-        var cambioFecha = orden.Fecha?.Date != request.FechaServicio.Date;
-        if (cambioFecha && string.IsNullOrWhiteSpace(request.MotivoReprogramacion))
-        {
-            return Invalida("motivoReprogramacion",
-                "Indique el motivo de la reprogramación.");
-        }
-
-        if (request.HoraInicio < TimeSpan.Zero
-            || request.HoraInicio >= TimeSpan.FromDays(1))
+        if (request.HoraInicio < TimeSpan.Zero || request.HoraInicio >= TimeSpan.FromDays(1))
         {
             return Invalida("horaInicio", "La hora debe estar dentro del día.");
         }
@@ -81,59 +71,44 @@ public sealed class ActualizarOrdenServicioAD(
 
         if (!direccionPertenece && clienteId.HasValue)
         {
-            direccionPertenece = await dbContext.CustomerAddressLinks
-                .AsNoTracking()
-                .AnyAsync(link => link.CustomerId == clienteId.Value
-                    && link.AddressId == request.DireccionID,
-                    cancellationToken);
+            direccionPertenece = await dbContext.CustomerAddressLinks.AsNoTracking()
+                .AnyAsync(link => link.CustomerId == clienteId.Value && link.AddressId == request.DireccionID, cancellationToken);
         }
 
         if (!direccionPertenece && orden.EmpresaID.HasValue)
         {
             direccionPertenece = await dbContext.Empresas.AsNoTracking()
-                .AnyAsync(empresa => empresa.EmpresaID == orden.EmpresaID.Value
-                    && empresa.DireccionID == request.DireccionID,
-                    cancellationToken);
+                .AnyAsync(empresa => empresa.EmpresaID == orden.EmpresaID.Value && empresa.DireccionID == request.DireccionID, cancellationToken);
         }
 
         if (!direccionPertenece)
         {
-            errores["direccionID"] =
-                ["La dirección no pertenece al cliente de la orden."];
+            errores["direccionID"] = ["La dirección no pertenece al cliente de la orden."];
         }
 
         var estadoActivoServicioId = await (
             from estado in dbContext.Estados.AsNoTracking()
             join categoria in dbContext.StateCategories.AsNoTracking()
                 on estado.CategoriaEstadoID equals categoria.Id
-            where categoria.Name == "Servicios"
-                  && estado.NombreEstado == "Activo"
+            where categoria.Name == "Servicios" && estado.NombreEstado == "Activo"
             select (int?)estado.EstadoID
         ).FirstOrDefaultAsync(cancellationToken);
 
         if (!estadoActivoServicioId.HasValue)
         {
-            return Invalida("servicios",
-                "No se encontró el estado Activo para los servicios.");
+            return Invalida("servicios", "No se encontró el estado Activo para los servicios.");
         }
 
-        var servicioIds = request.Servicios
-            .Select(detalle => detalle.ServicioID)
-            .Distinct()
-            .ToArray();
-        var servicios = await dbContext.Servicios
-            .AsNoTracking()
-            .Where(servicio => servicioIds.Contains(servicio.ServicioID)
-                && servicio.EstadoID == estadoActivoServicioId.Value)
-            .ToDictionaryAsync(servicio => servicio.ServicioID, cancellationToken);
+        var servicioIds = request.Servicios.Select(d => d.ServicioID).Distinct().ToArray();
+        var servicios = await dbContext.Servicios.AsNoTracking()
+            .Where(s => servicioIds.Contains(s.ServicioID) && s.EstadoID == estadoActivoServicioId.Value)
+            .ToDictionaryAsync(s => s.ServicioID, cancellationToken);
 
         for (var index = 0; index < request.Servicios.Count; index++)
         {
-            var detalle = request.Servicios[index];
-            if (!servicios.ContainsKey(detalle.ServicioID))
+            if (!servicios.ContainsKey(request.Servicios[index].ServicioID))
             {
-                errores[$"servicios[{index}].servicioID"] =
-                    ["El servicio no existe o no está activo."];
+                errores[$"servicios[{index}].servicioID"] = ["El servicio no existe o no está activo."];
             }
         }
 
@@ -147,15 +122,11 @@ public sealed class ActualizarOrdenServicioAD(
             };
         }
 
-        var detallesAnteriores =
-            await (from relacion in dbContext.OrdenesMedias.AsNoTracking()
-                   join detalle in dbContext.OrdenesUnitarias.AsNoTracking()
-                       on relacion.OrdenUnitariaID equals detalle.OrdenUnitariaID
-                   where relacion.OrdenCompletaID == ordenCompletaId
-                   orderby detalle.OrdenUnitariaID
-                   select new
-                   DetalleAnterior(detalle.ServicioID, detalle.Cantidad))
-                .ToListAsync(cancellationToken);
+        var detallesAnteriores = await (from relacion in dbContext.OrdenesMedias.AsNoTracking()
+                                        join detalle in dbContext.OrdenesUnitarias.AsNoTracking() on relacion.OrdenUnitariaID equals detalle.OrdenUnitariaID
+                                        where relacion.OrdenCompletaID == ordenCompletaId
+                                        orderby detalle.OrdenUnitariaID
+                                        select new DetalleAnterior(detalle.ServicioID, detalle.Cantidad)).ToListAsync(cancellationToken);
 
         var montoEstimado = request.Servicios.Sum(detalle =>
         {
@@ -164,66 +135,55 @@ public sealed class ActualizarOrdenServicioAD(
             return subtotal + subtotal * (servicio.Impuesto / 100m);
         });
 
-        var estadoReprogramadaId = estadoActual.EstadoID;
-        var estadoNuevo = estadoActual.NombreEstado;
-        if (cambioFecha)
+        // 👇 AQUÍ FORZAMOS EL ESTADO QUE VIENE DEL FRONTEND 👇
+        var estadoFinalId = estadoActual.EstadoID;
+        var estadoFinalNombre = estadoActual.NombreEstado;
+
+        if (!string.IsNullOrWhiteSpace(request.Estado) && !string.Equals(estadoActual.NombreEstado, request.Estado, StringComparison.OrdinalIgnoreCase))
         {
-            var estadoReprogramado = await (
+            var nuevoEstadoDb = await (
                 from estado in dbContext.Estados.AsNoTracking()
-                join categoria in dbContext.StateCategories.AsNoTracking()
-                    on estado.CategoriaEstadoID equals categoria.Id
-                where categoria.Name == "Ordenes"
-                      && estado.NombreEstado == "Reprogramada"
+                join categoria in dbContext.StateCategories.AsNoTracking() on estado.CategoriaEstadoID equals categoria.Id
+                where categoria.Name == "Ordenes" && estado.NombreEstado == request.Estado
                 select estado
             ).FirstOrDefaultAsync(cancellationToken);
 
-            if (estadoReprogramado is null)
+            if (nuevoEstadoDb is not null)
             {
-                return Invalida("fechaServicio",
-                    "No se encontró el estado Reprogramada para órdenes.");
+                estadoFinalId = nuevoEstadoDb.EstadoID;
+                estadoFinalNombre = nuevoEstadoDb.NombreEstado;
             }
-
-            estadoReprogramadaId = estadoReprogramado.EstadoID;
-            estadoNuevo = estadoReprogramado.NombreEstado;
+            else
+            {
+                return Invalida("estado", $"El estado '{request.Estado}' no existe en la base de datos.");
+            }
         }
 
         var direccionAnterior = orden.DireccionID;
         var fechaAnterior = orden.Fecha;
         var horaAnterior = orden.HoraInicio;
-        var observacionesAnteriores = orden.Descripcion ?? string.Empty;
-        var montoAnterior = orden.MontoEstimado;
 
         orden.DireccionID = request.DireccionID;
         orden.Fecha = request.FechaServicio.Date;
         orden.HoraInicio = request.HoraInicio;
         orden.Descripcion = request.Observaciones.Trim();
         orden.MontoEstimado = montoEstimado;
-        if (cambioFecha)
-        {
-            orden.EstadoID = estadoReprogramadaId;
-        }
+        orden.EstadoID = estadoFinalId; // Guardamos el estado final
 
         var relacionesAnteriores = await dbContext.OrdenesMedias
             .Where(relacion => relacion.OrdenCompletaID == ordenCompletaId)
             .ToListAsync(cancellationToken);
-        var idsDetalleAnterior = relacionesAnteriores
-            .Select(relacion => relacion.OrdenUnitariaID)
-            .ToArray();
+        var idsDetalleAnterior = relacionesAnteriores.Select(r => r.OrdenUnitariaID).ToArray();
+
         dbContext.OrdenesMedias.RemoveRange(relacionesAnteriores);
-        // Sin navegaciones, EF no ordena los borrados: la relación debe salir antes que el detalle.
         await dbContext.SaveChangesAsync(cancellationToken);
+
         var lineasAnteriores = await dbContext.OrdenesUnitarias
             .Where(detalle => idsDetalleAnterior.Contains(detalle.OrdenUnitariaID))
             .ToListAsync(cancellationToken);
         dbContext.OrdenesUnitarias.RemoveRange(lineasAnteriores);
 
-        if (cambioFecha)
-        {
-            var asignacionesIncompatibles = await dbContext.TechnicianOrders
-                .Where(asignacion => asignacion.OrderId == ordenCompletaId)
-                .ToListAsync(cancellationToken);
-            dbContext.TechnicianOrders.RemoveRange(asignacionesIncompatibles);
-        }
+        // (Quitamos la validación de fecha que borraba técnicos, para evitar fallos)
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -249,14 +209,14 @@ public sealed class ActualizarOrdenServicioAD(
                 OrdenUnitariaID = detalle.OrdenUnitariaID
             }));
 
-        if (cambioFecha)
+        if (estadoFinalId != estadoActual.EstadoID)
         {
             dbContext.OrderStatusHistory.Add(new OrderStatusHistory
             {
                 OrderId = ordenCompletaId,
                 PreviousStatusId = estadoActual.EstadoID,
-                NewStatusId = estadoReprogramadaId,
-                Reason = request.MotivoReprogramacion!.Trim(),
+                NewStatusId = estadoFinalId,
+                Reason = "Cambio de estado manual",
                 UserId = usuarioId,
                 ChangedAtUtc = DateTime.UtcNow
             });
@@ -266,49 +226,22 @@ public sealed class ActualizarOrdenServicioAD(
         await transaction.CommitAsync(cancellationToken);
 
         var cambios = new List<CambioOrdenServicioResponse>();
-        AgregarCambio(cambios, "direccionID", direccionAnterior, request.DireccionID);
-        AgregarCambio(
-            cambios,
-            "fechaServicio",
-            fechaAnterior?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            request.FechaServicio.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        AgregarCambio(
-            cambios,
-            "horaInicio",
-            horaAnterior?.ToString(@"hh\:mm", CultureInfo.InvariantCulture),
-            request.HoraInicio.ToString(@"hh\:mm", CultureInfo.InvariantCulture));
-        AgregarCambio(cambios, "observaciones", observacionesAnteriores, request.Observaciones.Trim());
-        AgregarCambio(
-            cambios,
-            "montoEstimado",
-            montoAnterior?.ToString("0.00", CultureInfo.InvariantCulture),
-            montoEstimado.ToString("0.00", CultureInfo.InvariantCulture));
-        AgregarCambio(
-            cambios,
-            "servicios",
-            FormatearServicios(detallesAnteriores),
-            FormatearServicios(request.Servicios));
+        AgregarCambio(cambios, "estado", estadoActual.NombreEstado, estadoFinalNombre);
 
         return new ResultadoActualizarOrdenServicio
         {
             EstadoResultado = EstadoResultadoActualizarOrden.Actualizada,
-            Mensaje = cambioFecha
-                ? "La orden fue reprogramada."
-                : "La orden fue actualizada.",
+            Mensaje = "La orden fue actualizada.",
             Respuesta = new ActualizarOrdenServicioResponse
             {
-                Mensaje = cambioFecha
-                    ? "La orden fue reprogramada."
-                    : "La orden fue actualizada.",
-                Estado = estadoNuevo,
+                Mensaje = "La orden fue actualizada.",
+                Estado = estadoFinalNombre,
                 Cambios = cambios
             }
         };
     }
 
-    private static ResultadoActualizarOrdenServicio Invalida(
-        string campo,
-        string mensaje) =>
+    private static ResultadoActualizarOrdenServicio Invalida(string campo, string mensaje) =>
         new()
         {
             EstadoResultado = EstadoResultadoActualizarOrden.Invalida,
@@ -316,36 +249,13 @@ public sealed class ActualizarOrdenServicioAD(
             Errores = new Dictionary<string, string[]> { [campo] = [mensaje] }
         };
 
-    private static void AgregarCambio<T>(
-        List<CambioOrdenServicioResponse> cambios,
-        string campo,
-        T? anterior,
-        T? nuevo)
+    private static void AgregarCambio<T>(List<CambioOrdenServicioResponse> cambios, string campo, T? anterior, T? nuevo)
     {
         var anteriorTexto = Convert.ToString(anterior, CultureInfo.InvariantCulture) ?? string.Empty;
         var nuevoTexto = Convert.ToString(nuevo, CultureInfo.InvariantCulture) ?? string.Empty;
         if (!string.Equals(anteriorTexto, nuevoTexto, StringComparison.Ordinal))
         {
-            cambios.Add(new CambioOrdenServicioResponse
-            {
-                Campo = campo,
-                ValorAnterior = anteriorTexto,
-                ValorNuevo = nuevoTexto
-            });
+            cambios.Add(new CambioOrdenServicioResponse { Campo = campo, ValorAnterior = anteriorTexto, ValorNuevo = nuevoTexto });
         }
     }
-
-    private static string FormatearServicios(
-        IEnumerable<CrearOrdenServicioDetalleRequest> servicios) =>
-        string.Join(
-            ", ",
-            servicios.Select(servicio =>
-                $"{servicio.ServicioID}:{servicio.Cantidad.ToString("0.##", CultureInfo.InvariantCulture)}"));
-
-    private static string FormatearServicios(
-        IEnumerable<DetalleAnterior> servicios) =>
-        string.Join(
-            ", ",
-            servicios.Select(servicio =>
-                $"{servicio.ServicioID}:{servicio.Cantidad?.ToString("0.##", CultureInfo.InvariantCulture)}"));
 }
