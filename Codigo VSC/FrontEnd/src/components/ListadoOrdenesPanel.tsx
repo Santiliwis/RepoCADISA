@@ -22,6 +22,8 @@ import {
   type ClienteBusquedaResultado,
 } from "../api/clientesApi";
 
+import { OrdenAcciones } from "./OrdenAcciones";
+
 type Props = {
   puedeGestionar: boolean;
   puedeExportar: boolean;
@@ -95,7 +97,6 @@ export function ListadoOrdenesPanel({
   useEffect(() => {
     let activo = true;
 
-    // Si el texto está vacío, limpiamos la lista
     if (!textoCliente.trim()) {
       setClientes([]);
       return;
@@ -104,11 +105,13 @@ export function ListadoOrdenesPanel({
     async function buscar() {
       try {
         setCargandoClientes(true);
-        // Buscamos en el backend usando el texto que el usuario escribió
         const resultado = await buscarClientes(textoCliente, 1, 20);
         if (!activo) return;
 
+
         setClientes(resultado.clientes);
+        const lista = Array.isArray(resultado) ? resultado : (resultado.clientes || resultado.items || []);
+        setClientes(lista);
       } catch {
         // silencioso
       } finally {
@@ -116,7 +119,6 @@ export function ListadoOrdenesPanel({
       }
     }
 
-    // Pequeño retraso (debounce) para no saturar el backend en cada tecla
     const timeoutId = setTimeout(() => {
       void buscar();
     }, 300);
@@ -178,19 +180,18 @@ export function ListadoOrdenesPanel({
     actualizarFiltro("clienteId", cliente ? cliente.clienteID : undefined);
   }
 
-  // Busca por coincidencia parcial (ej. "Luisa" encuentra "Luisa Venegas")
+
+
   function buscar() {
     let clienteIdFinal = filtros.clienteId;
 
     if (textoCliente.trim() && !clienteIdFinal) {
       const query = textoCliente.toLowerCase().trim();
-      // Buscamos clientes que contengan el texto escrito
       const coincidencias = clientes.filter((c) =>
         c.nombre.toLowerCase().includes(query)
       );
 
       if (coincidencias.length === 1) {
-        // Si hay un solo resultado, lo asignamos automáticamente
         clienteIdFinal = coincidencias[0].clienteID;
       } else if (coincidencias.length > 1) {
         setError("Hay varios clientes que coinciden con ese nombre. Por favor, sea más específico o selecciónelo de la lista.");
@@ -616,14 +617,19 @@ export function ListadoOrdenesPanel({
                 ? `Detalle · ${ordenSeleccionada.numeroOrden}`
                 : "Detalle de la orden"}
             </h3>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setOrdenSeleccionada(null)}
-              disabled={cargandoDetalle}
-            >
-              Cerrar detalle
-            </button>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              {/* 👇 2. AQUÍ ESTÁ EL BOTÓN DE ACCIONES (FACTURA, PDF, IMPRIMIR) 👇 */}
+              {ordenSeleccionada && <OrdenAcciones ordenId={ordenSeleccionada.ordenCompletaID} />}
+
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setOrdenSeleccionada(null)}
+                disabled={cargandoDetalle}
+              >
+                Cerrar detalle
+              </button>
+            </div>
           </div>
           {cargandoDetalle && (
             <p role="status">Cargando detalle de la orden...</p>

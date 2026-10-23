@@ -15,6 +15,9 @@ import { AppLayout } from "./components/AppLayout";
 import { AppLoading } from "./components/AppLoading";
 
 import { normalizarRol } from "./utils/roles";
+
+import FacturacionPanel from "./components/FacturacionPanel";
+
 import { modules } from "./modules";
 
 import { ActivatePage } from "./pages/ActivatePage";
@@ -227,6 +230,13 @@ export const routes: RouteObject[] = [
         path: "ordenes",
         loader: requireOrderAccess,
         element: <OrdenesPage />,
+      },
+
+      // 👇 NUEVA RUTA AGREGADA AQUÍ 👇
+      {
+        path: "facturacion",
+        loader: requireAdmin,
+        element: <FacturacionPanel />,
       },
 
       {

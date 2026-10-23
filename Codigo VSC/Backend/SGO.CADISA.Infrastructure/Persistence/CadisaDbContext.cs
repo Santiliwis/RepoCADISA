@@ -36,6 +36,11 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
 
     public DbSet<TechnicianOrderHistory> TechnicianOrderHistory => Set<TechnicianOrderHistory>();
 
+    public DbSet<Factura> Facturas => Set<Factura>();
+    public DbSet<FacturaDetalle> FacturaDetalles => Set<FacturaDetalle>();
+
+    public DbSet<Pago> Pagos => Set<Pago>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SecurityUser>(entity =>
@@ -204,6 +209,44 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(history => history.Reason).HasColumnName("Motivo");
             entity.Property(history => history.UserId).HasColumnName("UsuarioID");
             entity.Property(history => history.ChangedAtUtc).HasColumnName("FechaCambioUtc");
+        });
+
+        modelBuilder.Entity<Factura>(entity =>
+        {
+            entity.ToTable("Facturas");
+            entity.HasKey(f => f.FacturaID);
+            entity.Property(f => f.NumeroFactura).HasMaxLength(50).IsRequired();
+            entity.Property(f => f.Estado).HasMaxLength(20).IsRequired();
+            entity.Property(f => f.Subtotal).HasPrecision(18, 2);
+            entity.Property(f => f.Impuestos).HasPrecision(18, 2);
+            entity.Property(f => f.Total).HasPrecision(18, 2);
+
+            entity.Property(f => f.SaldoPendiente).HasPrecision(18, 2);
+
+            entity.HasMany(f => f.Detalles)
+                  .WithOne(d => d.Factura)
+                  .HasForeignKey(d => d.FacturaID)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FacturaDetalle>(entity =>
+        {
+            entity.ToTable("FacturaDetalles");
+            entity.HasKey(d => d.FacturaDetalleID);
+            entity.Property(d => d.Descripcion).HasMaxLength(255).IsRequired();
+            entity.Property(d => d.Cantidad).HasPrecision(18, 2);
+            entity.Property(d => d.PrecioUnitario).HasPrecision(18, 2);
+            entity.Property(d => d.SubtotalLinea).HasPrecision(18, 2);
+        });
+
+        // 👇 CONFIGURACIÓN DE LA NUEVA TABLA PAGOS 👇
+        modelBuilder.Entity<Pago>(entity =>
+        {
+            entity.ToTable("Pagos");
+            entity.HasKey(p => p.PagoID);
+            entity.Property(p => p.Monto).HasPrecision(18, 2);
+            entity.Property(p => p.MedioPago).HasMaxLength(50).IsRequired();
+            entity.Property(p => p.Referencia).HasMaxLength(100).IsRequired();
         });
 
     }

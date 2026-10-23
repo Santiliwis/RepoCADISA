@@ -202,8 +202,11 @@ app.MapUsuarioEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapServiciosEndpoints();
 app.MapOrdenesEndpoints();
+
+// Aquí dejamos todas las rutas unidas
 app.MapAgendaEndpoints();
 app.MapEmpleadosEndpoints();
+app.MapFacturacionEndpoints();
 
 await AuthenticationEndpoints.BootstrapAdminAsync(app.Services, app.Configuration, app.Environment);
 

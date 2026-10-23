@@ -29,14 +29,20 @@ const navItems: NavItem[] = [
   { to: "/usuarios", label: "Usuarios", icon: "users", end: true, roles: ["Administrador"] },
   { to: "/clientes", label: "Clientes", icon: "clients", roles: gestion },
   { to: "/servicios", label: "Servicios", icon: "services", roles: gestion },
+
   { to: "/ordenes", label: "Órdenes", icon: "orders", roles: [...gestion, "Técnico"] },
   { to: "/agenda", label: "Agenda", icon: "calendar", roles: gestion },
+  { to: "/ordenes", label: "Órdenes", icon: "orders", roles: gestion },
+  { to: "/facturacion", label: "Facturación", icon: "orders", roles: ["Administrador"] },
+  { to: "/mi-cuenta", label: "Mi cuenta", icon: "account", alsoActiveOn: "/usuarios/cambiar-contraseña" },
+
 ];
 
 const extraTitles: Record<string, string> = {
   "/estado": "Estado del sistema",
   "/mi-cuenta": "Mi cuenta",
   "/usuarios/cambiar-contraseña": "Cambiar contraseña",
+  "/facturacion": "Facturación",
 };
 
 const compactQuery = "(max-width: 900px)";
@@ -96,9 +102,6 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  // En Inicio la barra lateral empieza contraída (logo de la hoja e iconos), porque
-  // las tarjetas ya muestran las áreas. Se guarda la visita (location.key) en la que
-  // el usuario la expandió: al volver a Inicio en otra navegación, empieza contraída.
   const [barraInicioExpandidaEn, setBarraInicioExpandidaEn] = useState<string | null>(null);
   const [perfilAbierto, setPerfilAbierto] = useState(false);
   const perfilRef = useRef<HTMLDivElement>(null);
@@ -192,8 +195,23 @@ export function AppLayout() {
     }
   }
 
+
   function linkClass({ isActive }: { isActive: boolean }) {
     return isActive ? "nav-link active" : "nav-link";
+  function linkClass(item: NavItem) {
+    return (
+      { isActive }: { isActive: boolean }
+    ) =>
+      isActive ||
+        (
+          item.alsoActiveOn &&
+          currentPath.startsWith(
+            item.alsoActiveOn
+          )
+        )
+        ? "nav-link active"
+        : "nav-link";
+
   }
 
   const visibleItems =
