@@ -22,8 +22,6 @@ import {
   type ClienteBusquedaResultado,
 } from "../api/clientesApi";
 
-import { OrdenAcciones } from "./OrdenAcciones";
-
 type Props = {
   puedeGestionar: boolean;
   puedeExportar: boolean;
@@ -618,8 +616,12 @@ export function ListadoOrdenesPanel({
                 : "Detalle de la orden"}
             </h3>
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-              {/* 👇 2. AQUÍ ESTÁ EL BOTÓN DE ACCIONES (FACTURA, PDF, IMPRIMIR) 👇 */}
-              {ordenSeleccionada && <OrdenAcciones ordenId={ordenSeleccionada.ordenCompletaID} />}
+              {ordenSeleccionada && puedeExportar && (
+                <OrdenAcciones
+                  ordenId={ordenSeleccionada.ordenCompletaID}
+                  numeroOrden={ordenSeleccionada.numeroOrden}
+                />
+              )}
 
               <button
                 type="button"
@@ -638,12 +640,6 @@ export function ListadoOrdenesPanel({
             <div className="inline-error" role="alert">
               {errorDetalle}
             </div>
-          )}
-          {ordenSeleccionada && puedeExportar && (
-            <OrdenAcciones
-              ordenId={ordenSeleccionada.ordenCompletaID}
-              numeroOrden={ordenSeleccionada.numeroOrden}
-            />
           )}
           {ordenSeleccionada && (
             <div className="order-detail-content">
