@@ -20,6 +20,7 @@ interface NavItem {
   icon: IconName;
   end?: boolean;
   roles?: string[];
+  alsoActiveOn?: string;
 }
 
 const gestion = ["Administrador", "Operaciones"];
@@ -29,13 +30,10 @@ const navItems: NavItem[] = [
   { to: "/usuarios", label: "Usuarios", icon: "users", end: true, roles: ["Administrador"] },
   { to: "/clientes", label: "Clientes", icon: "clients", roles: gestion },
   { to: "/servicios", label: "Servicios", icon: "services", roles: gestion },
-
   { to: "/ordenes", label: "Órdenes", icon: "orders", roles: [...gestion, "Técnico"] },
   { to: "/agenda", label: "Agenda", icon: "calendar", roles: gestion },
-  { to: "/ordenes", label: "Órdenes", icon: "orders", roles: gestion },
   { to: "/facturacion", label: "Facturación", icon: "orders", roles: ["Administrador"] },
   { to: "/mi-cuenta", label: "Mi cuenta", icon: "account", alsoActiveOn: "/usuarios/cambiar-contraseña" },
-
 ];
 
 const extraTitles: Record<string, string> = {
@@ -196,23 +194,14 @@ export function AppLayout() {
   }
 
 
-  function linkClass({ isActive }: { isActive: boolean }) {
-    return isActive ? "nav-link active" : "nav-link";
-  function linkClass(item: NavItem) {
-    return (
-      { isActive }: { isActive: boolean }
-    ) =>
-      isActive ||
-        (
-          item.alsoActiveOn &&
-          currentPath.startsWith(
-            item.alsoActiveOn
-          )
-        )
-        ? "nav-link active"
-        : "nav-link";
-
-  }
+function linkClass(item: NavItem) {
+  return ({ isActive }: { isActive: boolean }) =>
+    isActive ||
+    (item.alsoActiveOn &&
+      currentPath.startsWith(item.alsoActiveOn))
+      ? "nav-link active"
+      : "nav-link";
+}
 
   const visibleItems =
     navItems.filter(

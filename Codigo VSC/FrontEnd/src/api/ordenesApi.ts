@@ -90,9 +90,11 @@ export type ActualizarOrdenServicioRequest = {
   fechaServicio: string;
   horaInicio: string;
   observaciones: string;
+  estado: string;
   motivoReprogramacion?: string;
   servicios: CrearOrdenServicioDetalleRequest[];
 };
+
 
 export type CambioOrdenServicio = {
   campo: string;

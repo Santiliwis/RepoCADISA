@@ -242,6 +242,34 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
 
   async function manejarEnvio(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+   // Validar fecha y hora únicamente si cambia la programación
+if (formulario && orden) {
+  const fechaOriginal = orden.fechaServicio?.slice(0, 10) ?? "";
+  const horaOriginal = orden.horaInicio?.slice(0, 5) ?? "";
+
+  const cambioProgramacion =
+    formulario.fechaServicio !== fechaOriginal ||
+    formulario.horaInicio !== horaOriginal;
+
+  if (cambioProgramacion) {
+    const fechaHoraServicio = new Date(
+      `${formulario.fechaServicio}T${formulario.horaInicio}:00`
+    );
+
+    if (
+      Number.isNaN(fechaHoraServicio.getTime()) ||
+      fechaHoraServicio <= new Date()
+    ) {
+      setErrores((actuales) => ({
+        ...actuales,
+        horaInicio:
+          "No puede reprogramar una orden para una fecha u hora que ya pasó.",
+      }));
+
+      return;
+    }
+  }
+}
     setMensajeError("");
     setMensajeExito("");
     setCambiosRegistrados([]);
