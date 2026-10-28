@@ -13,9 +13,21 @@ public sealed class SmtpEmailService(
 {
     private static readonly Action<ILogger, string, string, string, Exception?> LogCorreoSimulado =
         LoggerMessage.Define<string, string, string>(
-            LogLevel.Information,
+            LogLevel.Warning,
             new EventId(1, nameof(SmtpEmailService)),
-            "Correo simulado a {Destinatario} - {Asunto} (SMTP no configurado). Cuerpo: {CuerpoHtml}");
+            "SMTP no configurado: el correo a {Destinatario} ({Asunto}) NO se envió. Ejecute configurar-correo.ps1. Cuerpo: {CuerpoHtml}");
+
+    private static readonly Action<ILogger, Exception?> LogSmtpNoConfigurado =
+        LoggerMessage.Define(
+            LogLevel.Warning,
+            new EventId(2, nameof(SmtpEmailService)),
+            "SMTP no configurado: los correos de recuperación y activación NO se envían; el enlace queda en esta consola. Ejecute configurar-correo.ps1.");
+
+    public static void AdvertirSiNoConfigurado(IConfiguration configuration, ILogger logger)
+    {
+        if (string.IsNullOrWhiteSpace(configuration["Smtp:Host"]))
+            LogSmtpNoConfigurado(logger, null);
+    }
 
     public async Task EnviarAsync(
         string destinatario,
@@ -24,7 +36,11 @@ public sealed class SmtpEmailService(
         CancellationToken cancellationToken = default)
     {
         var host = configuration["Smtp:Host"];
-        var from = configuration["Smtp:From"] ?? "no-reply@cadisa.local";
+        var user = configuration["Smtp:User"];
+        // Gmail y Outlook rechazan o reescriben un remitente distinto de la cuenta autenticada.
+        var from = configuration["Smtp:From"];
+        if (string.IsNullOrWhiteSpace(from) || from.EndsWith(".local", StringComparison.OrdinalIgnoreCase))
+            from = string.IsNullOrWhiteSpace(user) ? "no-reply@cadisa.local" : user;
 
         if (string.IsNullOrWhiteSpace(host))
         {
@@ -35,7 +51,6 @@ public sealed class SmtpEmailService(
 
         var port = int.TryParse(configuration["Smtp:Port"], out var parsedPort) ? parsedPort : 587;
         var enableSsl = !bool.TryParse(configuration["Smtp:EnableSsl"], out var parsedSsl) || parsedSsl;
-        var user = configuration["Smtp:User"];
         var password = configuration["Smtp:Password"]?.Replace(" ", string.Empty, StringComparison.Ordinal);
 
         var mensaje = new MimeMessage();
@@ -44,7 +59,8 @@ public sealed class SmtpEmailService(
         mensaje.Subject = asunto;
         mensaje.Body = new TextPart("html") { Text = cuerpoHtml };
 
-        using var client = new SmtpClient();
+        // Sin límite, una configuración errónea deja la pantalla en "Enviando…" hasta dos minutos.
+        using var client = new SmtpClient { Timeout = 15000 };
         var socketOptions = enableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
         await client.ConnectAsync(host, port, socketOptions, cancellationToken);
         if (!string.IsNullOrWhiteSpace(user))

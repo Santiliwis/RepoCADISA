@@ -12,14 +12,17 @@ export default function FacturacionPanel() {
   const [errorEstadoCuenta, setErrorEstadoCuenta] = useState("");
 
   useEffect(() => {
-    cargarFacturas();
+    let activo = true;
+    const query = estadoFiltro ? `?estado=${encodeURIComponent(estadoFiltro)}` : "";
+    void fetch(`/api/facturacion/facturas${query}`, { credentials: "include" })
+      .then(async (res) => {
+        if (activo && res.ok) setFacturas(await res.json());
+      })
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
   }, [estadoFiltro]);
-
-  const cargarFacturas = async () => {
-    const query = estadoFiltro ? `?estado=${estadoFiltro}` : "";
-    const res = await fetch(`/api/facturacion/facturas${query}`, { credentials: "include" });
-    if (res.ok) setFacturas(await res.json());
-  };
 
   const cargarEstadoCuenta = async () => {
     setErrorEstadoCuenta(""); // Limpiamos errores anteriores
@@ -39,7 +42,7 @@ export default function FacturacionPanel() {
         // 👇 EN VEZ DE ALERT, MOSTRAMOS EL ERROR EN PANTALLA 👇
         setErrorEstadoCuenta("No se encontró el estado de cuenta para este cliente. Verifique el ID.");
       }
-    } catch (error) {
+    } catch {
       setErrorEstadoCuenta("Error de conexión al buscar el estado de cuenta.");
     }
   };
