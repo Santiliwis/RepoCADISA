@@ -112,6 +112,25 @@ dotnet user-secrets set "BootstrapAdmin:Password" "Cambie_Esta_Clave123" --proje
 
 Iniciar la API una vez. Después de verificar que el primer administrador puede entrar, quitar esos dos valores locales con `dotnet user-secrets remove` para cada clave. Los administradores posteriores se crean desde **Usuarios**; el código de activación se entrega por un canal privado y vence en 24 horas. Si vence, **Nuevo código** invalida el anterior. Nunca se publica ni se guarda en el repositorio.
 
+### Correo para recuperar contraseña y activar cuentas
+
+Mientras no se configure, la API **no envía correos**: al arrancar muestra el aviso `SMTP no configurado` y, cuando alguien pide recuperar la contraseña, el enlace aparece solo en la consola de la API. Por eso "no llega nada" al correo.
+
+El equipo envía los correos desde `admin.cadisa@gmail.com` (cuenta con verificación en dos pasos y una contraseña de aplicación de 16 letras; Google no permite usar la contraseña normal para SMTP). La contraseña de aplicación se comparte solo por mensaje privado. Como cada integrante corre su propia API, cada computadora lo configura una vez:
+
+1. Pedir la contraseña de aplicación a Sebastián por privado.
+2. Desde la raíz del repositorio ejecutar el script; en el correo basta con presionar Enter y luego pegar las 16 letras:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\configurar-correo.ps1
+```
+
+3. Reiniciar la API. El aviso `SMTP no configurado` ya no debe aparecer.
+
+Los datos quedan en los user-secrets de esa computadora y nunca en el repositorio. Para volver al modo simulado: `powershell -ExecutionPolicy Bypass -File .\configurar-correo.ps1 -Quitar`.
+
+El correo solo se envía si la cuenta está **Activa**; para correos no registrados o cuentas pendientes la pantalla muestra el mismo mensaje genérico a propósito, para no revelar qué correos existen.
+
 ## 3. Inicio diario
 
 Después de la configuración inicial, abrir este archivo desde el Explorador de archivos:

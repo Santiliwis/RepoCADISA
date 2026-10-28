@@ -404,6 +404,7 @@ describe("rutas de SGO-CADISA", () => {
           fechaServicio: `${comoFecha(fechaNueva)}T00:00:00`,
           horaInicio: "09:00:00",
           observaciones: "Revisar equipo",
+          estado: "Asignada",
           motivoReprogramacion: "Solicitud del cliente",
           servicios: [{ servicioID: 2, cantidad: 1 }],
         }),

@@ -15,6 +15,7 @@ using SGO.CADISA.Application.SystemStatus;
 using SGO.CADISA.Infrastructure;
 using SGO.CADISA.Application.Logicas;
 using SGO.CADISA.Infrastructure.Persistence;
+using SGO.CADISA.Infrastructure.Servicios;
 using SGO.CADISA.Application.LogicaNegocio.Clientes;
 using SGO.CADISA.Application.LogicaNegocio.Servicios;
 using SGO.CADISA.Application.LogicaNegocio.Ordenes;
@@ -209,6 +210,8 @@ app.MapEmpleadosEndpoints();
 app.MapFacturacionEndpoints();
 
 await AuthenticationEndpoints.BootstrapAdminAsync(app.Services, app.Configuration, app.Environment);
+
+SmtpEmailService.AdvertirSiNoConfigurado(app.Configuration, app.Logger);
 
 app.Run();
 

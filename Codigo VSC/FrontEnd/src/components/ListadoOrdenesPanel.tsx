@@ -105,11 +105,7 @@ export function ListadoOrdenesPanel({
         setCargandoClientes(true);
         const resultado = await buscarClientes(textoCliente, 1, 20);
         if (!activo) return;
-
-
         setClientes(resultado.clientes);
-        const lista = Array.isArray(resultado) ? resultado : (resultado.clientes || resultado.items || []);
-        setClientes(lista);
       } catch {
         // silencioso
       } finally {
