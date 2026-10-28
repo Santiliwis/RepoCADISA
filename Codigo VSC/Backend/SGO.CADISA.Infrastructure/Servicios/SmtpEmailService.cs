@@ -60,7 +60,9 @@ public sealed class SmtpEmailService(
         mensaje.Body = new TextPart("html") { Text = cuerpoHtml };
 
         // Sin límite, una configuración errónea deja la pantalla en "Enviando…" hasta dos minutos.
-        using var client = new SmtpClient { Timeout = 15000 };
+        // La revocación del certificado se consulta en línea y falla en redes que bloquean ese servicio
+        // (antivirus, proxy o red universitaria). Se sigue validando la cadena y el nombre del servidor.
+        using var client = new SmtpClient { Timeout = 15000, CheckCertificateRevocation = false };
         var socketOptions = enableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
         await client.ConnectAsync(host, port, socketOptions, cancellationToken);
         if (!string.IsNullOrWhiteSpace(user))
