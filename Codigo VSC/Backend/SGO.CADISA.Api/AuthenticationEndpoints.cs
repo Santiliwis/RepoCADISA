@@ -78,7 +78,7 @@ public static class AuthenticationEndpoints
         LoginRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery))
+        if (!await antiforgery.IsRequestValidAsync(http))
         {
             return Results.BadRequest();
         }
@@ -120,7 +120,7 @@ public static class AuthenticationEndpoints
 
     private static async Task<IResult> LogoutAsync(HttpContext http, IAntiforgery antiforgery)
     {
-        if (!await ValidCsrfAsync(http, antiforgery))
+        if (!await antiforgery.IsRequestValidAsync(http))
         {
             return Results.BadRequest();
         }
@@ -133,7 +133,7 @@ public static class AuthenticationEndpoints
         ActivateRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery))
+        if (!await antiforgery.IsRequestValidAsync(http))
         {
             return Results.BadRequest();
         }
@@ -195,7 +195,7 @@ public static class AuthenticationEndpoints
         CadisaDbContext db, IEmailService emailService, IConfiguration configuration,
         ILogger<Program> logger, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery))
+        if (!await antiforgery.IsRequestValidAsync(http))
         {
             return Results.BadRequest();
         }
@@ -262,7 +262,7 @@ public static class AuthenticationEndpoints
         ResetPasswordRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery))
+        if (!await antiforgery.IsRequestValidAsync(http))
         {
             return Results.BadRequest();
         }
@@ -396,7 +396,7 @@ public static class AuthenticationEndpoints
         CadisaDbContext db, ClaimsPrincipal principal, IEmailService emailService,
         IConfiguration configuration, ILogger<Program> logger, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await antiforgery.IsRequestValidAsync(http)) return Results.BadRequest();
 
         var cedula = request.Cedula?.Trim() ?? string.Empty;
         var nombre = request.Nombre?.Trim() ?? string.Empty;
@@ -486,7 +486,7 @@ public static class AuthenticationEndpoints
         int id, AssignRoleRequest request, HttpContext http, IAntiforgery antiforgery,
         CadisaDbContext db, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery)) return Results.BadRequest();
+        if (!await antiforgery.IsRequestValidAsync(http)) return Results.BadRequest();
         if (!ValidacionesUsuario.EsRolValido(request.Role, AllowedRoles))
             return Results.BadRequest(new
             {
@@ -560,7 +560,7 @@ public static class AuthenticationEndpoints
         ClaimsPrincipal principal, IEmailService emailService, IConfiguration configuration,
         ILogger<Program> logger, CancellationToken cancellationToken)
     {
-        if (!await ValidCsrfAsync(http, antiforgery))
+        if (!await antiforgery.IsRequestValidAsync(http))
         {
             return Results.BadRequest();
         }
@@ -634,12 +634,6 @@ public static class AuthenticationEndpoints
 
     private static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-
-    private static async Task<bool> ValidCsrfAsync(HttpContext http, IAntiforgery antiforgery)
-    {
-        try { await antiforgery.ValidateRequestAsync(http); return true; }
-        catch (AntiforgeryValidationException) { return false; }
-    }
 
     public static async Task BootstrapAdminAsync(IServiceProvider services, IConfiguration configuration,
         IWebHostEnvironment environment)

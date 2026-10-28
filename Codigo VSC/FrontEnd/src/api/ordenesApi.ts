@@ -161,7 +161,7 @@ export type DetalleSeguimientoOrdenServicio = OrdenServicioDetalle & {
   documentos: DocumentoOrdenServicio[];
 };
 
-// 🔥 RM-05-01: Tipos para asignar técnico
+// RM-05-01: Tipos para asignar técnico
 export type AsignarTecnicoRequest = {
   tecnicoId: number;
   motivo?: string | null;
@@ -178,7 +178,7 @@ export type AsignarTecnicoResponse = {
   tecnicoAnterior: string | null;
 };
 
-// 🔥 RM-05-01: Tipo para el dropdown de técnicos
+// RM-05-01: Tipo para el dropdown de técnicos
 export type TecnicoDisponible = {
   empleadoId: number;
   nombre: string;
@@ -281,7 +281,7 @@ export async function obtenerDetalleSeguimientoOrden(
   );
 }
 
-// 🔥 RM-05-01: Asignar o reasignar técnico a una orden
+// RM-05-01: Asignar o reasignar técnico a una orden
 export async function asignarTecnico(
   ordenCompletaId: number,
   request: AsignarTecnicoRequest
@@ -322,10 +322,24 @@ export async function asignarTecnico(
   return datos as AsignarTecnicoResponse;
 }
 
-// 🔥 RM-05-01: Obtener la lista de técnicos activos para el dropdown
+// RM-05-01: Obtener la lista de técnicos activos para el dropdown
 export async function obtenerTecnicosActivos(): Promise<TecnicoDisponible[]> {
   const response = await fetch(
     `${API_URL}/api/ordenes/tecnicos-disponibles`,
+    { credentials: "same-origin" }
+  );
+
+  if (!response.ok) {
+    return [];
+  }
+
+  return response.json();
+}
+
+// Estados reales de las órdenes (Codigo BD/EstadosOrdenes.sql) para el filtro.
+export async function obtenerEstadosOrden(): Promise<string[]> {
+  const response = await fetch(
+    `${API_URL}/api/ordenes/estados`,
     { credentials: "same-origin" }
   );
 
@@ -516,6 +530,7 @@ export async function obtenerOrden(
 
 export async function descargarPdfOrden(
   id: number | string,
+  numeroOrden: string,
 ): Promise<void> {
   const response = await fetch(
     `/api/ordenes/${id}/exportar`,
@@ -536,7 +551,7 @@ export async function descargarPdfOrden(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `orden-${id}.pdf`;
+  a.download = `orden-${numeroOrden}.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();

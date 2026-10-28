@@ -95,6 +95,32 @@
       background: #eee;
     }
 
+/* RQNF-008: en pantallas angostas (no al imprimir) la tabla se desplaza dentro de
+   su propio espacio y los botones miden 44 px. */
+@media screen and (max-width: 620px) {
+  .documento-orden {
+    padding: 16px;
+  }
+
+  .doc-header {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .doc-meta p {
+    text-align: left;
+  }
+
+  .doc-tabla {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .doc-footer button {
+    min-height: 44px;
+  }
+}
+
 @media print {
   nav, aside, header.app-header, footer.app-footer,
   .sidebar, .topbar, .no-print {

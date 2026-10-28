@@ -14,6 +14,10 @@ import { getSystemStatus } from "./api/systemApi";
 import { AppLayout } from "./components/AppLayout";
 import { AppLoading } from "./components/AppLoading";
 
+import { normalizarRol } from "./utils/roles";
+
+import FacturacionPanel from "./components/FacturacionPanel";
+
 import { modules } from "./modules";
 
 import { ActivatePage } from "./pages/ActivatePage";
@@ -96,10 +100,7 @@ async function requireServiceAccess() {
 
 async function requireOrderAccess() {
   const session = await requireSession();
-  const role = session.role
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("es");
+  const role = normalizarRol(session.role);
 
   if (!["administrador", "operaciones", "tecnico"].includes(role)) {
     throw redirect("/");
@@ -229,6 +230,13 @@ export const routes: RouteObject[] = [
         path: "ordenes",
         loader: requireOrderAccess,
         element: <OrdenesPage />,
+      },
+
+      // 👇 NUEVA RUTA AGREGADA AQUÍ 👇
+      {
+        path: "facturacion",
+        loader: requireAdmin,
+        element: <FacturacionPanel />,
       },
 
       {

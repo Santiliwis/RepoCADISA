@@ -5,7 +5,7 @@ using System.Security.Claims;
 
 namespace SGO.CADISA.Api;
 
-public static class UsuarioEndpoint
+public static class UsuarioEndpoints
 {
     public sealed record CambiarContraseñaRequest(
         string ContraseñaActual,
@@ -53,8 +53,7 @@ public static class UsuarioEndpoint
             IAntiforgery antiforgery,
             CancellationToken cancellationToken) =>
         {
-            try { await antiforgery.ValidateRequestAsync(http); }
-            catch (AntiforgeryValidationException) { return Results.BadRequest(); }
+            if (!await antiforgery.IsRequestValidAsync(http)) return Results.BadRequest();
 
             var usuarioIdTexto = usuarioAutenticado.FindFirstValue(
                 ClaimTypes.NameIdentifier)

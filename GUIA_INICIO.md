@@ -33,6 +33,8 @@ No ejecutar estos comandos desde `C:\Windows\System32`. Cada integrante debe cam
 
 ### Crear la base de datos
 
+Todos los comandos que ejecutan un archivo `.sql` llevan `-f 65001`. Sin esa opción, `sqlcmd` lee los scripts (guardados en UTF-8) como ANSI y guarda las tildes mal, por ejemplo `San SebastiÃ¡n` en vez de `San Sebastián`. SSMS no tiene este problema.
+
 Comprobar si `CADISADB` ya existe:
 
 ```powershell
@@ -42,25 +44,38 @@ sqlcmd -S ".\SQLEXPRESS" -E -C -b -Q "SELECT DB_ID(N'CADISADB') AS DatabaseId;"
 Si el resultado es `NULL`, crearla ejecutando el script una sola vez:
 
 ```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Tablas"
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Tablas"
 ```
 
 Si `CADISADB` ya existe con el esquema anterior, actualizar solo las tablas de acceso. El script puede repetirse sin duplicar roles ni estados y se detiene si encuentra usuarios antiguos que necesitan conversión manual:
 
 ```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Sprint1Seguridad.sql"
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Sprint1Seguridad.sql"
 ```
 
 Para usar **Clientes** en una base nueva o anterior, ejecutar también el script de Roberto. Añade las columnas de registro y búsqueda que no están en `Tablas` y carga provincias, cantones, distritos y condiciones de pago. Revisar el respaldo de la base antes de ejecutarlo sobre datos existentes:
 
 ```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RM-02-01_Clientes.sql"
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RM-02-01_Clientes.sql"
 ```
 
-Para habilitar **Agenda**, ejecutar el script que crea el vínculo entre técnicos y categorías de servicio:
+Para habilitar **Servicios**, **Órdenes** y **Agenda** (Sprint 2), ejecutar los scripts restantes en este orden. Todos se pueden repetir sin duplicar datos; el ciclo se detiene en el primero que falle:
 
 ```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RM-04-03_EspecialidadesTecnicos.sql"
+$bd = "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD"
+foreach ($f in "Sprint2RecuperacionContrasena.sql","RegistrarServicios.sql","OrdenesServicio.sql","EstadosOrdenes.sql","ActualizarServicios.sql","RM-04-02_HistorialOrdenEstado.sql","HistorialTecnicoOrden.sql","RM-04-03_EspecialidadesTecnicos.sql","EstadosEmpleados.sql","RQNF005_IndicesBusquedaClientes.sql","RQNF005_IndicesOrdenes.sql") { Write-Host "== $f"; sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "$bd\$f"; if (-not $?) { Write-Host "FALLO en $f"; break } }
+```
+
+Si los scripts se ejecutaron antes sin `-f 65001` y aparecen textos como `EscazÃº`, repararlos una vez (solo cambia las filas dañadas y se puede repetir):
+
+```powershell
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RepararTildes.sql"
+```
+
+Opcional, para desarrollo local: cargar 5 clientes, 5 técnicos, 5 servicios y 5 órdenes ficticias. Se ejecuta una sola vez; si ya existen los datos demo, se detiene sin insertar nada:
+
+```powershell
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Pruebas\Demo_5Clientes_5Tecnicos_5Ordenes.sql"
 ```
 
 Para una instancia predeterminada de SQL Server Developer, cambiar `-S ".\SQLEXPRESS"` por `-S "localhost"`.
@@ -131,13 +146,13 @@ En cada ventana de la API y del frontend presionar `Ctrl+C`.
 
 Cada integrante debe poder mostrar estos cuatro resultados en su propia computadora.
 
-Base de datos con las 38 tablas (después de aplicar el script de Agenda):
+Base de datos con todos los scripts de la sección 2 aplicados:
 
 ```powershell
 sqlcmd -S ".\SQLEXPRESS" -E -C -b -d CADISADB -Q "SELECT COUNT(*) AS Tablas FROM sys.tables; SELECT COUNT(*) AS ClavesForaneas FROM sys.foreign_keys;"
 ```
 
-Resultado esperado: 38 tablas y 62 claves foráneas.
+Resultado esperado: 41 tablas. Con los datos demo cargados, 77 claves foráneas.
 
 Compilación y pruebas del backend:
 

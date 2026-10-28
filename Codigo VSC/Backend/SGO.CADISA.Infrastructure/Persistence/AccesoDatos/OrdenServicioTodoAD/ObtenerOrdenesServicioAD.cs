@@ -51,7 +51,7 @@ public sealed class ObtenerOrdenesServicioAD(
                 && orden.NumeroOrden == numeroOrden);
         }
 
-        // 🔥 CORREGIDO: Filtro de fecha exacta (busca desde las 00:00 hasta las 23:59 de ese día)
+        // Filtro de fecha exacta (busca desde las 00:00 hasta las 23:59 de ese día)
         if (request.FechaInicio.HasValue)
         {
             var fechaInicio = request.FechaInicio.Value.Date;
@@ -77,11 +77,19 @@ public sealed class ObtenerOrdenesServicioAD(
         var totalRegistros = await query.CountAsync(cancellationToken);
         var skip = (request.Pagina - 1) * request.TamanoPagina;
 
-        var ordenes = await query
+        // RQNF-005: primero se pagina solo por ID. Si la proyección con subconsultas va
+        // en la misma consulta, SQL Server la calcula para todas las filas antes de saltar.
+        var idsPagina = await query
             .OrderByDescending(orden => orden.Fecha)
             .ThenByDescending(orden => orden.OrdenCompletaID)
             .Skip(skip)
             .Take(request.TamanoPagina)
+            .Select(orden => orden.OrdenCompletaID)
+            .ToListAsync(cancellationToken);
+
+        var resumenes = await dbContext.OrdenesCompletas
+            .AsNoTracking()
+            .Where(orden => idsPagina.Contains(orden.OrdenCompletaID))
             .Select(orden => new OrdenServicioResumenResponse
             {
                 OrdenCompletaID = orden.OrdenCompletaID,
@@ -118,6 +126,10 @@ public sealed class ObtenerOrdenesServicioAD(
                 ).FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
+
+        var ordenes = idsPagina
+            .Join(resumenes, id => id, resumen => resumen.OrdenCompletaID, (_, resumen) => resumen)
+            .ToList();
 
         var totalPaginas = (int)(((long)totalRegistros + request.TamanoPagina - 1)
             / request.TamanoPagina);
@@ -217,7 +229,7 @@ public sealed class ObtenerOrdenesServicioAD(
             .Select(usuario => usuario.EmployeeId)
             .FirstOrDefaultAsync(cancellationToken);
 
-    // 🔥 RM-05-01 - Asignar / Reasignar técnico
+    // RM-05-01 - Asignar / Reasignar técnico
     public async Task<AsignarTecnicoResponse> AsignarTecnicoAsync(
         int ordenCompletaId,
         AsignarTecnicoRequest request,
@@ -250,8 +262,7 @@ public sealed class ObtenerOrdenesServicioAD(
 
         var nombreEstadoActual = estadoActual?.NombreEstado ?? string.Empty;
 
-        if (nombreEstadoActual.Equals("Terminada", StringComparison.OrdinalIgnoreCase)
-            || nombreEstadoActual.Equals("Cancelada", StringComparison.OrdinalIgnoreCase))
+        if (EstadosOrden.EsFinal(nombreEstadoActual))
         {
             respuesta.Exitoso = false;
             respuesta.Mensaje = "La orden ya está finalizada y no se puede modificar.";
@@ -311,8 +322,6 @@ public sealed class ObtenerOrdenesServicioAD(
         // 5. Validar CHOQUE DE HORARIO
         if (orden.Fecha.HasValue && orden.HoraInicio.HasValue)
         {
-            var estadosFinales = new[] { "Terminada", "Cancelada" };
-
             var choque = await (
                 from asignacion in dbContext.TechnicianOrders.AsNoTracking()
                 join otraOrden in dbContext.OrdenesCompletas.AsNoTracking()
@@ -323,7 +332,7 @@ public sealed class ObtenerOrdenesServicioAD(
                     && otraOrden.OrdenCompletaID != ordenCompletaId
                     && otraOrden.Fecha == orden.Fecha
                     && otraOrden.HoraInicio == orden.HoraInicio
-                    && !estadosFinales.Contains(estadoOtra.NombreEstado)
+                    && !EstadosOrden.Finales.Contains(estadoOtra.NombreEstado)
                 select otraOrden.OrdenCompletaID
             ).AnyAsync(cancellationToken);
 
@@ -373,7 +382,7 @@ public sealed class ObtenerOrdenesServicioAD(
             }
         }
 
-        // 8. REGISTRAR EN LA NUEVA TABLA (HistorialTecnicoOrden) 🔥
+        // 8. REGISTRAR EN LA NUEVA TABLA (HistorialTecnicoOrden)
         dbContext.TechnicianOrderHistory.Add(new TechnicianOrderHistory
         {
             OrderId = ordenCompletaId,

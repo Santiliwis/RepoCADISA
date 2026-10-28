@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
+import { OrdenAcciones } from "./OrdenAcciones";
+import { claseEstadoOrden, esEstadoCerrado } from "../utils/estadosOrden";
+import { dineroLegible, fechaLegible } from "../utils/formato";
 
 import {
   asignarTecnico,
   obtenerDetalleSeguimientoOrden,
+  obtenerEstadosOrden,
   obtenerOrdenesServicio,
   obtenerTecnicosActivos,
   type DetalleSeguimientoOrdenServicio,
@@ -18,41 +22,22 @@ import {
   type ClienteBusquedaResultado,
 } from "../api/clientesApi";
 
+import { OrdenAcciones } from "./OrdenAcciones";
+
 type Props = {
   puedeGestionar: boolean;
+  puedeExportar: boolean;
   esTecnico: boolean;
-  onCrear: () => void;
   onModificar: (numeroOrden: string) => void;
 };
 
-const ESTADOS_DISPONIBLES = ["Pendiente", "En Proceso", "Terminada", "Cancelada"];
-const ESTADOS_NO_EDITABLES = ["Terminada", "Cancelada", "Finalizada"];
-
-function fechaLegible(fecha: string | null): string {
-  if (!fecha) return "Fecha no registrada";
-  const valor = new Date(fecha);
-  if (Number.isNaN(valor.getTime())) return fecha;
-
-  return new Intl.DateTimeFormat("es-CR", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(valor);
-}
-
-function dineroLegible(valor: number | null): string {
-  if (valor === null) return "No disponible";
-  return new Intl.NumberFormat("es-CR", {
-    style: "currency",
-    currency: "CRC",
-  }).format(valor);
-}
 
 const filtrosVacios: FiltrosOrdenesServicio = {};
 
 export function ListadoOrdenesPanel({
   puedeGestionar,
+  puedeExportar,
   esTecnico,
-  onCrear,
   onModificar,
 }: Props) {
   const [ordenes, setOrdenes] = useState<OrdenServicioResumen[]>([]);
@@ -75,7 +60,7 @@ export function ListadoOrdenesPanel({
   const [cargandoClientes, setCargandoClientes] = useState(false);
   const [textoCliente, setTextoCliente] = useState("");
 
-  // 🔥 RM-05-01: Modal de asignación de técnico
+  // RM-05-01: Modal de asignación de técnico
   const [tecnicos, setTecnicos] = useState<TecnicoDisponible[]>([]);
   const [cargandoTecnicos, setCargandoTecnicos] = useState(false);
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -87,12 +72,31 @@ export function ListadoOrdenesPanel({
   const [mensajeModal, setMensajeModal] = useState("");
   const [exitoMensaje, setExitoMensaje] = useState("");
   const [refrescar, setRefrescar] = useState(0);
+  const [estadosDisponibles, setEstadosDisponibles] = useState<string[]>([]);
+  const tituloDetalleRef = useRef<HTMLHeadingElement>(null);
 
-  // 🔥 MEJORA: Buscar clientes en tiempo real mientras se escribe
+  // 2.11: al abrir un detalle, llevar la vista hasta él y el foco a su título
+  // (en celular el detalle queda debajo de la lista).
+  useEffect(() => {
+    if (!ordenSeleccionada) return;
+    tituloDetalleRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    tituloDetalleRef.current?.focus({ preventScroll: true });
+  }, [ordenSeleccionada]);
+
+  useEffect(() => {
+    let activo = true;
+    void obtenerEstadosOrden().then((estados) => {
+      if (activo) setEstadosDisponibles(estados);
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  // Buscar clientes en tiempo real mientras se escribe
   useEffect(() => {
     let activo = true;
 
-    // Si el texto está vacío, limpiamos la lista
     if (!textoCliente.trim()) {
       setClientes([]);
       return;
@@ -101,11 +105,13 @@ export function ListadoOrdenesPanel({
     async function buscar() {
       try {
         setCargandoClientes(true);
-        // Buscamos en el backend usando el texto que el usuario escribió
         const resultado = await buscarClientes(textoCliente, 1, 20);
         if (!activo) return;
 
+
         setClientes(resultado.clientes);
+        const lista = Array.isArray(resultado) ? resultado : (resultado.clientes || resultado.items || []);
+        setClientes(lista);
       } catch {
         // silencioso
       } finally {
@@ -113,7 +119,6 @@ export function ListadoOrdenesPanel({
       }
     }
 
-    // Pequeño retraso (debounce) para no saturar el backend en cada tecla
     const timeoutId = setTimeout(() => {
       void buscar();
     }, 300);
@@ -175,19 +180,18 @@ export function ListadoOrdenesPanel({
     actualizarFiltro("clienteId", cliente ? cliente.clienteID : undefined);
   }
 
-  // 🔥 MEJORA: Busca por coincidencia parcial (ej. "Luisa" encuentra "Luisa Venegas")
+
+
   function buscar() {
     let clienteIdFinal = filtros.clienteId;
 
     if (textoCliente.trim() && !clienteIdFinal) {
       const query = textoCliente.toLowerCase().trim();
-      // Buscamos clientes que contengan el texto escrito
       const coincidencias = clientes.filter((c) =>
         c.nombre.toLowerCase().includes(query)
       );
 
       if (coincidencias.length === 1) {
-        // Si hay un solo resultado, lo asignamos automáticamente
         clienteIdFinal = coincidencias[0].clienteID;
       } else if (coincidencias.length > 1) {
         setError("Hay varios clientes que coinciden con ese nombre. Por favor, sea más específico o selecciónelo de la lista.");
@@ -265,6 +269,15 @@ export function ListadoOrdenesPanel({
     }
   }
 
+  useEffect(() => {
+    if (!modalAbierto) return;
+    const cerrarConEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cerrarModal();
+    };
+    window.addEventListener("keydown", cerrarConEscape);
+    return () => window.removeEventListener("keydown", cerrarConEscape);
+  }, [modalAbierto]);
+
   function cerrarModal() {
     setModalAbierto(false);
     setOrdenParaAsignar(null);
@@ -325,7 +338,7 @@ export function ListadoOrdenesPanel({
   );
 
   function puedeAsignarTecnico(orden: OrdenServicioResumen): boolean {
-    return puedeGestionar && !ESTADOS_NO_EDITABLES.includes(orden.estado);
+    return puedeGestionar && !esEstadoCerrado(orden.estado);
   }
 
   function esReasignacion(orden: OrdenServicioResumen): boolean {
@@ -333,23 +346,7 @@ export function ListadoOrdenesPanel({
   }
 
   return (
-    <section className="order-tracking">
-      <header className="order-tracking-heading">
-        <div>
-          <span className="eyebrow">OPERACIONES · SEGUIMIENTO</span>
-          <h2>Órdenes de servicio</h2>
-          <p>
-            Consulte el avance de los trabajos, revise su detalle y dé
-            seguimiento a cada orden.
-          </p>
-        </div>
-        {puedeGestionar && (
-          <button type="button" className="primary-button" onClick={onCrear}>
-            Crear orden
-          </button>
-        )}
-      </header>
-
+    <section className="order-tracking" aria-label="Listado de órdenes">
       <div className="order-filters-card">
         <div className="order-filters-header">
           <h3>Filtros de búsqueda</h3>
@@ -419,7 +416,7 @@ export function ListadoOrdenesPanel({
               }
             >
               <option value="">Todos los estados</option>
-              {ESTADOS_DISPONIBLES.map((estado) => (
+              {estadosDisponibles.map((estado) => (
                 <option key={estado} value={estado}>
                   {estado}
                 </option>
@@ -476,7 +473,7 @@ export function ListadoOrdenesPanel({
       )}
 
       {error && (
-        <div className="inline-error" role="alert" style={{ marginBottom: "1rem" }}>
+        <div className="inline-error separado" role="alert">
           {error}
         </div>
       )}
@@ -525,15 +522,16 @@ export function ListadoOrdenesPanel({
               <tbody>
                 {ordenes.map((orden) => (
                   <tr key={orden.ordenCompletaID}>
-                    <td>
+                    {/* data-label: en celular cada fila se muestra como tarjeta con etiquetas */}
+                    <td className="celda-numero">
                       <strong>{orden.numeroOrden}</strong>
                     </td>
-                    <td>{orden.clienteNombre}</td>
-                    <td>{fechaLegible(orden.fechaServicio)}</td>
-                    <td>{orden.tecnicoNombre ?? "Sin asignar"}</td>
-                    <td>{dineroLegible(orden.montoEstimado)}</td>
-                    <td>
-                      <span className="order-state-pill">{orden.estado}</span>
+                    <td className="celda-cliente" data-label="Cliente">{orden.clienteNombre}</td>
+                    <td data-label="Fecha">{fechaLegible(orden.fechaServicio)}</td>
+                    <td data-label="Técnico">{orden.tecnicoNombre ?? "Sin asignar"}</td>
+                    <td data-label="Monto">{dineroLegible(orden.montoEstimado)}</td>
+                    <td className="celda-estado">
+                      <span className={claseEstadoOrden(orden.estado)}>{orden.estado}</span>
                     </td>
                     <td className="order-row-actions">
                       <button
@@ -614,19 +612,24 @@ export function ListadoOrdenesPanel({
           aria-labelledby="detalleOrdenTitulo"
         >
           <div className="order-detail-heading">
-            <h3 id="detalleOrdenTitulo">
+            <h3 id="detalleOrdenTitulo" ref={tituloDetalleRef} tabIndex={-1}>
               {ordenSeleccionada
                 ? `Detalle · ${ordenSeleccionada.numeroOrden}`
                 : "Detalle de la orden"}
             </h3>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setOrdenSeleccionada(null)}
-              disabled={cargandoDetalle}
-            >
-              Cerrar detalle
-            </button>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              {/* 👇 2. AQUÍ ESTÁ EL BOTÓN DE ACCIONES (FACTURA, PDF, IMPRIMIR) 👇 */}
+              {ordenSeleccionada && <OrdenAcciones ordenId={ordenSeleccionada.ordenCompletaID} />}
+
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setOrdenSeleccionada(null)}
+                disabled={cargandoDetalle}
+              >
+                Cerrar detalle
+              </button>
+            </div>
           </div>
           {cargandoDetalle && (
             <p role="status">Cargando detalle de la orden...</p>
@@ -635,6 +638,12 @@ export function ListadoOrdenesPanel({
             <div className="inline-error" role="alert">
               {errorDetalle}
             </div>
+          )}
+          {ordenSeleccionada && puedeExportar && (
+            <OrdenAcciones
+              ordenId={ordenSeleccionada.ordenCompletaID}
+              numeroOrden={ordenSeleccionada.numeroOrden}
+            />
           )}
           {ordenSeleccionada && (
             <div className="order-detail-content">
@@ -645,7 +654,11 @@ export function ListadoOrdenesPanel({
                 </div>
                 <div>
                   <span>Estado</span>
-                  <strong>{ordenSeleccionada.estado}</strong>
+                  <strong>
+                    <span className={claseEstadoOrden(ordenSeleccionada.estado)}>
+                      {ordenSeleccionada.estado}
+                    </span>
+                  </strong>
                 </div>
                 <div>
                   <span>Fecha y hora</span>
@@ -793,41 +806,26 @@ export function ListadoOrdenesPanel({
       )}
 
       {/* ============================================== */}
-      {/* 🔥 RM-05-01: MODAL DE ASIGNAR / REASIGNAR     */}
+      {/* RM-05-01: MODAL DE ASIGNAR / REASIGNAR     */}
       {/* ============================================== */}
       {modalAbierto && ordenParaAsignar && (
         <div
           className="modal-backdrop"
           onClick={cerrarModal}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-          }}
         >
           <div
             className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-asignar-tecnico"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              background: "#fff",
-              borderRadius: 12,
-              padding: 24,
-              maxWidth: 500,
-              width: "90%",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
           >
-            <h3 style={{ marginTop: 0, marginBottom: 4 }}>
+            <h3 id="titulo-asignar-tecnico">
               {esReasignacion(ordenParaAsignar)
                 ? "Reasignar técnico"
                 : "Asignar técnico"}
             </h3>
-            <p style={{ marginTop: 0, color: "#647071", fontSize: 13 }}>
+            <p className="modal-subtitulo">
               Orden <strong>{ordenParaAsignar.numeroOrden}</strong>
               {esReasignacion(ordenParaAsignar) && (
                 <>
@@ -838,18 +836,18 @@ export function ListadoOrdenesPanel({
             </p>
 
             {exitoMensaje && (
-              <div className="inline-success" style={{ marginBottom: 12 }}>
+              <div className="inline-success separado">
                 {exitoMensaje}
               </div>
             )}
 
             {mensajeModal && (
-              <div className="inline-error" style={{ marginBottom: 12 }}>
+              <div className="inline-error separado">
                 {mensajeModal}
               </div>
             )}
 
-            <div className="form-field" style={{ marginBottom: 16 }}>
+            <div className="form-field modal-campo">
               <label htmlFor="modal-tecnico">Técnico</label>
               <select
                 id="modal-tecnico"
@@ -875,7 +873,7 @@ export function ListadoOrdenesPanel({
             </div>
 
             {esReasignacion(ordenParaAsignar) && (
-              <div className="form-field" style={{ marginBottom: 16 }}>
+              <div className="form-field modal-campo">
                 <label htmlFor="modal-motivo">
                   Motivo de la reasignación *
                 </label>
@@ -890,14 +888,7 @@ export function ListadoOrdenesPanel({
               </div>
             )}
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 10,
-                marginTop: 20,
-              }}
-            >
+            <div className="modal-acciones">
               <button
                 type="button"
                 className="secondary-button"

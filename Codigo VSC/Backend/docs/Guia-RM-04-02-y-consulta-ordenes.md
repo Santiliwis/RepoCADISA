@@ -28,20 +28,23 @@ El listado está paginado y permite filtrar por número de orden, cliente, fecha
 
 ### Secuencia para una base nueva
 
-Ejecuta en SSMS, en este orden:
+Ejecuta en SSMS, en este orden. Si usas `sqlcmd`, agrega siempre `-f 65001` (ver la sección 2 de `GUIA_INICIO.md`); sin esa opción las tildes se guardan mal.
 
 1. `Codigo BD/Tablas`
 2. `Codigo BD/RM-02-01_Clientes.sql`
 3. `Codigo BD/Sprint1Seguridad.sql`
 4. `Codigo BD/Sprint2RecuperacionContrasena.sql`
 5. `Codigo BD/RegistrarServicios.sql`
-6. `Codigo BD/OrdenesServicio.sql`
+6. `Codigo BD/OrdenesServicio.sql` y después `Codigo BD/EstadosOrdenes.sql` (estados de las órdenes)
 7. `Codigo BD/ActualizarServicios.sql`
 8. `Codigo BD/RM-04-02_HistorialOrdenEstado.sql`
-9. `Codigo BD/Pruebas/Demo_5Clientes_5Tecnicos_5Ordenes.sql`, si necesitas datos ficticios locales.
-10. `Codigo BD/RQNF005_IndicesBusquedaClientes.sql`, opcional, para optimizar búsquedas de clientes.
+9. `Codigo BD/HistorialTecnicoOrden.sql`
+10. `Codigo BD/RM-04-03_EspecialidadesTecnicos.sql`
+11. `Codigo BD/EstadosEmpleados.sql`
+12. `Codigo BD/RQNF005_IndicesBusquedaClientes.sql` y `Codigo BD/RQNF005_IndicesOrdenes.sql`, índices de clientes y de órdenes.
+13. `Codigo BD/Pruebas/Demo_5Clientes_5Tecnicos_5Ordenes.sql`, si necesitas datos ficticios locales.
 
-`Codigo BD/CorregirNombresRoles.sql` es opcional y solo se usa si los nombres de roles quedaron mal codificados. `Codigo BD/RM-04-01_OrdenesServicio.sql` está vacío; para el esquema de órdenes se usa `OrdenesServicio.sql`.
+`Codigo BD/RepararTildes.sql` es opcional y solo se usa si distritos o estados muestran textos como `EscazÃº`. `Codigo BD/CorregirNombresRoles.sql` es opcional y solo se usa si los nombres de roles quedaron mal codificados.
 
 ### Para la base local que ya estás usando
 

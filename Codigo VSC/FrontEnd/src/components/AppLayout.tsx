@@ -1,5 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Link,
   NavLink,
   Outlet,
   useLoaderData,
@@ -19,7 +20,6 @@ interface NavItem {
   icon: IconName;
   end?: boolean;
   roles?: string[];
-  alsoActiveOn?: string;
 }
 
 const gestion = ["Administrador", "Operaciones"];
@@ -29,14 +29,20 @@ const navItems: NavItem[] = [
   { to: "/usuarios", label: "Usuarios", icon: "users", end: true, roles: ["Administrador"] },
   { to: "/clientes", label: "Clientes", icon: "clients", roles: gestion },
   { to: "/servicios", label: "Servicios", icon: "services", roles: gestion },
-  { to: "/ordenes", label: "Órdenes", icon: "orders", roles: gestion },
+
+  { to: "/ordenes", label: "Órdenes", icon: "orders", roles: [...gestion, "Técnico"] },
   { to: "/agenda", label: "Agenda", icon: "calendar", roles: gestion },
+  { to: "/ordenes", label: "Órdenes", icon: "orders", roles: gestion },
+  { to: "/facturacion", label: "Facturación", icon: "orders", roles: ["Administrador"] },
   { to: "/mi-cuenta", label: "Mi cuenta", icon: "account", alsoActiveOn: "/usuarios/cambiar-contraseña" },
+
 ];
 
 const extraTitles: Record<string, string> = {
   "/estado": "Estado del sistema",
+  "/mi-cuenta": "Mi cuenta",
   "/usuarios/cambiar-contraseña": "Cambiar contraseña",
+  "/facturacion": "Facturación",
 };
 
 const compactQuery = "(max-width: 900px)";
@@ -96,10 +102,16 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const [barraInicioExpandidaEn, setBarraInicioExpandidaEn] = useState<string | null>(null);
+  const [perfilAbierto, setPerfilAbierto] = useState(false);
+  const perfilRef = useRef<HTMLDivElement>(null);
 
   const drawerOpen = compact && menuOpen;
-  const railCollapsed = !compact && collapsed;
   const currentPath = decodeURIComponent(location.pathname);
+  const enInicio = currentPath === "/";
+  const railCollapsed = !compact && (
+    enInicio ? barraInicioExpandidaEn !== location.key : collapsed
+  );
 
   useEffect(() => {
     if (!drawerOpen) {
@@ -118,9 +130,39 @@ export function AppLayout() {
       window.removeEventListener("keydown", closeOnEscape);
   }, [drawerOpen]);
 
+  useEffect(() => {
+    if (!perfilAbierto) {
+      return;
+    }
+
+    const cerrarAlTocarFuera = (event: MouseEvent) => {
+      if (!perfilRef.current?.contains(event.target as Node)) {
+        setPerfilAbierto(false);
+      }
+    };
+    const cerrarConEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPerfilAbierto(false);
+      }
+    };
+
+    document.addEventListener("mousedown", cerrarAlTocarFuera);
+    window.addEventListener("keydown", cerrarConEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", cerrarAlTocarFuera);
+      window.removeEventListener("keydown", cerrarConEscape);
+    };
+  }, [perfilAbierto]);
+
   function toggleNavigation() {
     if (compact) {
       setMenuOpen((open) => !open);
+      return;
+    }
+
+    if (enInicio) {
+      setBarraInicioExpandidaEn(railCollapsed ? location.key : null);
       return;
     }
 
@@ -153,19 +195,23 @@ export function AppLayout() {
     }
   }
 
+
+  function linkClass({ isActive }: { isActive: boolean }) {
+    return isActive ? "nav-link active" : "nav-link";
   function linkClass(item: NavItem) {
     return (
       { isActive }: { isActive: boolean }
     ) =>
       isActive ||
-      (
-        item.alsoActiveOn &&
-        currentPath.startsWith(
-          item.alsoActiveOn
+        (
+          item.alsoActiveOn &&
+          currentPath.startsWith(
+            item.alsoActiveOn
+          )
         )
-      )
         ? "nav-link active"
         : "nav-link";
+
   }
 
   const visibleItems =
@@ -177,11 +223,10 @@ export function AppLayout() {
 
   return (
     <div
-      className={
-        railCollapsed
-          ? "app-shell collapsed"
-          : "app-shell"
-      }
+      className={[
+        "app-shell",
+        railCollapsed && "collapsed",
+      ].filter(Boolean).join(" ")}
     >
       <aside
         id="barra-lateral"
@@ -233,7 +278,7 @@ export function AppLayout() {
               key={item.to}
               to={item.to}
               end={item.end}
-              className={linkClass(item)}
+              className={linkClass}
               title={
                 railCollapsed
                   ? item.label
@@ -256,11 +301,7 @@ export function AppLayout() {
           {session.role === "Administrador" && (
             <NavLink
               to="/estado"
-              className={linkClass({
-                to: "/estado",
-                label: "Estado del sistema",
-                icon: "status",
-              })}
+              className={linkClass}
               title={
                 railCollapsed
                   ? "Estado del sistema"
@@ -306,12 +347,12 @@ export function AppLayout() {
             aria-expanded={
               compact
                 ? menuOpen
-                : !collapsed
+                : !railCollapsed
             }
             aria-label={
               compact
                 ? "Abrir menú"
-                : collapsed
+                : railCollapsed
                   ? "Expandir barra lateral"
                   : "Contraer barra lateral"
             }
@@ -341,38 +382,85 @@ export function AppLayout() {
             </strong>
           </div>
 
-          <div className="account-menu">
-            <span
-              className="avatar"
-              aria-hidden="true"
-            >
-              {initials(session.name)}
-            </span>
-
-            <span className="account-text">
-              <strong>
-                {session.name}
-              </strong>
-
-              <small>
-                {session.role}
-              </small>
-            </span>
-
+          <div className="account-menu" ref={perfilRef}>
             <button
               type="button"
-              className="logout-button"
-              onClick={handleLogout}
+              className="account-trigger"
+              onClick={() => setPerfilAbierto((abierto) => !abierto)}
+              aria-haspopup="menu"
+              aria-expanded={perfilAbierto}
+              aria-controls="menu-perfil"
+              aria-label={"Perfil de " + session.name}
             >
-              <Icon
-                name="logout"
-                size={18}
-              />
+              <span
+                className="avatar"
+                aria-hidden="true"
+              >
+                {initials(session.name)}
+              </span>
 
-              <span className="logout-label">
-                Salir
+              <span className="account-text" aria-hidden="true">
+                <strong>
+                  {session.name}
+                </strong>
+
+                <small>
+                  {session.role}
+                </small>
+              </span>
+
+              <span className="account-chevron" aria-hidden="true">
+                ▾
               </span>
             </button>
+
+            {perfilAbierto && (
+              <div
+                id="menu-perfil"
+                className="account-dropdown"
+                role="menu"
+                aria-label="Opciones de la cuenta"
+              >
+                <div className="account-dropdown-header">
+                  <strong>{session.name}</strong>
+                  <small>{session.email}</small>
+                  <span className="account-role">{session.role}</span>
+                </div>
+
+                <Link
+                  to="/mi-cuenta"
+                  role="menuitem"
+                  className="account-dropdown-item"
+                  onClick={() => setPerfilAbierto(false)}
+                >
+                  <Icon name="account" size={18} />
+                  Mi cuenta
+                </Link>
+
+                <Link
+                  to="/usuarios/cambiar-contraseña"
+                  role="menuitem"
+                  className="account-dropdown-item"
+                  onClick={() => setPerfilAbierto(false)}
+                >
+                  <Icon name="lock" size={18} />
+                  Cambiar contraseña
+                </Link>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="account-dropdown-item account-dropdown-logout"
+                  onClick={() => {
+                    setPerfilAbierto(false);
+                    void handleLogout();
+                  }}
+                >
+                  <Icon name="logout" size={18} />
+                  Cerrar sesión
+                </button>
+              </div>
+            )}
           </div>
         </header>
 

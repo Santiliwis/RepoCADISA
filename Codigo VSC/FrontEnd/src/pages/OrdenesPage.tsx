@@ -20,6 +20,9 @@ import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
 
 import { OrdenAcciones } from "../components/OrdenAcciones";
+import { PageHeading } from "../components/PageHeading";
+import { formatearColones } from "../utils/formato";
+import { normalizarRol } from "../utils/roles";
 
 type DetalleOrden = {
   servicioID: string;
@@ -58,21 +61,13 @@ function fechaActual(): string {
   return `${anio}-${mes}-${dia}`;
 }
 
-function formatearColones(valor: number): string {
-  return new Intl.NumberFormat("es-CR", {
-    style: "currency",
-    currency: "CRC",
-  }).format(valor);
-}
-
 export function OrdenesPage() {
   const session = useRouteLoaderData("app") as Session;
-  const rolNormalizado = session.role
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("es");
+  const rolNormalizado = normalizarRol(session.role);
   const esTecnico = rolNormalizado === "tecnico";
   const puedeGestionar = ["administrador", "operaciones"].includes(rolNormalizado);
+  // La API solo permite exportar e imprimir al Administrador.
+  const puedeExportar = rolNormalizado === "administrador";
   const [modo, setModo] = useState<"listado" | "crear" | "modificar">("listado");
   const [numeroOrdenEditar, setNumeroOrdenEditar] = useState("");
 
@@ -520,6 +515,17 @@ export function OrdenesPage() {
 
   return (
     <div className="content">
+      <PageHeading
+        etiqueta="OPERACIONES · SEGUIMIENTO"
+        titulo="Órdenes de servicio"
+        descripcion="Consulte el avance de los trabajos, revise su detalle y dé seguimiento a cada orden."
+        acciones={modo === "listado" && puedeGestionar ? (
+          <button type="button" className="primary-button" onClick={() => setModo("crear")}>
+            Crear orden
+          </button>
+        ) : undefined}
+      />
+
       {modo !== "listado" && (
         <div className="order-mode-tabs" role="group" aria-label="Gestión de órdenes">
           <button
@@ -537,8 +543,8 @@ export function OrdenesPage() {
         <ListadoOrdenesPanel
           key={modo}
           puedeGestionar={puedeGestionar}
+          puedeExportar={puedeExportar}
           esTecnico={esTecnico}
-          onCrear={() => setModo("crear")}
           onModificar={(numeroOrden) => {
             setNumeroOrdenEditar(numeroOrden);
             setModo("modificar");
@@ -573,16 +579,19 @@ export function OrdenesPage() {
 
         {mensajeExito && (
           <div className="inline-success" role="status">
-            <p style={{ margin: 0 }}>{mensajeExito}</p>
+            <p className="sin-margen">{mensajeExito}</p>
 
-            {ordenCreadaId !== null && (
-              <div style={{ marginTop: 12 }}>
-                <p style={{ margin: "0 0 8px", fontSize: 13 }}>
+            {puedeExportar && ordenCreadaId !== null && (
+              <div className="orden-creada-acciones">
+                <p>
                   Descargue o imprima el respaldo de{" "}
                   <strong>{ordenCreadaNumero}</strong>:
                 </p>
 
-                <OrdenAcciones ordenId={ordenCreadaId} />
+                <OrdenAcciones
+                  ordenId={ordenCreadaId}
+                  numeroOrden={ordenCreadaNumero}
+                />
               </div>
             )}
           </div>

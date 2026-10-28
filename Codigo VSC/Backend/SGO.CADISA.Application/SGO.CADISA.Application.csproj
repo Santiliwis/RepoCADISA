@@ -10,7 +10,7 @@
         <Compile Include="..\Logicas\Soporte\Objetos\CambioCliente.cs" Link="Objetos\CambioCliente.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\ResultadoActualizacionCliente.cs" Link="Objetos\ResultadoActualizacionCliente.cs" />
 
-        <Compile Include="..\Logicas\LogicaNegocio\UserModule\Comprobarusuario.cs" Link="LogicaNegocio\UserModule\Comprobarusuario.cs" />
+        <Compile Include="..\Logicas\LogicaNegocio\UserModule\ComprobarUsuario.cs" Link="LogicaNegocio\UserModule\ComprobarUsuario.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\UserModule\CambiarContraseña.cs" Link="LogicaNegocio\UserModule\CambiarContraseña.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Clientes\BusquedaClienteLogica.cs" Link="LogicaNegocio\Clientes\BusquedaClienteLogica.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Clientes\ActualizarClienteLogica.cs" Link="LogicaNegocio\Clientes\ActualizarClienteLogica.cs" />
@@ -69,7 +69,7 @@
 
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\CrearOrdenServicioLogica.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" />
-        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" Link="LogicaNegocio\Ordenes\MostrarOrdenservicioLogica.cs" />
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\MostrarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\MostrarOrdenServicioLogica.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" />
     </ItemGroup>
 

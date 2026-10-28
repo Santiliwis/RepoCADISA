@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Mvc.Testing;
 using SGO.CADISA.Api.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +13,7 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
 {
     private static readonly string[] AdministratorOnly = [CadisaRoles.Administrador];
     private static readonly string[] ClientManagement  = [CadisaRoles.Administrador, CadisaRoles.Operaciones];
+    private static readonly string[] OrderRead         = [CadisaRoles.Administrador, CadisaRoles.Operaciones, CadisaRoles.Tecnico];
     private static readonly string[] AnyAuthenticated  = CadisaRoles.All;
 
     private readonly CadisaApiFactory _factory;
@@ -35,9 +37,13 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET", "/api/catalogos/distritos?cantonId=1",            ClientManagement },
         { "GET", "/api/catalogos/tipos-pago",                      ClientManagement },
 
+        { "GET",  "/api/ordenes/1",                                AdministratorOnly },
+        { "GET",  "/api/ordenes/1/exportar",                       AdministratorOnly },
         { "GET",  "/api/ordenes/buscar?numeroOrden=ORD-000001",    ClientManagement },
+        { "GET",  "/api/ordenes/tecnicos-disponibles",             ClientManagement },
         { "POST", "/api/ordenes",                                  ClientManagement },
         { "PUT",  "/api/ordenes/1",                                ClientManagement },
+        { "POST", "/api/ordenes/1/asignar-tecnico",                ClientManagement },
         { "GET",  "/api/agenda/opciones",                          ClientManagement },
         { "GET",  "/api/agenda/disponibilidad?fecha=2026-10-20&horaInicio=09:00&horaFin=11:00", ClientManagement },
         { "PUT",  "/api/agenda/tecnicos/1/especialidades",         ClientManagement },
@@ -56,6 +62,45 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET",  "/health/live" },
         { "GET",  "/health/ready" },
     };
+
+    // El listado y el detalle filtran por el empleado del Técnico y responden 403 si el
+    // usuario no tiene empleado, así que una petición real depende de la base. Se revisa
+    // la política asignada al endpoint, que es lo que decide la autorización.
+    [Theory]
+    [InlineData("/api/ordenes/")]
+    [InlineData("/api/ordenes/{ordenCompletaId:int}/detalle")]
+    [InlineData("/api/ordenes/estados")]
+    public void LecturaDeOrdenesSoloExigeLaPoliticaDeLectura(string ruta)
+    {
+        var endpoint = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Single(e => e.RoutePattern.RawText == ruta
+                && e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains("GET") == true);
+
+        var politicas = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()
+            .Select(data => data.Policy)
+            .ToArray();
+
+        Assert.Contains(CadisaPolicies.OrderRead, politicas);
+        Assert.DoesNotContain(CadisaPolicies.OrderManagement, politicas);
+    }
+
+    [Theory]
+    [InlineData("/api/ordenes?pagina=1&tamanoPagina=10")]
+    [InlineData("/api/ordenes/1/detalle")]
+    [InlineData("/api/ordenes/estados")]
+    public async Task LecturaDeOrdenesRechazaRolesSinPermiso(string path)
+    {
+        foreach (var role in CadisaRoles.All.Except(OrderRead))
+        {
+            using var client = _factory.CreateClientForRole(role);
+            var response = await client.GetAsync(path);
+
+            Assert.True(
+                response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized,
+                $"El rol '{role}' no debe acceder a GET {path}, pero la API respondio {(int)response.StatusCode}.");
+        }
+    }
 
     [Fact]
     public async Task PoliticaDeLecturaDeOrdenesIncluyeTecnicos()

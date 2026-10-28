@@ -31,7 +31,7 @@ public sealed class QuestPdfOrdenGenerator : IOrdenPdfGenerator
                     col.Item().Text("SGO-CADISA").FontSize(16).SemiBold();
                     col.Item().Text("Orden de servicio").FontSize(14).Bold();
                     col.Item().PaddingTop(4).Text(
-                        $"N.º {orden.Numero}  •  {orden.FechaCreacion:yyyy-MM-dd HH:mm}");
+                        $"N.º {orden.Numero}  •  Servicio: {orden.FechaCreacion.ToString("dd/MM/yyyy HH:mm", Cultura)}");
                     col.Item().Text($"Estado: {orden.Estado}");
                 });
 
@@ -75,7 +75,7 @@ public sealed class QuestPdfOrdenGenerator : IOrdenPdfGenerator
                             Celda(table.Cell(), s.Nombre);
                             Celda(table.Cell(), s.Cantidad.ToString("0.##", Cultura));
                             Celda(table.Cell(), Moneda(s.PrecioUnitario));
-                            Celda(table.Cell(), Moneda(s.Impuesto));
+                            Celda(table.Cell(), $"{s.Impuesto.ToString("0.##", Cultura)} %");
                             Celda(table.Cell(), Moneda(s.Total));
                         }
                     });

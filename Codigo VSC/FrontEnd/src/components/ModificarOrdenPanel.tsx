@@ -20,6 +20,7 @@ type FormularioEdicion = {
   horaInicio: string;
   observaciones: string;
   motivoReprogramacion: string;
+  estado: string; // 👈 Agregamos el estado al formulario
 };
 
 type DetalleEdicion = {
@@ -33,6 +34,7 @@ type Props = {
 };
 
 const estadosEditables = ["pendiente", "asignada", "reprogramada"];
+const ESTADOS_DISPONIBLES = ["Pendiente", "Asignada", "En Proceso", "Reprogramada", "Terminada", "Cancelada", "Finalizada"]; // 👈 Opciones para el menú
 
 function esEditable(estado: string): boolean {
   return estadosEditables.includes(estado.trim().toLocaleLowerCase("es"));
@@ -144,6 +146,7 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
         horaInicio: obtenerHoraInput(resultado.horaInicio),
         observaciones: resultado.observaciones ?? "",
         motivoReprogramacion: "",
+        estado: resultado.estado, // 👈 Cargamos el estado actual de la orden
       });
       setDetalles(resultado.servicios.map((detalle) => ({
         servicioID: String(detalle.servicioID),
@@ -262,6 +265,7 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
           fechaServicio: `${formulario.fechaServicio}T00:00:00`,
           horaInicio: `${formulario.horaInicio}:00`,
           observaciones: formulario.observaciones.trim(),
+          estado: formulario.estado, // 👈 ENVIAMOS EL NUEVO ESTADO AL BACKEND
           ...(fechaFueModificada
             ? { motivoReprogramacion: formulario.motivoReprogramacion.trim() }
             : {}),
@@ -416,6 +420,22 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
                 <form className="client-form client-edit-form" onSubmit={manejarEnvio} noValidate>
                   <div className="form-section-title"><h3>Programación y dirección</h3></div>
 
+                  {/* 👇 NUEVO CAMPO PARA CAMBIAR EL ESTADO 👇 */}
+                  <div className="form-field">
+                    <label htmlFor="estadoOrdenEditada">Estado de la orden</label>
+                    <select
+                      id="estadoOrdenEditada"
+                      value={formulario.estado}
+                      onChange={(event) => cambiarCampo("estado", event.target.value)}
+                    >
+                      {ESTADOS_DISPONIBLES.map((estado) => (
+                        <option key={estado} value={estado}>
+                          {estado}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
                   <div className="form-field">
                     <label htmlFor="fechaOrdenEditada">Fecha del servicio</label>
                     <input
@@ -513,16 +533,16 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
                               ) || !existente
                                 ? servicios
                                 : [
-                                    ...servicios,
-                                    {
-                                      servicioId: existente.servicioID,
-                                      codigo: existente.codigoServicio,
-                                      nombre: existente.nombreServicio,
-                                      unidadCobro: "",
-                                      precioBase: 0,
-                                      impuesto: 0,
-                                    },
-                                  ];
+                                  ...servicios,
+                                  {
+                                    servicioId: existente.servicioID,
+                                    codigo: existente.codigoServicio,
+                                    nombre: existente.nombreServicio,
+                                    unidadCobro: "",
+                                    precioBase: 0,
+                                    impuesto: 0,
+                                  },
+                                ];
 
                               return (
                                 <tr key={indice}>

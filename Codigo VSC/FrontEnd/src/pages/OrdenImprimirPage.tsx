@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { obtenerOrden, type OrdenResumen } from "../api/ordenesApi";
+import { fechaHoraServicio, formatearColones } from "../utils/formato";
 import "../orden-impresion.css";
-
-const money = new Intl.NumberFormat("es-CR", {
-  style: "currency",
-  currency: "CRC",
-});
 
 export default function OrdenImprimirPage() {
   const { id } = useParams<{ id: string }>();
@@ -33,8 +29,8 @@ export default function OrdenImprimirPage() {
         <div className="doc-meta">
           <p><strong>N.º:</strong> {orden.numero}</p>
           <p>
-            <strong>Fecha:</strong>{" "}
-            {new Date(orden.fechaCreacion).toLocaleString("es-CR")}
+            <strong>Fecha del servicio:</strong>{" "}
+            {fechaHoraServicio(orden.fechaCreacion)}
           </p>
           <p><strong>Estado:</strong> {orden.estado}</p>
         </div>
@@ -72,9 +68,9 @@ export default function OrdenImprimirPage() {
                 <td>{s.codigo}</td>
                 <td>{s.nombre}</td>
                 <td className="num">{s.cantidad}</td>
-                <td className="num">{money.format(s.precioUnitario)}</td>
-                <td className="num">{money.format(s.impuesto)}</td>
-                <td className="num">{money.format(s.total)}</td>
+                <td className="num">{formatearColones(s.precioUnitario)}</td>
+                <td className="num">{s.impuesto} %</td>
+                <td className="num">{formatearColones(s.total)}</td>
               </tr>
             ))}
           </tbody>

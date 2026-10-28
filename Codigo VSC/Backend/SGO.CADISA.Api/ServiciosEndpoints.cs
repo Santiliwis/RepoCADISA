@@ -78,11 +78,7 @@ public static class ServiciosEndpoints
                 [FromServices] IAntiforgery antiforgery,
                 CancellationToken cancellationToken) =>
             {
-                try
-                {
-                    await antiforgery.ValidateRequestAsync(http);
-                }
-                catch (AntiforgeryValidationException)
+                if (!await antiforgery.IsRequestValidAsync(http))
                 {
                     return Results.BadRequest(
                         new
@@ -234,11 +230,7 @@ public static class ServiciosEndpoints
                 [FromServices] IAntiforgery antiforgery,
                 CancellationToken cancellationToken) =>
             {
-                try
-                {
-                    await antiforgery.ValidateRequestAsync(http);
-                }
-                catch (AntiforgeryValidationException)
+                if (!await antiforgery.IsRequestValidAsync(http))
                 {
                     return Results.BadRequest(
                         new

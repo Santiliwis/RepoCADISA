@@ -20,6 +20,8 @@ import {
 import { BusquedaClientesPanel } from "../components/BusquedaClientesPanel";
 import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
+import { PageHeading } from "../components/PageHeading";
+import { Pestanas } from "../components/Pestanas";
 
 type TipoCliente = "fisica" | "juridica";
 
@@ -79,6 +81,7 @@ const mapaErroresBackend: Record<string, keyof FormularioCliente> = {
 export function ClientesPage() {
   const session = useRouteLoaderData("app") as Session;
   const canRegister = session.role === "Administrador";
+  const [pestana, setPestana] = useState("buscar-cliente");
 
   const [formulario, setFormulario] =
     useState<FormularioCliente>(formularioInicial);
@@ -299,293 +302,322 @@ export function ClientesPage() {
 
   return (
     <div className="content">
-      <BusquedaClientesPanel canRegister={canRegister} />
+      <PageHeading
+        etiqueta="GESTIÓN DE CLIENTES"
+        titulo="Clientes"
+        descripcion="Busque, registre y actualice los expedientes de personas físicas y jurídicas."
+      />
 
-      {canRegister && (
-        <section id="registro-cliente" className="client-panel">
-          <div className="client-panel-heading">
-            <span className="eyebrow">CLIENTES</span>
-            <h2>Registro de cliente</h2>
-            <p>
-              Registre una persona física o jurídica para incorporarla al
-              sistema CADISA.
-            </p>
-          </div>
-
-          {mensajeGeneral && (
-            <div className="inline-error" role="alert">
-              {mensajeGeneral}
-            </div>
-          )}
-
-          {mensajeExito && (
-            <div className="notice" role="status">
-              <strong>{mensajeExito}</strong>
-            </div>
-          )}
-
-          <form className="client-form" onSubmit={manejarEnvio} noValidate>
-            <div className="form-field">
-              <label htmlFor="tipoCliente">Tipo de cliente</label>
-              <select
-                id="tipoCliente"
-                value={formulario.tipoCliente}
-                onChange={(e) =>
-                  cambiarTipoCliente(e.target.value as TipoCliente)
-                }
-              >
-                <option value="fisica">Persona física</option>
-                <option value="juridica">Persona jurídica</option>
-              </select>
-              <CampoError campo="tipoCliente" />
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="identificacion">
-                {formulario.tipoCliente === "fisica"
-                  ? "Cédula"
-                  : "Cédula jurídica"}
-              </label>
-              <input
-                id="identificacion"
-                type="text"
-                inputMode="numeric"
-                value={formulario.identificacion}
-                maxLength={maxCedula}
-                onChange={(e) =>
-                  actualizarCampo(
-                    "identificacion",
-                    soloDigitos(e.target.value, maxCedula)
-                  )
-                }
-                aria-invalid={!!errores.identificacion}
-              />
-              <CampoError campo="identificacion" />
-            </div>
-
-            {formulario.tipoCliente === "fisica" ? (
-              <>
-                <div className="form-field">
-                  <label htmlFor="nombre">Nombre</label>
-                  <input
-                    id="nombre"
-                    type="text"
-                    value={formulario.nombre}
-                    onChange={(e) => actualizarCampo("nombre", e.target.value)}
-                    aria-invalid={!!errores.nombre}
-                  />
-                  <CampoError campo="nombre" />
-                </div>
-
-                <div className="form-field">
-                  <label htmlFor="apellido1">Primer apellido</label>
-                  <input
-                    id="apellido1"
-                    type="text"
-                    value={formulario.apellido1}
-                    onChange={(e) =>
-                      actualizarCampo("apellido1", e.target.value)
-                    }
-                    aria-invalid={!!errores.apellido1}
-                  />
-                  <CampoError campo="apellido1" />
-                </div>
-
-                <div className="form-field">
-                  <label htmlFor="apellido2">Segundo apellido</label>
-                  <input
-                    id="apellido2"
-                    type="text"
-                    value={formulario.apellido2}
-                    onChange={(e) =>
-                      actualizarCampo("apellido2", e.target.value)
-                    }
-                    aria-invalid={!!errores.apellido2}
-                  />
-                  <CampoError campo="apellido2" />
-                </div>
-              </>
-            ) : (
-              <div className="form-field">
-                <label htmlFor="razonSocial">Razón social</label>
-                <input
-                  id="razonSocial"
-                  type="text"
-                  value={formulario.razonSocial}
-                  onChange={(e) =>
-                    actualizarCampo("razonSocial", e.target.value)
-                  }
-                  aria-invalid={!!errores.razonSocial}
+      {canRegister ? (
+        <Pestanas
+          etiqueta="Gestión de clientes"
+          activa={pestana}
+          onCambiar={setPestana}
+          pestanas={[
+            {
+              id: "buscar-cliente",
+              titulo: "Buscar",
+              contenido: (
+                <BusquedaClientesPanel
+                  canRegister
+                  onRegistrar={() => setPestana("registrar-cliente")}
                 />
-                <CampoError campo="razonSocial" />
-              </div>
-            )}
+              ),
+            },
+            {
+              id: "registrar-cliente",
+              titulo: "Registrar",
+              contenido: (
+                  <section id="registro-cliente" className="client-panel">
+                    <div className="client-panel-heading">
+                      <span className="eyebrow">CLIENTES</span>
+                      <h2>Registro de cliente</h2>
+                      <p>
+                        Registre una persona física o jurídica para incorporarla al
+                        sistema CADISA.
+                      </p>
+                    </div>
 
-            <div className="form-section-title">
-              <h3>Contacto</h3>
-            </div>
+                    {mensajeGeneral && (
+                      <div className="inline-error" role="alert">
+                        {mensajeGeneral}
+                      </div>
+                    )}
 
-            <div className="form-field">
-              <label htmlFor="telefono">Teléfono</label>
-              <input
-                id="telefono"
-                type="tel"
-                inputMode="numeric"
-                value={formulario.telefono}
-                maxLength={8}
-                onChange={(e) =>
-                  actualizarCampo("telefono", soloDigitos(e.target.value, 8))
-                }
-                placeholder="88888888"
-                aria-invalid={!!errores.telefono}
-              />
-              <CampoError campo="telefono" />
-            </div>
+                    {mensajeExito && (
+                      <div className="notice" role="status">
+                        <strong>{mensajeExito}</strong>
+                      </div>
+                    )}
 
-            <div className="form-field">
-              <label htmlFor="correo">Correo electrónico</label>
-              <input
-                id="correo"
-                type="email"
-                value={formulario.correo}
-                onChange={(e) => actualizarCampo("correo", e.target.value)}
-                placeholder="cliente@correo.com"
-                aria-invalid={!!errores.correo}
-              />
-              <CampoError campo="correo" />
-            </div>
+                    <form className="client-form" onSubmit={manejarEnvio} noValidate>
+                      <div className="form-field">
+                        <label htmlFor="tipoCliente">Tipo de cliente</label>
+                        <select
+                          id="tipoCliente"
+                          value={formulario.tipoCliente}
+                          onChange={(e) =>
+                            cambiarTipoCliente(e.target.value as TipoCliente)
+                          }
+                        >
+                          <option value="fisica">Persona física</option>
+                          <option value="juridica">Persona jurídica</option>
+                        </select>
+                        <CampoError campo="tipoCliente" />
+                      </div>
 
-            <div className="form-section-title">
-              <h3>Ubicación y pago</h3>
-            </div>
+                      <div className="form-field">
+                        <label htmlFor="identificacion">
+                          {formulario.tipoCliente === "fisica"
+                            ? "Cédula"
+                            : "Cédula jurídica"}
+                        </label>
+                        <input
+                          id="identificacion"
+                          type="text"
+                          inputMode="numeric"
+                          value={formulario.identificacion}
+                          maxLength={maxCedula}
+                          onChange={(e) =>
+                            actualizarCampo(
+                              "identificacion",
+                              soloDigitos(e.target.value, maxCedula)
+                            )
+                          }
+                          aria-invalid={!!errores.identificacion}
+                        />
+                        <CampoError campo="identificacion" />
+                      </div>
 
-            <div className="form-field">
-              <label htmlFor="provincia">Provincia</label>
-              <select
-                id="provincia"
-                value={formulario.provincia}
-                onChange={(e) => {
-                  setFormulario((actual) => ({
-                    ...actual,
-                    provincia: e.target.value,
-                    canton: "",
-                    distrito: "",
-                  }));
-                  setDistritos([]);
-                  setErrores((actuales) => {
-                    const copia = { ...actuales };
-                    delete copia.provincia;
-                    delete copia.canton;
-                    delete copia.distrito;
-                    return copia;
-                  });
-                }}
-                aria-invalid={!!errores.provincia}
-              >
-                <option value="">Seleccione una provincia</option>
-                {provincias.map((p) => (
-                  <option key={p.provinciaID} value={p.provinciaID}>
-                    {p.nombreProvincia}
-                  </option>
-                ))}
-              </select>
-              <CampoError campo="provincia" />
-            </div>
+                      {formulario.tipoCliente === "fisica" ? (
+                        <>
+                          <div className="form-field">
+                            <label htmlFor="nombre">Nombre</label>
+                            <input
+                              id="nombre"
+                              type="text"
+                              value={formulario.nombre}
+                              onChange={(e) => actualizarCampo("nombre", e.target.value)}
+                              aria-invalid={!!errores.nombre}
+                            />
+                            <CampoError campo="nombre" />
+                          </div>
 
-            <div className="form-field">
-              <label htmlFor="canton">Cantón</label>
-              <select
-                id="canton"
-                value={formulario.canton}
-                disabled={!formulario.provincia}
-                onChange={(e) => {
-                  setFormulario((actual) => ({
-                    ...actual,
-                    canton: e.target.value,
-                    distrito: "",
-                  }));
-                  setErrores((actuales) => {
-                    const copia = { ...actuales };
-                    delete copia.canton;
-                    delete copia.distrito;
-                    return copia;
-                  });
-                }}
-                aria-invalid={!!errores.canton}
-              >
-                <option value="">Seleccione un cantón</option>
-                {cantones.map((c) => (
-                  <option key={c.cantonID} value={c.cantonID}>
-                    {c.nombreCanton}
-                  </option>
-                ))}
-              </select>
-              <CampoError campo="canton" />
-            </div>
+                          <div className="form-field">
+                            <label htmlFor="apellido1">Primer apellido</label>
+                            <input
+                              id="apellido1"
+                              type="text"
+                              value={formulario.apellido1}
+                              onChange={(e) =>
+                                actualizarCampo("apellido1", e.target.value)
+                              }
+                              aria-invalid={!!errores.apellido1}
+                            />
+                            <CampoError campo="apellido1" />
+                          </div>
 
-            <div className="form-field">
-              <label htmlFor="distrito">Distrito</label>
-              <select
-                id="distrito"
-                value={formulario.distrito}
-                disabled={!formulario.canton}
-                onChange={(e) => actualizarCampo("distrito", e.target.value)}
-                aria-invalid={!!errores.distrito}
-              >
-                <option value="">Seleccione un distrito</option>
-                {distritos.map((d) => (
-                  <option key={d.distritoID} value={d.distritoID}>
-                    {d.nombreDistrito}
-                  </option>
-                ))}
-              </select>
-              <CampoError campo="distrito" />
-            </div>
+                          <div className="form-field">
+                            <label htmlFor="apellido2">Segundo apellido</label>
+                            <input
+                              id="apellido2"
+                              type="text"
+                              value={formulario.apellido2}
+                              onChange={(e) =>
+                                actualizarCampo("apellido2", e.target.value)
+                              }
+                              aria-invalid={!!errores.apellido2}
+                            />
+                            <CampoError campo="apellido2" />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="form-field">
+                          <label htmlFor="razonSocial">Razón social</label>
+                          <input
+                            id="razonSocial"
+                            type="text"
+                            value={formulario.razonSocial}
+                            onChange={(e) =>
+                              actualizarCampo("razonSocial", e.target.value)
+                            }
+                            aria-invalid={!!errores.razonSocial}
+                          />
+                          <CampoError campo="razonSocial" />
+                        </div>
+                      )}
 
-            <div className="form-field">
-              <label htmlFor="tipoPago">Condición de pago</label>
-              <select
-                id="tipoPago"
-                value={formulario.tipoPago}
-                onChange={(e) => actualizarCampo("tipoPago", e.target.value)}
-                aria-invalid={!!errores.tipoPago}
-              >
-                <option value="">Seleccione una condición</option>
-                {tiposPago.map((tp) => (
-                  <option key={tp.tipoPagoID} value={tp.tipoPagoID}>
-                    {tp.descripcion}
-                  </option>
-                ))}
-              </select>
-              <CampoError campo="tipoPago" />
-            </div>
+                      <div className="form-section-title">
+                        <h3>Contacto</h3>
+                      </div>
 
-            <div className="form-field form-field-full">
-              <label htmlFor="direccionExacta">Dirección exacta</label>
-              <textarea
-                id="direccionExacta"
-                rows={4}
-                value={formulario.direccionExacta}
-                onChange={(e) =>
-                  actualizarCampo("direccionExacta", e.target.value)
-                }
-                placeholder="Indique señas adicionales de la dirección."
-                aria-invalid={!!errores.direccionExacta}
-              />
-              <CampoError campo="direccionExacta" />
-            </div>
+                      <div className="form-field">
+                        <label htmlFor="telefono">Teléfono</label>
+                        <input
+                          id="telefono"
+                          type="tel"
+                          inputMode="numeric"
+                          value={formulario.telefono}
+                          maxLength={8}
+                          onChange={(e) =>
+                            actualizarCampo("telefono", soloDigitos(e.target.value, 8))
+                          }
+                          placeholder="88888888"
+                          aria-invalid={!!errores.telefono}
+                        />
+                        <CampoError campo="telefono" />
+                      </div>
 
-            <div className="form-actions">
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={guardando}
-              >
-                {guardando ? "Registrando..." : "Registrar cliente"}
-              </button>
-            </div>
-          </form>
-        </section>
+                      <div className="form-field">
+                        <label htmlFor="correo">Correo electrónico</label>
+                        <input
+                          id="correo"
+                          type="email"
+                          value={formulario.correo}
+                          onChange={(e) => actualizarCampo("correo", e.target.value)}
+                          placeholder="cliente@correo.com"
+                          aria-invalid={!!errores.correo}
+                        />
+                        <CampoError campo="correo" />
+                      </div>
+
+                      <div className="form-section-title">
+                        <h3>Ubicación y pago</h3>
+                      </div>
+
+                      <div className="form-field">
+                        <label htmlFor="provincia">Provincia</label>
+                        <select
+                          id="provincia"
+                          value={formulario.provincia}
+                          onChange={(e) => {
+                            setFormulario((actual) => ({
+                              ...actual,
+                              provincia: e.target.value,
+                              canton: "",
+                              distrito: "",
+                            }));
+                            setDistritos([]);
+                            setErrores((actuales) => {
+                              const copia = { ...actuales };
+                              delete copia.provincia;
+                              delete copia.canton;
+                              delete copia.distrito;
+                              return copia;
+                            });
+                          }}
+                          aria-invalid={!!errores.provincia}
+                        >
+                          <option value="">Seleccione una provincia</option>
+                          {provincias.map((p) => (
+                            <option key={p.provinciaID} value={p.provinciaID}>
+                              {p.nombreProvincia}
+                            </option>
+                          ))}
+                        </select>
+                        <CampoError campo="provincia" />
+                      </div>
+
+                      <div className="form-field">
+                        <label htmlFor="canton">Cantón</label>
+                        <select
+                          id="canton"
+                          value={formulario.canton}
+                          disabled={!formulario.provincia}
+                          onChange={(e) => {
+                            setFormulario((actual) => ({
+                              ...actual,
+                              canton: e.target.value,
+                              distrito: "",
+                            }));
+                            setErrores((actuales) => {
+                              const copia = { ...actuales };
+                              delete copia.canton;
+                              delete copia.distrito;
+                              return copia;
+                            });
+                          }}
+                          aria-invalid={!!errores.canton}
+                        >
+                          <option value="">Seleccione un cantón</option>
+                          {cantones.map((c) => (
+                            <option key={c.cantonID} value={c.cantonID}>
+                              {c.nombreCanton}
+                            </option>
+                          ))}
+                        </select>
+                        <CampoError campo="canton" />
+                      </div>
+
+                      <div className="form-field">
+                        <label htmlFor="distrito">Distrito</label>
+                        <select
+                          id="distrito"
+                          value={formulario.distrito}
+                          disabled={!formulario.canton}
+                          onChange={(e) => actualizarCampo("distrito", e.target.value)}
+                          aria-invalid={!!errores.distrito}
+                        >
+                          <option value="">Seleccione un distrito</option>
+                          {distritos.map((d) => (
+                            <option key={d.distritoID} value={d.distritoID}>
+                              {d.nombreDistrito}
+                            </option>
+                          ))}
+                        </select>
+                        <CampoError campo="distrito" />
+                      </div>
+
+                      <div className="form-field">
+                        <label htmlFor="tipoPago">Condición de pago</label>
+                        <select
+                          id="tipoPago"
+                          value={formulario.tipoPago}
+                          onChange={(e) => actualizarCampo("tipoPago", e.target.value)}
+                          aria-invalid={!!errores.tipoPago}
+                        >
+                          <option value="">Seleccione una condición</option>
+                          {tiposPago.map((tp) => (
+                            <option key={tp.tipoPagoID} value={tp.tipoPagoID}>
+                              {tp.descripcion}
+                            </option>
+                          ))}
+                        </select>
+                        <CampoError campo="tipoPago" />
+                      </div>
+
+                      <div className="form-field form-field-full">
+                        <label htmlFor="direccionExacta">Dirección exacta</label>
+                        <textarea
+                          id="direccionExacta"
+                          rows={4}
+                          value={formulario.direccionExacta}
+                          onChange={(e) =>
+                            actualizarCampo("direccionExacta", e.target.value)
+                          }
+                          placeholder="Indique señas adicionales de la dirección."
+                          aria-invalid={!!errores.direccionExacta}
+                        />
+                        <CampoError campo="direccionExacta" />
+                      </div>
+
+                      <div className="form-actions">
+                        <button
+                          type="submit"
+                          className="primary-button"
+                          disabled={guardando}
+                        >
+                          {guardando ? "Registrando..." : "Registrar cliente"}
+                        </button>
+                      </div>
+                    </form>
+                  </section>
+              ),
+            },
+          ]}
+        />
+      ) : (
+        <BusquedaClientesPanel canRegister={false} />
       )}
     </div>
   );

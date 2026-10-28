@@ -9,6 +9,8 @@ vi.mock("sweetalert2", () => ({
 }));
 
 const administrator = { id: 1, name: "Ana Admin", email: "ana@cadisa.test", role: "Administrador" };
+// El saludo cambia según la hora (Buenos días, Buenas tardes, Buenas noches).
+const SALUDO_ANA = /^Buen(os días|as tardes|as noches), Ana$/;
 const protectedRoutes = [
   "/",
   "/usuarios",
@@ -49,14 +51,98 @@ describe("rutas de SGO-CADISA", () => {
   it("muestra la entrada profesional y la navegación propia del administrador", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
     renderAt("/");
-    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: SALUDO_ANA })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Usuarios");
     expect(screen.getByRole("img", { name: "CADISA, Calidad y Distinción" })).toBeInTheDocument();
   });
 
-  it("permite contraer la barra lateral en escritorio", async () => {
+  it.each([
+    ["Administrador", ["Órdenes", "Agenda", "Clientes", "Servicios", "Usuarios", "Mi cuenta"]],
+    ["Operaciones", ["Órdenes", "Agenda", "Clientes", "Servicios", "Mi cuenta"]],
+    ["Técnico", ["Órdenes", "Mi cuenta"]],
+  ])("muestra en Inicio solo las áreas permitidas a %s", async (rol, areas) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: rol })));
+    renderAt("/");
+    await screen.findByRole("heading", { name: SALUDO_ANA });
+
+    const enlaces = screen.getAllByRole("link")
+      .filter((enlace) => enlace.classList.contains("area-card"))
+      .map((enlace) => enlace.querySelector("strong")?.textContent);
+    expect(enlaces).toEqual(areas);
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Órdenes");
+  });
+
+  it("muestra la barra lateral contraída en Inicio y permite expandirla", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(administrator)));
     renderAt("/");
+    const boton = await screen.findByRole("button", { name: "Expandir barra lateral" });
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelector(".app-shell")).toHaveClass("collapsed");
+    expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("title", "Clientes");
+
+    fireEvent.click(boton);
+    expect(screen.getByRole("button", { name: "Contraer barra lateral" })).toHaveAttribute("aria-expanded", "true");
+    expect(document.querySelector(".app-shell")).not.toHaveClass("collapsed");
+  });
+
+  it("abre el menú de perfil con Mi cuenta, Cambiar contraseña y Cerrar sesión", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(administrator) : respond([]),
+    )));
+    renderAt("/clientes");
+    const perfil = await screen.findByRole("button", { name: "Perfil de Ana Admin" });
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).not.toHaveTextContent("Mi cuenta");
+
+    fireEvent.click(perfil);
+    const menu = screen.getByRole("menu", { name: "Opciones de la cuenta" });
+    expect(menu).toHaveTextContent("ana@cadisa.test");
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Mi cuenta",
+      "Cambiar contraseña",
+      "Cerrar sesión",
+    ]);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(perfil).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("separa Clientes en pestañas Buscar y Registrar para el Administrador", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(administrator) : respond([]),
+    )));
+    renderAt("/clientes");
+
+    const buscar = await screen.findByRole("tab", { name: "Buscar" });
+    const registrar = screen.getByRole("tab", { name: "Registrar" });
+    expect(buscar).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Buscar" })).toBeVisible();
+
+    fireEvent.click(registrar);
+    expect(registrar).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Registro de cliente" })).toBeVisible();
+
+    fireEvent.keyDown(registrar, { key: "ArrowLeft" });
+    expect(buscar).toHaveAttribute("aria-selected", "true");
+    expect(buscar).toHaveFocus();
+  });
+
+  it("no muestra la pestaña Registrar de Clientes a Operaciones", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(operador) : respond([]),
+    )));
+    renderAt("/clientes");
+
+    expect(await screen.findByRole("heading", { name: "Clientes" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Registrar" })).not.toBeInTheDocument();
+  });
+
+  it("permite contraer la barra lateral en escritorio", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me" ? respond(administrator) : respond([]),
+    )));
+    renderAt("/clientes");
     fireEvent.click(await screen.findByRole("button", { name: "Contraer barra lateral" }));
     expect(screen.getByRole("button", { name: "Expandir barra lateral" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("title", "Clientes");
@@ -77,14 +163,14 @@ describe("rutas de SGO-CADISA", () => {
   it("no ofrece gestión de usuarios a Operaciones", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Operaciones" })));
     renderAt("/");
-    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: SALUDO_ANA })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).not.toHaveTextContent("Usuarios");
   });
 
   it("redirige a Operaciones si intenta abrir la gestión de usuarios directamente", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Operaciones" })));
     renderAt("/usuarios");
-    expect(await screen.findByRole("heading", { name: "Buen día, Ana" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: SALUDO_ANA })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Nueva cuenta" })).not.toBeInTheDocument();
   });
 
@@ -136,8 +222,11 @@ describe("rutas de SGO-CADISA", () => {
     );
   });
 
-  it("lista todas las órdenes y muestra el detalle de la orden", async () => {
-    const operador = { ...administrator, role: "Operaciones" };
+  it.each([
+    ["Operaciones", false],
+    ["Administrador", true],
+  ])("lista las órdenes y muestra el detalle a %s (exportar: %s)", async (rol, puedeExportar) => {
+    const operador = { ...administrator, role: rol };
     const orden = {
       ordenCompletaID: 12,
       numeroOrden: "ORD-000012",
@@ -178,12 +267,17 @@ describe("rutas de SGO-CADISA", () => {
             })
           : url === "/api/ordenes/12/detalle"
             ? respond(detalle)
-            : respond(null, 404),
+            : url === "/api/ordenes/estados"
+              ? respond(["Pendiente", "Asignada", "En progreso", "Finalizada"])
+              : respond(null, 404),
     ));
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/ordenes");
 
     expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    await waitFor(() => expect(
+      [...screen.getByRole("option", { name: "Todos los estados" }).closest("select")!.options].map((o) => o.text),
+    ).toEqual(["Todos los estados", "Pendiente", "Asignada", "En progreso", "Finalizada"]));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/ordenes?pagina=1&tamanoPagina=10",
       { credentials: "same-origin" },
@@ -192,6 +286,15 @@ describe("rutas de SGO-CADISA", () => {
 
     expect(await screen.findByText("San José - Centro")).toBeInTheDocument();
     expect(screen.getByText("MANT · Mantenimiento")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Detalle · ORD-000012" })).toHaveFocus());
+
+    if (puedeExportar) {
+      expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Imprimir" })).toHaveAttribute("href", "/ordenes/12/imprimir");
+    } else {
+      expect(screen.queryByRole("button", { name: "Exportar PDF" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Imprimir" })).not.toBeInTheDocument();
+    }
   });
 
   it("busca, valida y reprograma una orden desde el flujo de modificación", async () => {
@@ -316,7 +419,7 @@ describe("rutas de SGO-CADISA", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/usuarios");
     fireEvent.change(await screen.findByLabelText("Rol de Luis Mora"), { target: { value: "Gerente" } });
-    expect(await screen.findByRole("status")).toHaveTextContent("Rol actualizado: Luis Mora ahora tiene el rol Gerente.");
+    expect(await screen.findByRole("status")).toHaveTextContent("El rol de Luis Mora cambió a Gerente.");
   });
 
   it("revalida el estado real del sistema sin recargar la aplicación", async () => {
