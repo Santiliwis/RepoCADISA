@@ -126,5 +126,35 @@ public static class AgendaEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
+
+        agenda.MapGet(
+                "/calendario",
+                async Task<Results<
+                    Ok<CalendarioTecnicosResponse>,
+                    BadRequest<ProblemDetails>>> (
+                    DateOnly desde,
+                    DateOnly hasta,
+                    IAgendaService servicio,
+                    CancellationToken cancellationToken) =>
+                {
+                    if (hasta < desde || hasta.DayNumber - desde.DayNumber > 41)
+                    {
+                        return TypedResults.BadRequest(new ProblemDetails
+                        {
+                            Status = StatusCodes.Status400BadRequest,
+                            Title = "Rango inválido",
+                            Detail = "La fecha final debe ser igual o posterior a la inicial y el rango no puede superar seis semanas."
+                        });
+                    }
+
+                    var calendario = await servicio.ObtenerCalendarioAsync(desde, hasta, cancellationToken);
+                    return TypedResults.Ok(calendario);
+                })
+            .WithName("ObtenerCalendarioTecnicos")
+            .WithSummary("Lista las asignaciones de los técnicos activos entre dos fechas.")
+            .WithDescription("Devuelve cada orden asignada con su técnico, día, hora de inicio y hora de fin estimada.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
     }
 }

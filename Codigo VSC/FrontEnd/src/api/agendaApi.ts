@@ -131,3 +131,44 @@ export async function consultarDisponibilidad(
 
   return await response.json() as ResultadoDisponibilidad;
 }
+
+export type TecnicoCalendario = {
+  empleadoId: number;
+  nombre: string;
+};
+
+export type AsignacionCalendario = {
+  ordenCompletaId: number;
+  numeroOrden: string;
+  empleadoId: number;
+  fecha: string;
+  horaInicio: string | null;
+  horaFin: string | null;
+  estado: string | null;
+};
+
+export type CalendarioTecnicos = {
+  desde: string;
+  hasta: string;
+  tecnicos: TecnicoCalendario[];
+  asignaciones: AsignacionCalendario[];
+};
+
+// Fechas en formato AAAA-MM-DD, ambas incluidas (máximo seis semanas).
+export async function obtenerCalendarioTecnicos(
+  desde: string,
+  hasta: string,
+  signal?: AbortSignal,
+): Promise<CalendarioTecnicos> {
+  const parametros = new URLSearchParams({ desde, hasta });
+  const response = await fetch(`/api/agenda/calendario?${parametros.toString()}`, {
+    credentials: "same-origin",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw await leerError(response, "No fue posible cargar el calendario de técnicos.");
+  }
+
+  return await response.json() as CalendarioTecnicos;
+}

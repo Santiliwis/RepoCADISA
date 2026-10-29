@@ -12,4 +12,9 @@ public interface IAgendaService
     Task<ConsultaDisponibilidadResponse> ConsultarDisponibilidadAsync(
         ConsultaDisponibilidadRequest request,
         CancellationToken cancellationToken);
+
+    Task<CalendarioTecnicosResponse> ObtenerCalendarioAsync(
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken cancellationToken);
 }

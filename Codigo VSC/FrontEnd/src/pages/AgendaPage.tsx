@@ -7,6 +7,7 @@ import {
   type AgendaOpciones,
   type ResultadoDisponibilidad,
 } from "../api/agendaApi";
+import { CalendarioTecnicos } from "../components/CalendarioTecnicos";
 import "./agenda.css";
 import { MOSTRAR_HORA_FIN_CONSULTA_DISPONIBILIDAD } from "../utils/funcionalidades";
 
@@ -138,11 +139,13 @@ export function AgendaPage() {
       <div className="page-heading">
         <p className="overline">PLANIFICACIÓN OPERATIVA</p>
         <h1>Disponibilidad de técnicos</h1>
-        <p>Consulte asignaciones y encuentre personal disponible antes de programar un servicio.</p>
+        <p>Consulte asignaciones en el calendario y encuentre personal disponible antes de programar un servicio.</p>
       </div>
 
       {error && <div className="inline-error" role="alert">{error}</div>}
 
+      {/* Dos columnas: a la izquierda la consulta puntual y a la derecha el calendario semanal. */}
+      <div className="agenda-columns">
       <section className="agenda-section" aria-labelledby="consulta-agenda">
         <div className="section-title">
           <h2 id="consulta-agenda">Consultar horario</h2>
@@ -251,6 +254,15 @@ export function AgendaPage() {
           </div>
         )}
       </section>
+
+      <section className="agenda-section" aria-labelledby="calendario-agenda">
+        <div className="section-title">
+          <h2 id="calendario-agenda">Calendario de asignaciones</h2>
+          <p>Vea por semana qué técnico atiende cada orden, qué día y a qué hora.</p>
+        </div>
+        <CalendarioTecnicos />
+      </section>
+      </div>
 
       <section className="agenda-section" aria-labelledby="especialidades-agenda">
         <div className="section-title">
