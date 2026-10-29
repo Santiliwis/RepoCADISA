@@ -14,7 +14,7 @@ import {
 } from "../api/authApi";
 import { BarraFiltros, CampoFiltro } from "../components/BarraFiltros";
 import { PageHeading } from "../components/PageHeading";
-import { Pestanas } from "../components/Pestanas";
+import { VolverAlListado } from "../components/VolverAlListado";
 import { claseEstado } from "../utils/estadosOrden";
 
 const roles = [
@@ -41,7 +41,7 @@ export function UsersPage() {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [copiado, setCopiado] = useState(false);
-  const [pestana, setPestana] = useState("listado-usuarios");
+  const [modo, setModo] = useState<"listado" | "registrar">("listado");
   const [filtros, setFiltros] = useState<FiltrosUsuarios>(filtrosVacios);
 
   const [activationCode, setActivationCode] =
@@ -251,6 +251,13 @@ export function UsersPage() {
         etiqueta="ADMINISTRACIÓN"
         titulo="Usuarios"
         descripcion="Consulte las cuentas, cambie su rol y registre usuarios nuevos."
+        acciones={
+          modo === "listado" ? (
+            <button type="button" className="primary-button" onClick={() => setModo("registrar")}>
+              Registrar usuario
+            </button>
+          ) : undefined
+        }
       />
 
       {error && (
@@ -295,203 +302,190 @@ export function UsersPage() {
         </div>
       )}
 
-      <Pestanas
-        etiqueta="Gestión de usuarios"
-        activa={pestana}
-        onCambiar={setPestana}
-        pestanas={[
-          {
-            id: "listado-usuarios",
-            titulo: "Listado",
-            contenido: (
-              <section className="data-list" aria-label="Listado de usuarios">
-                <BarraFiltros
-                  etiqueta="Filtrar usuarios"
-                  onLimpiar={() => setFiltros(filtrosVacios)}
-                  puedeLimpiar={hayFiltros}
-                >
-                  <CampoFiltro id="filtroUsuarioTexto" etiqueta="Buscar" ancho="largo">
-                    <input
-                      id="filtroUsuarioTexto"
-                      type="search"
-                      placeholder="Nombre o correo"
-                      value={filtros.texto}
-                      onChange={(e) => setFiltros({ ...filtros, texto: e.target.value })}
-                    />
-                  </CampoFiltro>
-                  <CampoFiltro id="filtroUsuarioRol" etiqueta="Rol">
-                    <select
-                      id="filtroUsuarioRol"
-                      value={filtros.rol}
-                      onChange={(e) => setFiltros({ ...filtros, rol: e.target.value })}
-                    >
-                      <option value="">Todos los roles</option>
-                      {roles.map((role) => (
-                        <option key={role} value={role}>{role}</option>
-                      ))}
-                    </select>
-                  </CampoFiltro>
-                  <CampoFiltro id="filtroUsuarioEstado" etiqueta="Estado" ancho="corto">
-                    <select
-                      id="filtroUsuarioEstado"
-                      value={filtros.estado}
-                      onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}
-                    >
-                      <option value="">Todos</option>
-                      {estados.map((estado) => (
-                        <option key={estado} value={estado}>{estado}</option>
-                      ))}
-                    </select>
-                  </CampoFiltro>
-                </BarraFiltros>
+      {modo === "registrar" ? (
+        <>
+          <VolverAlListado titulo="Registrar usuario" onVolver={() => setModo("listado")} />
+        <section className="client-panel">
 
-                <p className="list-summary" role="status">
-                  {filtrados.length} {filtrados.length === 1 ? "usuario" : "usuarios"}
-                  {hayFiltros ? " (filtrados)" : ""}
-                </p>
+          <form
+            className="form-grid"
+            onSubmit={registrarUsuario}
+          >
+            <Campo
+              nombre="cedula"
+              etiqueta="Cédula"
+              maxLength={30}
+            />
 
-                {filtrados.length === 0 ? (
-                  <div className="list-empty-state">
-                    <h3>No se encontraron usuarios</h3>
-                    <p>
-                      {hayFiltros
-                        ? "Ningún usuario cumple con los filtros. Pruebe con otros criterios."
-                        : "Cuando registre usuarios, aparecerán aquí."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="data-list-scroll">
-                    <table className="data-list-table">
-                      <thead>
-                        <tr>
-                          <th>Nombre</th>
-                          <th>Correo</th>
-                          <th>Rol</th>
-                          <th>Estado</th>
-                          <th>Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filtrados.map((user) => (
-                          <tr key={user.id}>
-                            {/* data-label: en celular cada fila se muestra como tarjeta, igual que en órdenes */}
-                            <td className="celda-principal"><strong>{user.name}</strong></td>
-                            <td data-label="Correo">{user.email}</td>
-                            <td data-label="Rol">
-                              <select
-                                key={`${user.id}-${user.role}`}
-                                aria-label={`Rol de ${user.name}`}
-                                value={user.role}
-                                disabled={user.status !== "Activo" || busy}
-                                onChange={(event) =>
-                                  cambiarRol(user.id, user.name, event.target.value)
-                                }
-                              >
-                                {roles.map((role) => (
-                                  <option key={role} value={role}>{role}</option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="celda-estado">
-                              <span className={claseEstado(user.status)}>{user.status}</span>
-                            </td>
-                            <td className="data-list-actions">
-                              {user.status === "Pendiente" ? (
-                                <button
-                                  type="button"
-                                  className="secondary-button"
-                                  onClick={() => renovarActivacion(user.id, user.name)}
-                                >
-                                  Nuevo código
-                                </button>
-                              ) : (
-                                <span className="data-list-sin-acciones">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            ),
-          },
-          {
-            id: "registrar-usuario",
-            titulo: "Registrar",
-            contenido: (
-              <section className="client-panel">
-                <div className="client-panel-heading">
-                  <span className="eyebrow">USUARIOS</span>
-                  <h2>Registrar usuario</h2>
-                  <p>Ingrese los datos personales y asigne el rol. La persona recibe un correo para activar su cuenta.</p>
-                </div>
+            <Campo
+              nombre="nombre"
+              etiqueta="Nombre"
+            />
 
-                <form
-                  className="form-grid"
-                  onSubmit={registrarUsuario}
-                >
-                  <Campo
-                    nombre="cedula"
-                    etiqueta="Cédula"
-                    maxLength={30}
-                  />
+            <Campo
+              nombre="apellido1"
+              etiqueta="Primer apellido"
+            />
 
-                  <Campo
-                    nombre="nombre"
-                    etiqueta="Nombre"
-                  />
+            <Campo
+              nombre="apellido2"
+              etiqueta="Segundo apellido"
+            />
 
-                  <Campo
-                    nombre="apellido1"
-                    etiqueta="Primer apellido"
-                  />
+            <Campo
+              nombre="email"
+              etiqueta="Correo electrónico"
+              tipo="email"
+              maxLength={254}
+            />
 
-                  <Campo
-                    nombre="apellido2"
-                    etiqueta="Segundo apellido"
-                  />
+            <div className="form-field">
+              <label htmlFor="role">Rol</label>
 
-                  <Campo
-                    nombre="email"
-                    etiqueta="Correo electrónico"
-                    tipo="email"
-                    maxLength={254}
-                  />
+              <select
+                id="role"
+                name="role"
+                defaultValue="Operaciones"
+                required
+              >
+                {roles.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                  <div className="form-field">
-                    <label htmlFor="role">Rol</label>
-
-                    <select
-                      id="role"
-                      name="role"
-                      defaultValue="Operaciones"
-                      required
-                    >
-                      {roles.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <button
-                    className="primary-button"
-                    type="submit"
-                    disabled={busy}
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={busy}
+            >
+              {busy
+                ? "Registrando..."
+                : "Registrar usuario"}
+            </button>
+          </form>
+        </section>
+        </>
+      ) : (
+        <section className="data-list" aria-label="Listado de usuarios">
+          <BarraFiltros
+            etiqueta="Filtrar usuarios"
+            onLimpiar={() => setFiltros(filtrosVacios)}
+            puedeLimpiar={hayFiltros}
+            filtrosActivos={[filtros.rol, filtros.estado].filter(Boolean).length}
+            masFiltros={
+              <>
+                <CampoFiltro id="filtroUsuarioRol" etiqueta="Rol">
+                  <select
+                    id="filtroUsuarioRol"
+                    value={filtros.rol}
+                    onChange={(e) => setFiltros({ ...filtros, rol: e.target.value })}
                   >
-                    {busy
-                      ? "Registrando..."
-                      : "Registrar usuario"}
-                  </button>
-                </form>
-              </section>
-            ),
-          },
-        ]}
-      />
+                    <option value="">Todos los roles</option>
+                    {roles.map((role) => (
+                      <option key={role} value={role}>{role}</option>
+                    ))}
+                  </select>
+                </CampoFiltro>
+                <CampoFiltro id="filtroUsuarioEstado" etiqueta="Estado" ancho="corto">
+                  <select
+                    id="filtroUsuarioEstado"
+                    value={filtros.estado}
+                    onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}
+                  >
+                    <option value="">Todos</option>
+                    {estados.map((estado) => (
+                      <option key={estado} value={estado}>{estado}</option>
+                    ))}
+                  </select>
+                </CampoFiltro>
+              </>
+            }
+          >
+            <CampoFiltro id="filtroUsuarioTexto" etiqueta="Buscar" ancho="largo">
+              <input
+                id="filtroUsuarioTexto"
+                type="search"
+                placeholder="Nombre o correo"
+                value={filtros.texto}
+                onChange={(e) => setFiltros({ ...filtros, texto: e.target.value })}
+              />
+            </CampoFiltro>
+          </BarraFiltros>
+
+          <p className="list-summary" role="status">
+            {filtrados.length} {filtrados.length === 1 ? "usuario" : "usuarios"}
+            {hayFiltros ? " (filtrados)" : ""}
+          </p>
+
+          {filtrados.length === 0 ? (
+            <div className="list-empty-state">
+              <h3>No se encontraron usuarios</h3>
+              <p>
+                {hayFiltros
+                  ? "Ningún usuario cumple con los filtros. Pruebe con otros criterios."
+                  : "Cuando registre usuarios, aparecerán aquí."}
+              </p>
+            </div>
+          ) : (
+            <div className="data-list-scroll">
+              <table className="data-list-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtrados.map((user) => (
+                    <tr key={user.id}>
+                      {/* data-label: en celular cada fila se muestra como tarjeta, igual que en órdenes */}
+                      <td className="celda-principal"><strong>{user.name}</strong></td>
+                      <td data-label="Correo">{user.email}</td>
+                      <td data-label="Rol">
+                        <select
+                          key={`${user.id}-${user.role}`}
+                          aria-label={`Rol de ${user.name}`}
+                          value={user.role}
+                          disabled={user.status !== "Activo" || busy}
+                          onChange={(event) =>
+                            cambiarRol(user.id, user.name, event.target.value)
+                          }
+                        >
+                          {roles.map((role) => (
+                            <option key={role} value={role}>{role}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="celda-estado">
+                        <span className={claseEstado(user.status)}>{user.status}</span>
+                      </td>
+                      <td className="data-list-actions">
+                        {user.status === "Pendiente" ? (
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => renovarActivacion(user.id, user.name)}
+                          >
+                            Nuevo código
+                          </button>
+                        ) : (
+                          <span className="data-list-sin-acciones">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

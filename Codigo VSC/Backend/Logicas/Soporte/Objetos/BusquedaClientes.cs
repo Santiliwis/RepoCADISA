@@ -7,6 +7,11 @@ public sealed class BuscarClientesFiltro
     public int Pagina { get; set; } = 1;
 
     public int TamanoPagina { get; set; } = 10;
+
+    // Filtros del listado: 1 = persona física, 2 = persona jurídica; estado por nombre ("Activo").
+    public int? TipoClienteId { get; set; }
+
+    public string? Estado { get; set; }
 }
 
 public sealed class ClienteBusquedaResultado

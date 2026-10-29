@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 import Swal from "sweetalert2";
 
 import {
@@ -59,7 +58,6 @@ function fechaActual(): string {
 }
 
 export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props) {
-  const [terminoOrden, setTerminoOrden] = useState("");
   const [orden, setOrden] = useState<OrdenServicioDetalle | null>(null);
   const [formulario, setFormulario] = useState<FormularioEdicion | null>(null);
   const [detalles, setDetalles] = useState<DetalleEdicion[]>([]);
@@ -94,7 +92,6 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
   useEffect(() => {
     if (!numeroOrdenInicial) return;
 
-    setTerminoOrden(numeroOrdenInicial);
     void cargarOrden(numeroOrdenInicial);
   }, [numeroOrdenInicial]);
 
@@ -165,16 +162,6 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
     } finally {
       setCargandoOrden(false);
     }
-  }
-
-  async function buscarOrden() {
-    const numeroOrden = terminoOrden.trim();
-    if (!numeroOrden) {
-      setMensajeError("Ingrese el número de la orden que desea modificar.");
-      return;
-    }
-
-    await cargarOrden(numeroOrden);
   }
 
   function actualizarDetalle(
@@ -374,15 +361,6 @@ if (formulario && orden) {
 
   return (
     <section className="client-panel order-edit-panel">
-      <div className="client-panel-heading">
-        <span className="eyebrow">RM-04-02 · MODIFICAR ORDEN</span>
-        <h2>Modificar orden de servicio</h2>
-        <p>
-          Busque una orden para corregir sus datos o reprogramar el trabajo.
-          La disponibilidad se confirma al guardar.
-        </p>
-      </div>
-
       {mensajeError && <div className="inline-error" role="alert">{mensajeError}</div>}
       {mensajeExito && <div className="inline-success" role="status">{mensajeExito}</div>}
       {cambiosRegistrados.length > 0 && (
@@ -392,25 +370,7 @@ if (formulario && orden) {
         </div>
       )}
 
-      <BarraFiltros etiqueta="Buscar orden" onBuscar={() => void buscarOrden()}>
-        <CampoFiltro id="numeroOrdenBusqueda" etiqueta="Número de orden" ancho="largo">
-          <input
-            id="numeroOrdenBusqueda"
-            value={terminoOrden}
-            onChange={(event) => setTerminoOrden(event.target.value)}
-            placeholder="Ejemplo: ORD-000123"
-            autoComplete="off"
-          />
-        </CampoFiltro>
-      </BarraFiltros>
       {cargandoOrden && <p className="data-loading" role="status">Buscando orden...</p>}
-
-      {!orden && !cargandoOrden && !mensajeError && (
-        <div className="list-empty-state order-empty-state">
-          <h3>Busque una orden para comenzar</h3>
-          <p>Solo se pueden editar órdenes pendientes, asignadas o reprogramadas.</p>
-        </div>
-      )}
 
       {orden && formulario && (
         <>
@@ -491,7 +451,7 @@ if (formulario && orden) {
                       id="horaFinOrdenEditada"
                       type="time"
                       value={horaFinEstimada ?? ""}
-                      readOnly
+                      disabled
                       aria-describedby="horaFinAyuda"
                     />
                     <small id="horaFinAyuda">

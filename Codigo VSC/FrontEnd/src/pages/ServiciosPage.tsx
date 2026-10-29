@@ -3,7 +3,7 @@ import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
 import { ListadoServiciosPanel } from "../components/ListadoServiciosPanel";
 import { PageHeading } from "../components/PageHeading";
-import { Pestanas } from "../components/Pestanas";
+import { VolverAlListado } from "../components/VolverAlListado";
 import { normalizarRol } from "../utils/roles";
 import {
   actualizarServicio,
@@ -58,7 +58,7 @@ export function ServiciosPage() {
   // Consultar un servicio por ID para editarlo es solo del Administrador en la API.
   const esAdministrador = normalizarRol(session?.role ?? "") === "administrador";
   const [versionListado, setVersionListado] = useState(0);
-  const [pestana, setPestana] = useState("listado-servicios");
+  const [modo, setModo] = useState<"listado" | "registrar" | "editar">("listado");
   // REGISTRO
   const [formulario, setFormulario] = useState<FormularioServicio>(formularioInicial);
   const [categorias, setCategorias] = useState<CategoriaServicio[]>([]);
@@ -69,7 +69,6 @@ export function ServiciosPage() {
   const [mensajeExito, setMensajeExito] = useState("");
 
   // ACTUALIZACIÓN
-  const [servicioIdBusqueda, setServicioIdBusqueda] = useState("");
   const [servicioEditando, setServicioEditando] = useState<ServicioDetalle | null>(null);
   const [formularioEdicion, setFormularioEdicion] =
     useState<FormularioEdicionServicio>(formularioEdicionInicial);
@@ -237,14 +236,21 @@ export function ServiciosPage() {
     setMensajeEdicion("");
   }
 
-  async function buscarServicio(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await cargarServicio(servicioIdBusqueda);
+  function abrirRegistro() {
+    setMensajeGeneral("");
+    setMensajeExito("");
+    setErrores({});
+    setModo("registrar");
+  }
+
+  function volverAlListado() {
+    setServicioEditando(null);
+    setModo("listado");
   }
 
   function editarDesdeListado(servicioId: number) {
-    setServicioIdBusqueda(String(servicioId));
-    setPestana("actualizar-servicio");
+    setServicioEditando(null);
+    setModo("editar");
     void cargarServicio(String(servicioId));
   }
 
@@ -418,542 +424,493 @@ export function ServiciosPage() {
   }
 
 
+  const registrarServicioVista = (
+      <section className="client-panel">
+
+        {mensajeGeneral &&
+          <div className="inline-error" role="alert">
+            {mensajeGeneral}
+          </div>
+        }
+
+        {mensajeExito &&
+          <div className="inline-success" role="status">
+            {mensajeExito}
+          </div>
+        }
+
+        <form className="client-form" onSubmit={manejarEnvio} noValidate>
+
+          <div className="form-field">
+            <label htmlFor="codigo">Código</label>
+
+            <input
+              id="codigo"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={3}
+              value={formulario.codigo}
+              onChange={(e) =>
+                actualizarCampo(
+                  "codigo",
+                  e.target.value.replace(/\D/g, "")
+                )
+              }
+              placeholder="Ej. 001"
+              aria-invalid={!!errores.codigo}
+            />
+
+            <CampoError campo="codigo" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="nombre">Nombre</label>
+
+            <input
+              id="nombre"
+              type="text"
+              maxLength={100}
+              value={formulario.nombre}
+              onChange={(e) =>
+                actualizarCampo("nombre", e.target.value)
+              }
+              placeholder="Ej. Limpieza general"
+              aria-invalid={!!errores.nombre}
+            />
+
+            <CampoError campo="nombre" />
+          </div>
+
+          <div className="form-field form-field-full">
+            <label htmlFor="descripcion">Descripción</label>
+
+            <textarea
+              id="descripcion"
+              rows={4}
+              maxLength={250}
+              value={formulario.descripcion}
+              onChange={(e) =>
+                actualizarCampo("descripcion", e.target.value)
+              }
+              placeholder="Detalle del servicio de limpieza."
+              aria-invalid={!!errores.descripcion}
+            />
+
+            <CampoError campo="descripcion" />
+          </div>
+
+          <div className="form-section-title">
+            <h3>Clasificación y cobro</h3>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="categoriaServicioID">Categoría</label>
+
+            <select
+              id="categoriaServicioID"
+              value={formulario.categoriaServicioID}
+              disabled={cargandoCategorias}
+              onChange={(e) =>
+                actualizarCampo(
+                  "categoriaServicioID",
+                  e.target.value
+                )
+              }
+              aria-invalid={!!errores.categoriaServicioID}
+            >
+              <option value="">
+                {cargandoCategorias
+                  ? "Cargando categorías..."
+                  : "Seleccione una categoría"}
+              </option>
+
+              {categorias.map((categoria) => (
+                <option
+                  key={categoria.categoriaServicioID}
+                  value={categoria.categoriaServicioID}
+                >
+                  {categoria.descripcionCategoriaServicio}
+                </option>
+              ))}
+            </select>
+
+            <CampoError campo="categoriaServicioID" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="unidadCobro">Unidad de cobro</label>
+
+            <input
+              id="unidadCobro"
+              type="text"
+              maxLength={50}
+              value={formulario.unidadCobro}
+              onChange={(e) =>
+                actualizarCampo("unidadCobro", e.target.value)
+              }
+              placeholder="Ej. Hora, metro², servicio"
+              aria-invalid={!!errores.unidadCobro}
+            />
+
+            <CampoError campo="unidadCobro" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="precioBase">Precio base</label>
+
+            <input
+              id="precioBase"
+              type="number"
+              min="0"
+              step="0.01"
+              value={formulario.precioBase}
+              onChange={(e) =>
+                actualizarCampo("precioBase", e.target.value)
+              }
+              placeholder="0.00"
+              aria-invalid={!!errores.precioBase}
+            />
+
+            <CampoError campo="precioBase" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="impuesto">Impuesto</label>
+
+            <select
+              id="impuesto"
+              value={formulario.impuesto}
+              onChange={(e) =>
+                actualizarCampo("impuesto", e.target.value)
+              }
+              aria-invalid={!!errores.impuesto}
+            >
+              <option value="">
+                Seleccione un impuesto
+              </option>
+
+              {impuestosPermitidos.map((impuesto) => (
+                <option
+                  key={impuesto.valor}
+                  value={impuesto.valor}
+                >
+                  {impuesto.texto}
+                </option>
+              ))}
+            </select>
+
+            <CampoError campo="impuesto" />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="estado">Estado</label>
+
+            <input
+              id="estado"
+              type="text"
+              value={formulario.estado}
+              disabled
+            />
+
+            <small>
+              Todo servicio nuevo se registra inicialmente como activo.
+            </small>
+          </div>
+
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="primary-button"
+              disabled={guardando || cargandoCategorias}
+            >
+              {guardando
+                ? "Registrando..."
+                : "Registrar servicio"}
+            </button>
+          </div>
+
+        </form>
+      </section>
+  );
+
+  const editarServicioVista = (
+      <section className="client-panel">
+
+        {errorEdicion &&
+          <div className="inline-error" role="alert">
+            {errorEdicion}
+          </div>
+        }
+
+        {mensajeEdicion &&
+          <div className="inline-success" role="status">
+            {mensajeEdicion}
+          </div>
+        }
+
+
+        {cargandoServicio && (
+          <p className="data-loading" role="status">Cargando servicio...</p>
+        )}
+
+        {servicioEditando && (
+          <form
+            className="client-form"
+            onSubmit={manejarActualizacion}
+            noValidate
+          >
+
+            <div className="form-field">
+              <label htmlFor="editarCodigo">Código</label>
+
+              <input
+                id="editarCodigo"
+                type="text"
+                value={servicioEditando.codigo}
+                disabled
+              />
+
+              <small>
+                El código no se modifica en esta funcionalidad.
+              </small>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="editarNombre">Nombre</label>
+
+              <input
+                id="editarNombre"
+                type="text"
+                value={servicioEditando.nombre}
+                disabled
+              />
+
+              <small>
+                El nombre no se modifica en esta funcionalidad.
+              </small>
+            </div>
+
+            <div className="form-field form-field-full">
+              <label htmlFor="editarDescripcion">
+                Descripción
+              </label>
+
+              <textarea
+                id="editarDescripcion"
+                rows={4}
+                maxLength={250}
+                value={formularioEdicion.descripcion}
+                onChange={(e) =>
+                  actualizarCampoEdicion(
+                    "descripcion",
+                    e.target.value
+                  )
+                }
+                aria-invalid={!!erroresEdicion.descripcion}
+              />
+
+              <CampoErrorEdicion campo="descripcion" />
+            </div>
+
+            <div className="form-section-title">
+              <h3>Clasificación y cobro</h3>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="editarCategoriaServicioID">
+                Categoría
+              </label>
+
+              <select
+                id="editarCategoriaServicioID"
+                value={formularioEdicion.categoriaServicioID}
+                disabled={cargandoCategorias}
+                onChange={(e) =>
+                  actualizarCampoEdicion(
+                    "categoriaServicioID",
+                    e.target.value
+                  )
+                }
+                aria-invalid={
+                  !!erroresEdicion.categoriaServicioID
+                }
+              >
+                <option value="">
+                  Seleccione una categoría
+                </option>
+
+                {categorias.map((categoria) => (
+                  <option
+                    key={categoria.categoriaServicioID}
+                    value={categoria.categoriaServicioID}
+                  >
+                    {categoria.descripcionCategoriaServicio}
+                  </option>
+                ))}
+              </select>
+
+              <CampoErrorEdicion campo="categoriaServicioID" />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="editarUnidadCobro">
+                Unidad de cobro
+              </label>
+
+              <input
+                id="editarUnidadCobro"
+                type="text"
+                maxLength={50}
+                value={formularioEdicion.unidadCobro}
+                onChange={(e) =>
+                  actualizarCampoEdicion(
+                    "unidadCobro",
+                    e.target.value
+                  )
+                }
+                aria-invalid={!!erroresEdicion.unidadCobro}
+              />
+
+              <CampoErrorEdicion campo="unidadCobro" />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="editarPrecioBase">
+                Precio base
+              </label>
+
+              <input
+                id="editarPrecioBase"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formularioEdicion.precioBase}
+                onChange={(e) =>
+                  actualizarCampoEdicion(
+                    "precioBase",
+                    e.target.value
+                  )
+                }
+                aria-invalid={!!erroresEdicion.precioBase}
+              />
+
+              <CampoErrorEdicion campo="precioBase" />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="editarImpuesto">
+                Impuesto
+              </label>
+
+              <select
+                id="editarImpuesto"
+                value={formularioEdicion.impuesto}
+                onChange={(e) =>
+                  actualizarCampoEdicion(
+                    "impuesto",
+                    e.target.value
+                  )
+                }
+                aria-invalid={!!erroresEdicion.impuesto}
+              >
+                <option value="">
+                  Seleccione un impuesto
+                </option>
+
+                {impuestosPermitidos.map((impuesto) => (
+                  <option
+                    key={impuesto.valor}
+                    value={impuesto.valor}
+                  >
+                    {impuesto.texto}
+                  </option>
+                ))}
+              </select>
+
+              <CampoErrorEdicion campo="impuesto" />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="editarEstado">
+                Estado
+              </label>
+
+              <select
+                id="editarEstado"
+                value={formularioEdicion.estado}
+                onChange={(e) =>
+                  actualizarCampoEdicion(
+                    "estado",
+                    e.target.value
+                  )
+                }
+                aria-invalid={!!erroresEdicion.estado}
+              >
+                <option value="Activo">Activo</option>
+                <option value="Inactivo">Inactivo</option>
+              </select>
+
+              <CampoErrorEdicion campo="estado" />
+
+              <small>
+                Al marcarlo como inactivo, el servicio conserva su historial.
+              </small>
+            </div>
+
+            <div className="form-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={
+                  guardandoEdicion ||
+                  cargandoCategorias
+                }
+              >
+                {guardandoEdicion
+                  ? "Guardando..."
+                  : "Guardar cambios"}
+              </button>
+            </div>
+
+          </form>
+        )}
+
+      </section>
+  );
+
   return (
     <div className="content">
       <PageHeading
         etiqueta="CATÁLOGO"
         titulo="Servicios"
         descripcion="Consulte, registre y actualice los servicios de limpieza que se usan en las órdenes."
+        acciones={
+          modo === "listado" ? (
+            <button type="button" className="primary-button" onClick={abrirRegistro}>
+              Registrar servicio
+            </button>
+          ) : undefined
+        }
       />
 
-      <Pestanas
-        etiqueta="Gestión de servicios"
-        activa={pestana}
-        onCambiar={setPestana}
-        pestanas={[
-          {
-            id: "listado-servicios",
-            titulo: "Listado",
-            contenido: (
-              <ListadoServiciosPanel
-                categorias={categorias}
-                puedeEditar={esAdministrador}
-                onEditar={editarDesdeListado}
-                version={versionListado}
-              />
-            ),
-          },
-          {
-            id: "registrar-servicio",
-            titulo: "Registrar",
-            contenido: (
-              <section className="client-panel">
-                <div className="client-panel-heading">
-                  <span className="eyebrow">SERVICIOS</span>
-                  <h2>Registro de servicio</h2>
-                  <p>
-                    Registre los servicios de limpieza que podrán utilizarse
-                    posteriormente en las órdenes de servicio.
-                  </p>
-                </div>
-
-                {mensajeGeneral &&
-                  <div className="inline-error" role="alert">
-                    {mensajeGeneral}
-                  </div>
-                }
-
-                {mensajeExito &&
-                  <div className="inline-success" role="status">
-                    {mensajeExito}
-                  </div>
-                }
-
-                <form className="client-form" onSubmit={manejarEnvio} noValidate>
-
-                  <div className="form-field">
-                    <label htmlFor="codigo">Código</label>
-
-                    <input
-                      id="codigo"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={3}
-                      value={formulario.codigo}
-                      onChange={(e) =>
-                        actualizarCampo(
-                          "codigo",
-                          e.target.value.replace(/\D/g, "")
-                        )
-                      }
-                      placeholder="Ej. 001"
-                      aria-invalid={!!errores.codigo}
-                    />
-
-                    <CampoError campo="codigo" />
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="nombre">Nombre</label>
-
-                    <input
-                      id="nombre"
-                      type="text"
-                      maxLength={100}
-                      value={formulario.nombre}
-                      onChange={(e) =>
-                        actualizarCampo("nombre", e.target.value)
-                      }
-                      placeholder="Ej. Limpieza general"
-                      aria-invalid={!!errores.nombre}
-                    />
-
-                    <CampoError campo="nombre" />
-                  </div>
-
-                  <div className="form-field form-field-full">
-                    <label htmlFor="descripcion">Descripción</label>
-
-                    <textarea
-                      id="descripcion"
-                      rows={4}
-                      maxLength={250}
-                      value={formulario.descripcion}
-                      onChange={(e) =>
-                        actualizarCampo("descripcion", e.target.value)
-                      }
-                      placeholder="Detalle del servicio de limpieza."
-                      aria-invalid={!!errores.descripcion}
-                    />
-
-                    <CampoError campo="descripcion" />
-                  </div>
-
-                  <div className="form-section-title">
-                    <h3>Clasificación y cobro</h3>
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="categoriaServicioID">Categoría</label>
-
-                    <select
-                      id="categoriaServicioID"
-                      value={formulario.categoriaServicioID}
-                      disabled={cargandoCategorias}
-                      onChange={(e) =>
-                        actualizarCampo(
-                          "categoriaServicioID",
-                          e.target.value
-                        )
-                      }
-                      aria-invalid={!!errores.categoriaServicioID}
-                    >
-                      <option value="">
-                        {cargandoCategorias
-                          ? "Cargando categorías..."
-                          : "Seleccione una categoría"}
-                      </option>
-
-                      {categorias.map((categoria) => (
-                        <option
-                          key={categoria.categoriaServicioID}
-                          value={categoria.categoriaServicioID}
-                        >
-                          {categoria.descripcionCategoriaServicio}
-                        </option>
-                      ))}
-                    </select>
-
-                    <CampoError campo="categoriaServicioID" />
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="unidadCobro">Unidad de cobro</label>
-
-                    <input
-                      id="unidadCobro"
-                      type="text"
-                      maxLength={50}
-                      value={formulario.unidadCobro}
-                      onChange={(e) =>
-                        actualizarCampo("unidadCobro", e.target.value)
-                      }
-                      placeholder="Ej. Hora, metro², servicio"
-                      aria-invalid={!!errores.unidadCobro}
-                    />
-
-                    <CampoError campo="unidadCobro" />
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="precioBase">Precio base</label>
-
-                    <input
-                      id="precioBase"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={formulario.precioBase}
-                      onChange={(e) =>
-                        actualizarCampo("precioBase", e.target.value)
-                      }
-                      placeholder="0.00"
-                      aria-invalid={!!errores.precioBase}
-                    />
-
-                    <CampoError campo="precioBase" />
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="impuesto">Impuesto</label>
-
-                    <select
-                      id="impuesto"
-                      value={formulario.impuesto}
-                      onChange={(e) =>
-                        actualizarCampo("impuesto", e.target.value)
-                      }
-                      aria-invalid={!!errores.impuesto}
-                    >
-                      <option value="">
-                        Seleccione un impuesto
-                      </option>
-
-                      {impuestosPermitidos.map((impuesto) => (
-                        <option
-                          key={impuesto.valor}
-                          value={impuesto.valor}
-                        >
-                          {impuesto.texto}
-                        </option>
-                      ))}
-                    </select>
-
-                    <CampoError campo="impuesto" />
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="estado">Estado</label>
-
-                    <input
-                      id="estado"
-                      type="text"
-                      value={formulario.estado}
-                      readOnly
-                    />
-
-                    <small>
-                      Todo servicio nuevo se registra inicialmente como activo.
-                    </small>
-                  </div>
-
-                  <div className="form-actions">
-                    <button
-                      type="submit"
-                      className="primary-button"
-                      disabled={guardando || cargandoCategorias}
-                    >
-                      {guardando
-                        ? "Registrando..."
-                        : "Registrar servicio"}
-                    </button>
-                  </div>
-
-                </form>
-              </section>
-            ),
-          },
-          {
-            id: "actualizar-servicio",
-            titulo: "Actualizar",
-            contenido: (
-              <section className="client-panel">
-                <div className="client-panel-heading">
-
-                  <h2>Actualizar servicio</h2>
-
-                  <p>
-                    Busque un servicio por su ID y actualice su descripción,
-                    categoría, unidad de cobro, precio, impuesto o estado.
-                  </p>
-                </div>
-
-                {errorEdicion &&
-                  <div className="inline-error" role="alert">
-                    {errorEdicion}
-                  </div>
-                }
-
-                {mensajeEdicion &&
-                  <div className="inline-success" role="status">
-                    {mensajeEdicion}
-                  </div>
-                }
-
-                <form
-                  className="client-form"
-                  onSubmit={buscarServicio}
-                  noValidate
-                >
-                  <div className="form-field">
-                    <label htmlFor="servicioIdBusqueda">
-                      ID del servicio
-                    </label>
-
-                    <input
-                      id="servicioIdBusqueda"
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={servicioIdBusqueda}
-                      onChange={(e) =>
-                        setServicioIdBusqueda(e.target.value)
-                      }
-                      placeholder="Ej. 1"
-                    />
-                  </div>
-
-                  <div className="form-actions">
-                    <button
-                      type="submit"
-                      className="primary-button"
-                      disabled={cargandoServicio}
-                    >
-                      {cargandoServicio
-                        ? "Buscando..."
-                        : "Buscar servicio"}
-                    </button>
-                  </div>
-                </form>
-
-                {servicioEditando && (
-                  <form
-                    className="client-form"
-                    onSubmit={manejarActualizacion}
-                    noValidate
-                  >
-
-                    <div className="form-field">
-                      <label htmlFor="editarCodigo">Código</label>
-
-                      <input
-                        id="editarCodigo"
-                        type="text"
-                        value={servicioEditando.codigo}
-                        readOnly
-                      />
-
-                      <small>
-                        El código no se modifica en esta funcionalidad.
-                      </small>
-                    </div>
-
-                    <div className="form-field">
-                      <label htmlFor="editarNombre">Nombre</label>
-
-                      <input
-                        id="editarNombre"
-                        type="text"
-                        value={servicioEditando.nombre}
-                        readOnly
-                      />
-
-                      <small>
-                        El nombre no se modifica en esta funcionalidad.
-                      </small>
-                    </div>
-
-                    <div className="form-field form-field-full">
-                      <label htmlFor="editarDescripcion">
-                        Descripción
-                      </label>
-
-                      <textarea
-                        id="editarDescripcion"
-                        rows={4}
-                        maxLength={250}
-                        value={formularioEdicion.descripcion}
-                        onChange={(e) =>
-                          actualizarCampoEdicion(
-                            "descripcion",
-                            e.target.value
-                          )
-                        }
-                        aria-invalid={!!erroresEdicion.descripcion}
-                      />
-
-                      <CampoErrorEdicion campo="descripcion" />
-                    </div>
-
-                    <div className="form-section-title">
-                      <h3>Clasificación y cobro</h3>
-                    </div>
-
-                    <div className="form-field">
-                      <label htmlFor="editarCategoriaServicioID">
-                        Categoría
-                      </label>
-
-                      <select
-                        id="editarCategoriaServicioID"
-                        value={formularioEdicion.categoriaServicioID}
-                        disabled={cargandoCategorias}
-                        onChange={(e) =>
-                          actualizarCampoEdicion(
-                            "categoriaServicioID",
-                            e.target.value
-                          )
-                        }
-                        aria-invalid={
-                          !!erroresEdicion.categoriaServicioID
-                        }
-                      >
-                        <option value="">
-                          Seleccione una categoría
-                        </option>
-
-                        {categorias.map((categoria) => (
-                          <option
-                            key={categoria.categoriaServicioID}
-                            value={categoria.categoriaServicioID}
-                          >
-                            {categoria.descripcionCategoriaServicio}
-                          </option>
-                        ))}
-                      </select>
-
-                      <CampoErrorEdicion campo="categoriaServicioID" />
-                    </div>
-
-                    <div className="form-field">
-                      <label htmlFor="editarUnidadCobro">
-                        Unidad de cobro
-                      </label>
-
-                      <input
-                        id="editarUnidadCobro"
-                        type="text"
-                        maxLength={50}
-                        value={formularioEdicion.unidadCobro}
-                        onChange={(e) =>
-                          actualizarCampoEdicion(
-                            "unidadCobro",
-                            e.target.value
-                          )
-                        }
-                        aria-invalid={!!erroresEdicion.unidadCobro}
-                      />
-
-                      <CampoErrorEdicion campo="unidadCobro" />
-                    </div>
-
-                    <div className="form-field">
-                      <label htmlFor="editarPrecioBase">
-                        Precio base
-                      </label>
-
-                      <input
-                        id="editarPrecioBase"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={formularioEdicion.precioBase}
-                        onChange={(e) =>
-                          actualizarCampoEdicion(
-                            "precioBase",
-                            e.target.value
-                          )
-                        }
-                        aria-invalid={!!erroresEdicion.precioBase}
-                      />
-
-                      <CampoErrorEdicion campo="precioBase" />
-                    </div>
-
-                    <div className="form-field">
-                      <label htmlFor="editarImpuesto">
-                        Impuesto
-                      </label>
-
-                      <select
-                        id="editarImpuesto"
-                        value={formularioEdicion.impuesto}
-                        onChange={(e) =>
-                          actualizarCampoEdicion(
-                            "impuesto",
-                            e.target.value
-                          )
-                        }
-                        aria-invalid={!!erroresEdicion.impuesto}
-                      >
-                        <option value="">
-                          Seleccione un impuesto
-                        </option>
-
-                        {impuestosPermitidos.map((impuesto) => (
-                          <option
-                            key={impuesto.valor}
-                            value={impuesto.valor}
-                          >
-                            {impuesto.texto}
-                          </option>
-                        ))}
-                      </select>
-
-                      <CampoErrorEdicion campo="impuesto" />
-                    </div>
-
-                    <div className="form-field">
-                      <label htmlFor="editarEstado">
-                        Estado
-                      </label>
-
-                      <select
-                        id="editarEstado"
-                        value={formularioEdicion.estado}
-                        onChange={(e) =>
-                          actualizarCampoEdicion(
-                            "estado",
-                            e.target.value
-                          )
-                        }
-                        aria-invalid={!!erroresEdicion.estado}
-                      >
-                        <option value="Activo">Activo</option>
-                        <option value="Inactivo">Inactivo</option>
-                      </select>
-
-                      <CampoErrorEdicion campo="estado" />
-
-                      <small>
-                        Al marcarlo como inactivo, el servicio conserva su historial.
-                      </small>
-                    </div>
-
-                    <div className="form-actions">
-                      <button
-                        type="submit"
-                        className="primary-button"
-                        disabled={
-                          guardandoEdicion ||
-                          cargandoCategorias
-                        }
-                      >
-                        {guardandoEdicion
-                          ? "Guardando..."
-                          : "Guardar cambios"}
-                      </button>
-                    </div>
-
-                  </form>
-                )}
-
-              </section>
-            ),
-          },
-        ]}
-      />
+      {modo !== "listado" && (
+        <VolverAlListado
+          titulo={modo === "registrar"
+            ? "Registrar servicio"
+            : `Editar ${servicioEditando?.codigo ?? "servicio"}`}
+          onVolver={volverAlListado}
+        />
+      )}
+
+      {modo === "listado" ? (
+        <ListadoServiciosPanel
+          categorias={categorias}
+          puedeEditar={esAdministrador}
+          onEditar={editarDesdeListado}
+          version={versionListado}
+        />
+      ) : modo === "registrar" ? registrarServicioVista : editarServicioVista}
     </div>
   );
 }

@@ -1354,10 +1354,16 @@ td {
   line-height: 1.4;
 }
 
-.client-edit-form input[readonly] {
+/* Campos que no se pueden editar: mismo aspecto en todos los formularios. */
+input:disabled,
+select:disabled,
+textarea:disabled,
+input[readonly] {
   color: #68778d;
-  background: #f1f4f7;
+  background: #eef1f0;
+  border-color: #d3d9d6;
   cursor: not-allowed;
+  opacity: 1;
 }
 
 .client-edit-form .form-actions {
@@ -1402,7 +1408,7 @@ td {
   }
 
 /* RM-04-02 - Modificar orden */
-.order-mode-tabs {
+.mode-bar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1410,13 +1416,13 @@ td {
   border-bottom: 1px solid var(--line);
 }
 
-  .order-mode-tabs > span {
+  .mode-bar > span {
     color: var(--muted);
     font-size: 14px;
     font-weight: 600;
   }
 
-  .order-mode-tabs button {
+  .mode-bar button {
     min-height: 42px;
     padding: 8px 16px;
     border: 0;
@@ -1426,15 +1432,23 @@ td {
     font-weight: 600;
   }
 
-    .order-mode-tabs button:hover {
+    .mode-bar button:hover {
       color: var(--ink);
       background: var(--hover);
     }
 
-    .order-mode-tabs button.active {
+    .mode-bar button.active {
       border-bottom-color: var(--green);
       color: #315400;
     }
+
+/* Formulario debajo de «Volver al listado»: sin la línea ni el espacio de una sección nueva. */
+.mode-bar + .client-panel,
+.mode-bar + section.client-panel {
+  margin-top: 0;
+  padding-top: 6px;
+  border-top: 0;
+}
 
 .order-search-form {
   padding-bottom: 20px;
@@ -1987,6 +2001,58 @@ td {
     min-height: 38px;
     padding: 6px 16px;
     white-space: nowrap;
+  }
+
+/* Menú «Filtros»: los filtros secundarios se abren bajo la barra sin empujar la tabla. */
+.filter-bar {
+  position: relative;
+}
+
+.filter-bar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+  .filter-bar-toggle.activo {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+.filter-bar-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.filter-bar-more {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 12px;
+  width: min(340px, 100%);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgb(20 30 30 / .14);
+}
+
+  .filter-bar-more[hidden] {
+    display: none;
+  }
+
+  .filter-bar-more .filter-bar-field {
+    flex: none;
   }
 
 /* Resumen sobre la tabla: "12 órdenes (filtradas)". */

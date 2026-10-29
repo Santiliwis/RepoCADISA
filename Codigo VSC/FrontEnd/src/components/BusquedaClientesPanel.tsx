@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
     actualizarCliente,
     buscarClientes,
@@ -22,12 +22,12 @@ import { Paginacion } from "./Paginacion";
 
     export function BusquedaClientesPanel({
       canRegister,
-      onRegistrar,
     }: {
       canRegister: boolean;
-      onRegistrar?: () => void;
     }) {
     const [termino, setTermino] = useState("");
+    const [tipo, setTipo] = useState("");
+    const [estado, setEstado] = useState("");
     const [resultado, setResultado] =
         useState<ResultadoBusquedaClientes | null>(null);
     const [buscando, setBuscando] = useState(false);
@@ -67,18 +67,14 @@ import { Paginacion } from "./Paginacion";
             tipoPagoID: 0,
         });
 
+    // Listado: al abrir la sección se muestran todos los clientes; el término y los
+    // filtros lo acotan. La búsqueda y la paginación las hace la API.
     async function ejecutarBusqueda(
         pagina = 1,
-        terminoBusqueda = termino
+        terminoBusqueda = termino,
+        filtros = { tipo, estado }
     ) {
         const valor = terminoBusqueda.trim();
-
-        if (!valor) {
-        setError(
-            "Ingrese una identificación, teléfono, correo, nombre o razón social."
-        );
-        return;
-        }
 
         try {
         setBuscando(true);
@@ -89,7 +85,8 @@ import { Paginacion } from "./Paginacion";
         const datos = await buscarClientes(
             valor,
             pagina,
-            10
+            10,
+            filtros
         );
 
         setResultado(datos);
@@ -108,18 +105,27 @@ import { Paginacion } from "./Paginacion";
 
     function limpiarBusqueda() {
         setTermino("");
-        setResultado(null);
+        setTipo("");
+        setEstado("");
         setError("");
         setExpediente(null);
         setEditando(false);
         setMensajeEdicion("");
         setErroresEdicion({});
+        void ejecutarBusqueda(1, "", { tipo: "", estado: "" });
     }
 
-    function irARegistro() {
-        limpiarBusqueda();
-        onRegistrar?.();
+    function cambiarFiltro(campo: "tipo" | "estado", valor: string) {
+        const filtros = { tipo, estado, [campo]: valor };
+        if (campo === "tipo") setTipo(valor); else setEstado(valor);
+        void ejecutarBusqueda(1, termino, filtros);
     }
+
+    useEffect(() => {
+        void ejecutarBusqueda(1, "", { tipo: "", estado: "" });
+        // Solo al abrir la sección.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     //RM-02-02 - ABRIR EXPEDIENTE
     async function abrirExpediente(
@@ -343,7 +349,27 @@ import { Paginacion } from "./Paginacion";
             etiqueta="Buscar clientes"
             onBuscar={() => void ejecutarBusqueda(1)}
             onLimpiar={limpiarBusqueda}
-            puedeLimpiar={Boolean(termino || resultado)}
+            puedeLimpiar={Boolean(termino || tipo || estado)}
+            filtrosActivos={[tipo, estado].filter(Boolean).length}
+            masFiltros={
+                <>
+                    <CampoFiltro id="filtroClienteTipo" etiqueta="Tipo de cliente">
+                        <select id="filtroClienteTipo" value={tipo} onChange={(e) => cambiarFiltro("tipo", e.target.value)}>
+                            <option value="">Todos</option>
+                            <option value="1">Persona física</option>
+                            <option value="2">Persona jurídica</option>
+                        </select>
+                    </CampoFiltro>
+                    <CampoFiltro id="filtroClienteEstado" etiqueta="Estado">
+                        <select id="filtroClienteEstado" value={estado} onChange={(e) => cambiarFiltro("estado", e.target.value)}>
+                            <option value="">Todos</option>
+                            <option value="Activo">Activo</option>
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="Inactivo">Inactivo</option>
+                        </select>
+                    </CampoFiltro>
+                </>
+            }
         >
             <CampoFiltro id="buscarCliente" etiqueta="Datos del cliente" ancho="largo">
                 <input
@@ -367,16 +393,15 @@ import { Paginacion } from "./Paginacion";
         {resultado && resultado.totalRegistros === 0 && (
             <div className="list-empty-state">
                 <h3>No se encontraron clientes</h3>
-                <p>No existe ningún cliente que coincida con los datos ingresados.</p>
+                <p>
+                    {termino || tipo || estado
+                        ? "Ningún cliente coincide con la búsqueda o los filtros."
+                        : "Cuando registre clientes, aparecerán aquí."}
+                </p>
                 <div className="search-actions">
                     <button type="button" className="secondary-button" onClick={limpiarBusqueda}>
                         Limpiar
                     </button>
-                    {canRegister && (
-                        <button type="button" className="primary-button" onClick={irARegistro}>
-                            Registrar cliente
-                        </button>
-                    )}
                 </div>
             </div>
         )}
@@ -385,7 +410,8 @@ import { Paginacion } from "./Paginacion";
             <div className="data-list">
                 <p className="list-summary" role="status">
                     {resultado.totalRegistros}{" "}
-                    {resultado.totalRegistros === 1 ? "cliente encontrado" : "clientes encontrados"}
+                    {resultado.totalRegistros === 1 ? "cliente" : "clientes"}
+                    {termino || tipo || estado ? " (filtrados)" : ""}
                     {resultado.coincidenciaExacta && (
                         <span className="exact-match">Coincidencia exacta</span>
                     )}
@@ -567,7 +593,7 @@ import { Paginacion } from "./Paginacion";
                     value={
                         formularioEdicion.identificacion
                     }
-                    readOnly
+                    disabled
                     />
 
                     {erroresEdicion.identificacion && (

@@ -89,6 +89,17 @@ export default function EmpleadosPanel() {
             setEstado("");
           }}
           puedeLimpiar={hayFiltros}
+          filtrosActivos={estado ? 1 : 0}
+          masFiltros={
+            <CampoFiltro id="filtroEmpleadoEstado" etiqueta="Estado" ancho="corto">
+              <select id="filtroEmpleadoEstado" value={estado} onChange={(e) => setEstado(e.target.value)}>
+                <option value="">Todos</option>
+                {estados.map((nombre) => (
+                  <option key={nombre} value={nombre}>{nombre}</option>
+                ))}
+              </select>
+            </CampoFiltro>
+          }
         >
           <CampoFiltro id="filtroEmpleadoTexto" etiqueta="Buscar" ancho="largo">
             <input
@@ -98,14 +109,6 @@ export default function EmpleadosPanel() {
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
             />
-          </CampoFiltro>
-          <CampoFiltro id="filtroEmpleadoEstado" etiqueta="Estado" ancho="corto">
-            <select id="filtroEmpleadoEstado" value={estado} onChange={(e) => setEstado(e.target.value)}>
-              <option value="">Todos</option>
-              {estados.map((nombre) => (
-                <option key={nombre} value={nombre}>{nombre}</option>
-              ))}
-            </select>
           </CampoFiltro>
         </BarraFiltros>
 

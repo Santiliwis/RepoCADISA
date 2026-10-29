@@ -107,24 +107,30 @@ describe("rutas de SGO-CADISA", () => {
     expect(perfil).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("separa Clientes en pestañas Buscar y Registrar para el Administrador", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
-      url === "/api/auth/me" ? respond(administrator) : respond([]),
-    )));
+  it("abre Clientes en el listado y registra desde el botón del encabezado, como Órdenes", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url.startsWith("/api/clientes/buscar?")
+          ? respond({ clientes: [], pagina: 1, tamanoPagina: 10, totalRegistros: 0, totalPaginas: 0, coincidenciaExacta: false })
+          : respond([]),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
     renderAt("/clientes");
 
-    const buscar = await screen.findByRole("tab", { name: "Buscar" });
-    const registrar = screen.getByRole("tab", { name: "Registrar" });
-    expect(buscar).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel", { name: "Buscar" })).toBeVisible();
+    expect(await screen.findByRole("search", { name: "Buscar clientes" })).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      "/api/clientes/buscar?termino=&pagina=1&tamanoPagina=10",
+      expect.anything(),
+    ));
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
 
-    fireEvent.click(registrar);
-    expect(registrar).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: "Registro de cliente" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Registrar cliente" }));
+    expect(screen.getByText("Registrar cliente", { selector: "[aria-current]" })).toBeInTheDocument();
+    expect(screen.queryByRole("search", { name: "Buscar clientes" })).not.toBeInTheDocument();
 
-    fireEvent.keyDown(registrar, { key: "ArrowLeft" });
-    expect(buscar).toHaveAttribute("aria-selected", "true");
-    expect(buscar).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "‹ Volver al listado" }));
+    expect(await screen.findByRole("search", { name: "Buscar clientes" })).toBeInTheDocument();
   });
 
   it("busca clientes con la barra común y muestra el listado estándar", async () => {
@@ -149,31 +155,37 @@ describe("rutas de SGO-CADISA", () => {
     fireEvent.change(screen.getByLabelText("Datos del cliente"), { target: { value: "Ana" } });
     fireEvent.submit(barra);
 
-    expect(await screen.findByText("1 cliente encontrado")).toBeInTheDocument();
+    expect(await screen.findByText("1 cliente (filtrados)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ver expediente de Ana Prueba" })).toBeInTheDocument();
-    expect(screen.getByText("Activo")).toHaveClass("status-pill");
+    expect(screen.getByText("Activo", { selector: "span" })).toHaveClass("status-pill");
   });
 
-  it("muestra Facturación con pestañas, montos en colones y estado coloreado", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+  it("muestra Facturación como listado y abre el estado de cuenta desde la fila", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
       url === "/api/auth/me"
         ? respond(administrator)
         : url.startsWith("/api/facturacion/facturas")
           ? respond([{
-              facturaID: 1, numeroFactura: "FAC-0001", clienteNombre: "Ana Prueba",
+              facturaID: 1, numeroFactura: "FAC-0001", clienteID: 4, clienteNombre: "Ana Prueba",
               fechaEmision: "2026-10-20T00:00:00", fechaVencimiento: null,
               total: 25000, abonado: 0, saldoPendiente: 25000, estado: "Pendiente",
             }])
-          : respond([]),
-    )));
+          : url === "/api/facturacion/estado-cuenta/4"
+            ? respond({ clienteNombre: "Ana Prueba", saldoTotal: 25000, movimientos: [] })
+            : respond([]),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
     renderAt("/facturacion");
 
     expect(await screen.findByRole("heading", { name: "Facturación" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Facturas" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Estado de cuenta" })).toBeInTheDocument();
     expect(await screen.findByText("FAC-0001")).toBeInTheDocument();
     expect(screen.getByText("Pendiente", { selector: "span" })).toHaveClass("status-pill", "estado-pendiente");
     expect(screen.getAllByText(/25\s?000,00/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Estado de cuenta de Ana Prueba" }));
+    expect(screen.getByText("Estado de cuenta · Ana Prueba", { selector: "[aria-current]" })).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/facturacion/estado-cuenta/4", expect.anything()));
+    expect(await screen.findByText("Saldo total actual")).toBeInTheDocument();
   });
 
   it("lista los empleados con nombre completo, filtro y estado", async () => {
@@ -196,7 +208,7 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.getByText("1 empleado (filtrados)")).toBeInTheDocument();
   });
 
-  it("no muestra la pestaña Registrar de Clientes a Operaciones", async () => {
+  it("no muestra Registrar cliente a Operaciones", async () => {
     const operador = { ...administrator, role: "Operaciones" };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
       url === "/api/auth/me" ? respond(operador) : respond([]),
@@ -204,7 +216,7 @@ describe("rutas de SGO-CADISA", () => {
     renderAt("/clientes");
 
     expect(await screen.findByRole("heading", { name: "Clientes" })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Registrar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Registrar cliente" })).not.toBeInTheDocument();
   });
 
   it("permite contraer la barra lateral en escritorio", async () => {
@@ -344,6 +356,7 @@ describe("rutas de SGO-CADISA", () => {
     renderAt("/ordenes");
 
     expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
     await waitFor(() => expect(
       [...screen.getByRole("option", { name: "Todos los estados" }).closest("select")!.options].map((o) => o.text),
     ).toEqual(["Todos los estados", "Pendiente", "Asignada", "En progreso", "Finalizada"]));
@@ -403,8 +416,13 @@ describe("rutas de SGO-CADISA", () => {
     renderAt("/ordenes");
 
     const barra = await screen.findByRole("search", { name: "Filtrar órdenes" });
+    const menu = screen.getByRole("button", { name: "Filtros" });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
     const tecnico = await screen.findByRole("option", { name: "Luis Mora" });
     fireEvent.change(tecnico.closest("select")!, { target: { value: "7" } });
+    expect(screen.getByRole("button", { name: /Filtros/ })).toHaveTextContent("1");
     fireEvent.submit(barra);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
@@ -435,8 +453,9 @@ describe("rutas de SGO-CADISA", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/servicios");
 
-    expect(await screen.findByRole("tab", { name: "Listado" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("Limpieza general")).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Registrar servicio" })).toBeInTheDocument();
     expect(screen.getByText("2 servicios")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Buscar"), { target: { value: "ventan" } });
@@ -444,8 +463,9 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.getByText("1 servicio (filtrados)")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Editar Ventanales" }));
-    expect(await screen.findByRole("tab", { name: "Actualizar" })).toHaveAttribute("aria-selected", "true");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/servicios/2", expect.anything()));
+    expect(await screen.findByText("Editar VID-02", { selector: "[aria-current]" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Código")).toBeDisabled();
   });
 
   it("busca, valida y reprograma una orden desde el flujo de modificación", async () => {

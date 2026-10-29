@@ -122,6 +122,18 @@ Los datos quedan en los user-secrets de esa computadora y nunca en el repositori
 
 El correo solo se envía si la cuenta está **Activa**; para correos no registrados o cuentas pendientes la pantalla muestra el mismo mensaje genérico a propósito, para no revelar qué correos existen.
 
+### PDF de órdenes
+
+El PDF se arma con la plantilla HTML `Codigo VSC/Backend/SGO.CADISA.Infrastructure/Recursos/PlantillaOrden.html`; para cambiar el diseño se edita ese archivo (HTML y CSS). La API lo convierte a PDF con Microsoft Edge, que viene con Windows, o con Chrome, sin abrir ventanas. No hay que instalar nada.
+
+Si el navegador está en otra ruta, se indica una vez:
+
+```powershell
+dotnet user-secrets set "Pdf:Navegador" "C:\ruta\al\navegador\msedge.exe" --project ".\Codigo VSC\Backend\SGO.CADISA.Api\SGO.CADISA.Api.csproj"
+```
+
+Si no encuentra ningún navegador, la API genera el PDF con el diseño de respaldo (QuestPDF) y lo avisa en la consola.
+
 ## 3. Inicio diario
 
 Después de la configuración inicial, abrir este archivo desde el Explorador de archivos:

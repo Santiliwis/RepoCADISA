@@ -4,6 +4,7 @@ public class FacturaResumenDto
 {
     public int FacturaID { get; set; }
     public string NumeroFactura { get; set; } = string.Empty;
+    public int ClienteID { get; set; }
     public string ClienteNombre { get; set; } = string.Empty;
     public DateTime FechaEmision { get; set; }
     public DateTime? FechaVencimiento { get; set; }

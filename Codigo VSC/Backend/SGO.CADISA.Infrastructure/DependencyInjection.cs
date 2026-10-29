@@ -45,7 +45,9 @@ public static class DependencyInjection
         services.AddScoped<ICrearOrdenServicioAD, CrearOrdenServicioAD>();
 
         services.AddScoped<IExportarOrdenServicioAD, ExportarOrdenServicioAD>();
-        services.AddSingleton<IOrdenPdfGenerator, QuestPdfOrdenGenerator>();
+        // PDF de órdenes desde la plantilla HTML; QuestPDF queda como respaldo sin navegador.
+        services.AddSingleton<QuestPdfOrdenGenerator>();
+        services.AddSingleton<IOrdenPdfGenerator, HtmlOrdenPdfGenerator>();
 
         services.AddScoped<IObtenerOrdenServicioAD, ObtenerOrdenesServicioAD>();
         services.AddScoped<IActualizarOrdenServicioAD, ActualizarOrdenServicioAD>();
