@@ -31,6 +31,7 @@ const navItems: NavItem[] = [
   { to: "/servicios", label: "Servicios", icon: "services", roles: gestion },
   { to: "/ordenes", label: "Órdenes", icon: "orders", roles: [...gestion, "Técnico"] },
   { to: "/agenda", label: "Agenda", icon: "calendar", roles: gestion },
+  { to: "/empleados", label: "Empleados", icon: "users", roles: gestion },
   { to: "/facturacion", label: "Facturación", icon: "orders", roles: ["Administrador"] },
 ];
 

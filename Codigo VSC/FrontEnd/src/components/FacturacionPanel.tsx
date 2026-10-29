@@ -1,6 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
+import { claseEstado } from "../utils/estadosOrden";
+import { fechaLegible, formatearColones } from "../utils/formato";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
+import { PageHeading } from "./PageHeading";
+import { Pestanas } from "./Pestanas";
 
 export default function FacturacionPanel() {
   const [facturas, setFacturas] = useState<any[]>([]);
@@ -9,8 +13,8 @@ export default function FacturacionPanel() {
   const [clienteId, setClienteId] = useState("");
   const [estadoCuenta, setEstadoCuenta] = useState<any>(null);
 
-  // 👇 NUEVO ESTADO PARA EL MENSAJE DE ERROR 👇
   const [errorEstadoCuenta, setErrorEstadoCuenta] = useState("");
+  const [pestana, setPestana] = useState("facturas");
 
   useEffect(() => {
     let activo = true;
@@ -40,7 +44,6 @@ export default function FacturacionPanel() {
       if (res.ok) {
         setEstadoCuenta(await res.json());
       } else {
-        // 👇 EN VEZ DE ALERT, MOSTRAMOS EL ERROR EN PANTALLA 👇
         setErrorEstadoCuenta("No se encontró el estado de cuenta para este cliente. Verifique el ID.");
       }
     } catch {
@@ -48,14 +51,8 @@ export default function FacturacionPanel() {
     }
   };
 
-  return (
-    <section className="client-panel">
-      <div className="client-panel-heading">
-        <span className="eyebrow">ADMINISTRACIÓN</span>
-        <h2>Facturación y Saldos</h2>
-        <p>Consulte el historial de facturas y el estado de cuenta de los clientes.</p>
-      </div>
-
+  const listadoFacturas = (
+    <section className="data-list" aria-label="Listado de facturas">
       {/* FILTRO POR ESTADO (Criterio 1): filtra al cambiar, sin botón Buscar */}
       <BarraFiltros
         etiqueta="Filtrar facturas"
@@ -78,54 +75,59 @@ export default function FacturacionPanel() {
 
       <p className="list-summary" role="status">
         {facturas.length} {facturas.length === 1 ? "factura" : "facturas"}
+        {estadoFiltro ? " (filtradas)" : ""}
       </p>
 
-      {/* TABLA DE FACTURAS */}
-      <div className="table-scroll" style={{ marginBottom: "3rem" }}>
-        <table className="order-list-table">
-          <thead>
-            <tr>
-              <th>Cliente</th>
-              <th>Número</th>
-              <th>Emisión</th>
-              <th>Vencimiento</th>
-              <th>Total</th>
-              <th>Abonado</th>
-              <th>Saldo</th>
-              <th>Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {facturas.map((f) => (
-              <tr key={f.facturaID}>
-                <td>{f.clienteNombre}</td>
-                <td><strong>{f.numeroFactura}</strong></td>
-                <td>{new Date(f.fechaEmision).toLocaleDateString()}</td>
-                <td>{f.fechaVencimiento ? new Date(f.fechaVencimiento).toLocaleDateString() : "-"}</td>
-                <td>₡{f.total}</td>
-                <td>₡{f.abonado}</td>
-                <td><strong>₡{f.saldoPendiente}</strong></td>
-                <td>
-                  <span className="order-state-pill">{f.estado}</span>
-                </td>
-              </tr>
-            ))}
-            {facturas.length === 0 && (
+      {facturas.length === 0 ? (
+        <div className="list-empty-state">
+          <h3>No se encontraron facturas</h3>
+          <p>
+            {estadoFiltro
+              ? "Ninguna factura tiene ese estado."
+              : "Cuando se generen facturas desde las órdenes, aparecerán aquí."}
+          </p>
+        </div>
+      ) : (
+        <div className="data-list-scroll">
+          <table className="data-list-table">
+            <thead>
               <tr>
-                <td colSpan={8} style={{ textAlign: "center", padding: "2rem" }}>
-                  No hay facturas que coincidan con el filtro.
-                </td>
+                <th>Número</th>
+                <th>Cliente</th>
+                <th>Emisión</th>
+                <th>Vencimiento</th>
+                <th>Total</th>
+                <th>Abonado</th>
+                <th>Saldo</th>
+                <th>Estado</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {facturas.map((f) => (
+                <tr key={f.facturaID}>
+                  {/* data-label: en celular cada fila se muestra como tarjeta, igual que en órdenes */}
+                  <td className="celda-principal"><strong>{f.numeroFactura}</strong></td>
+                  <td className="celda-titulo" data-label="Cliente">{f.clienteNombre}</td>
+                  <td data-label="Emisión">{fechaLegible(f.fechaEmision)}</td>
+                  <td data-label="Vencimiento">{f.fechaVencimiento ? fechaLegible(f.fechaVencimiento) : "—"}</td>
+                  <td data-label="Total">{formatearColones(f.total)}</td>
+                  <td data-label="Abonado">{formatearColones(f.abonado)}</td>
+                  <td data-label="Saldo"><strong>{formatearColones(f.saldoPendiente)}</strong></td>
+                  <td className="celda-estado">
+                    <span className={claseEstado(f.estado)}>{f.estado}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 
+  const estadoDeCuenta = (
+    <section className="data-list" aria-label="Estado de cuenta">
       {/* ESTADO DE CUENTA (Criterio 2) */}
-      <div className="form-section-title">
-        <h3>Estado de Cuenta por Cliente</h3>
-      </div>
-
       <BarraFiltros etiqueta="Consultar estado de cuenta" onBuscar={() => void cargarEstadoCuenta()}>
         <CampoFiltro id="clienteIdInput" etiqueta="ID del cliente" ancho="corto">
           <input
@@ -138,60 +140,79 @@ export default function FacturacionPanel() {
         </CampoFiltro>
       </BarraFiltros>
 
-      {/* 👇 AQUÍ SE MUESTRA EL ERROR ESTILIZADO 👇 */}
       {errorEstadoCuenta && (
-        <div className="inline-error" role="alert" style={{ marginBottom: "1.5rem" }}>
+        <div className="inline-error separado" role="alert">
           {errorEstadoCuenta}
         </div>
       )}
 
       {estadoCuenta && (
-        <div className="order-detail-content" style={{ marginTop: "1rem" }}>
-          <div className="order-detail-facts" style={{ marginBottom: "1.5rem" }}>
+        <>
+          <div className="order-detail-facts estado-cuenta-resumen">
             <div>
               <span>Cliente</span>
               <strong>{estadoCuenta.clienteNombre}</strong>
             </div>
             <div>
-              <span>Saldo Total Actual</span>
-              <strong style={{ color: estadoCuenta.saldoTotal > 0 ? "var(--cadisa-danger, #d32f2f)" : "var(--cadisa-success, #388e3c)" }}>
-                ₡{estadoCuenta.saldoTotal}
+              <span>Saldo total actual</span>
+              <strong className={estadoCuenta.saldoTotal > 0 ? "saldo-pendiente" : "saldo-al-dia"}>
+                {formatearColones(estadoCuenta.saldoTotal)}
               </strong>
             </div>
           </div>
 
-          <div className="table-scroll">
-            <table className="order-list-table">
+          <div className="data-list-scroll">
+            <table className="data-list-table">
               <thead>
                 <tr>
-                  <th>Fecha</th>
                   <th>Documento</th>
-                  <th>Tipo</th>
+                  <th>Fecha</th>
                   <th>Cargo</th>
                   <th>Abono</th>
-                  <th>Saldo Acumulado</th>
+                  <th>Saldo acumulado</th>
+                  <th>Tipo</th>
                 </tr>
               </thead>
               <tbody>
                 {estadoCuenta.movimientos.map((m: any, i: number) => (
                   <tr key={i}>
-                    <td>{new Date(m.fecha).toLocaleDateString()}</td>
-                    <td>{m.documento}</td>
-                    <td>
-                      <span className={`order-state-pill ${m.tipo === 'Factura' ? 'is-warning' : 'is-success'}`}>
+                    <td className="celda-principal"><strong>{m.documento}</strong></td>
+                    <td data-label="Fecha">{fechaLegible(m.fecha)}</td>
+                    <td data-label="Cargo">{m.cargo > 0 ? formatearColones(m.cargo) : "—"}</td>
+                    <td data-label="Abono">{m.abono > 0 ? formatearColones(m.abono) : "—"}</td>
+                    <td data-label="Saldo"><strong>{formatearColones(m.saldoAcumulado)}</strong></td>
+                    <td className="celda-estado">
+                      <span className={m.tipo === "Factura" ? "status-pill estado-pendiente" : "status-pill estado-finalizada"}>
                         {m.tipo}
                       </span>
                     </td>
-                    <td>{m.cargo > 0 ? `₡${m.cargo}` : "-"}</td>
-                    <td>{m.abono > 0 ? `₡${m.abono}` : "-"}</td>
-                    <td><strong>₡{m.saldoAcumulado}</strong></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </>
       )}
     </section>
+  );
+
+  return (
+    <div className="content">
+      <PageHeading
+        etiqueta="ADMINISTRACIÓN"
+        titulo="Facturación"
+        descripcion="Consulte las facturas emitidas y el estado de cuenta de cada cliente."
+      />
+
+      <Pestanas
+        etiqueta="Facturación"
+        activa={pestana}
+        onCambiar={setPestana}
+        pestanas={[
+          { id: "facturas", titulo: "Facturas", contenido: listadoFacturas },
+          { id: "estado-cuenta", titulo: "Estado de cuenta", contenido: estadoDeCuenta },
+        ]}
+      />
+    </div>
   );
 }

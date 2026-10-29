@@ -12,6 +12,10 @@ import {
   type UserSummary,
   type RegistrarUsuario,
 } from "../api/authApi";
+import { BarraFiltros, CampoFiltro } from "../components/BarraFiltros";
+import { PageHeading } from "../components/PageHeading";
+import { Pestanas } from "../components/Pestanas";
+import { claseEstado } from "../utils/estadosOrden";
 
 const roles = [
   "Administrador",
@@ -21,6 +25,14 @@ const roles = [
   "Facturación",
 ];
 
+type FiltrosUsuarios = { texto: string; rol: string; estado: string };
+
+const filtrosVacios: FiltrosUsuarios = { texto: "", rol: "", estado: "" };
+
+function normalizar(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
+}
+
 export function UsersPage() {
   const users = useLoaderData() as UserSummary[];
   const revalidator = useRevalidator();
@@ -29,6 +41,8 @@ export function UsersPage() {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [pestana, setPestana] = useState("listado-usuarios");
+  const [filtros, setFiltros] = useState<FiltrosUsuarios>(filtrosVacios);
 
   const [activationCode, setActivationCode] =
     useState<{
@@ -220,13 +234,24 @@ export function UsersPage() {
     );
   }
 
+  const filtrados = users.filter((user) => {
+    const texto = normalizar(filtros.texto.trim());
+    return (!texto
+      || normalizar(user.name).includes(texto)
+      || normalizar(user.email).includes(texto))
+      && (!filtros.rol || user.role === filtros.rol)
+      && (!filtros.estado || user.status === filtros.estado);
+  });
+  const hayFiltros = filtros.texto !== "" || filtros.rol !== "" || filtros.estado !== "";
+  const estados = [...new Set(users.map((user) => user.status))].sort();
+
   return (
-    <div className="page">
-      <div className="page-heading">
-        <p className="overline">ADMINISTRACIÓN</p>
-        <h1>Usuarios</h1>
-        <p>Registro y administración de usuarios.</p>
-      </div>
+    <div className="content">
+      <PageHeading
+        etiqueta="ADMINISTRACIÓN"
+        titulo="Usuarios"
+        descripcion="Consulte las cuentas, cambie su rol y registre usuarios nuevos."
+      />
 
       {error && (
         <div className="inline-error" role="alert">
@@ -240,186 +265,233 @@ export function UsersPage() {
         </div>
       )}
 
-      <section className="section-block">
-        <div className="section-title">
-          <h2>Registrar usuario</h2>
+      {activationCode && (
+        <div className="notice success" role="status">
+          <strong>
+            Código de activación para{" "}
+            {activationCode.name}
+          </strong>
+
           <p>
-            Ingrese los datos personales y asigne el rol.
+            Entregue el código por un canal privado.
+            Vence en 24 horas.
           </p>
-        </div>
 
-        <form
-          className="form-grid"
-          onSubmit={registrarUsuario}
-        >
-          <Campo
-            nombre="cedula"
-            etiqueta="Cédula"
-            maxLength={30}
-          />
-
-          <Campo
-            nombre="nombre"
-            etiqueta="Nombre"
-          />
-
-          <Campo
-            nombre="apellido1"
-            etiqueta="Primer apellido"
-          />
-
-          <Campo
-            nombre="apellido2"
-            etiqueta="Segundo apellido"
-          />
-
-          <Campo
-            nombre="email"
-            etiqueta="Correo electrónico"
-            tipo="email"
-            maxLength={254}
-          />
-
-          <div className="form-field">
-            <label htmlFor="role">Rol</label>
-
-            <select
-              id="role"
-              name="role"
-              defaultValue="Operaciones"
-              required
-            >
-              {roles.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </select>
-          </div>
+          <code className="activation-code">
+            {activationCode.token}
+          </code>
 
           <button
-            className="primary-button"
-            type="submit"
-            disabled={busy}
+            type="button"
+            className="secondary-button"
+            onClick={() =>
+              copiarCodigo(activationCode.token)
+            }
           >
-            {busy
-              ? "Registrando..."
-              : "Registrar usuario"}
+            {copiado
+              ? "Código copiado"
+              : "Copiar código"}
           </button>
-        </form>
-
-        {activationCode && (
-          <div className="notice success" role="status">
-            <strong>
-              Código de activación para{" "}
-              {activationCode.name}
-            </strong>
-
-            <p>
-              Entregue el código por un canal privado.
-              Vence en 24 horas.
-            </p>
-
-            <code className="activation-code">
-              {activationCode.token}
-            </code>
-
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() =>
-                copiarCodigo(activationCode.token)
-              }
-            >
-              {copiado
-                ? "Código copiado"
-                : "Copiar código"}
-            </button>
-          </div>
-        )}
-      </section>
-
-      <section className="section-block">
-        <div className="section-title">
-          <h2>Cuentas registradas</h2>
-          <p>{users.length} usuarios registrados</p>
         </div>
+      )}
 
-        {users.length === 0 ? (
-          <p className="empty-state">
-            No existen usuarios registrados.
-          </p>
-        ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nombre</th>
-                  <th>Correo</th>
-                  <th>Estado</th>
-                  <th>Rol</th>
-                  <th>Acción</th>
-                </tr>
-              </thead>
+      <Pestanas
+        etiqueta="Gestión de usuarios"
+        activa={pestana}
+        onCambiar={setPestana}
+        pestanas={[
+          {
+            id: "listado-usuarios",
+            titulo: "Listado",
+            contenido: (
+              <section className="data-list" aria-label="Listado de usuarios">
+                <BarraFiltros
+                  etiqueta="Filtrar usuarios"
+                  onLimpiar={() => setFiltros(filtrosVacios)}
+                  puedeLimpiar={hayFiltros}
+                >
+                  <CampoFiltro id="filtroUsuarioTexto" etiqueta="Buscar" ancho="largo">
+                    <input
+                      id="filtroUsuarioTexto"
+                      type="search"
+                      placeholder="Nombre o correo"
+                      value={filtros.texto}
+                      onChange={(e) => setFiltros({ ...filtros, texto: e.target.value })}
+                    />
+                  </CampoFiltro>
+                  <CampoFiltro id="filtroUsuarioRol" etiqueta="Rol">
+                    <select
+                      id="filtroUsuarioRol"
+                      value={filtros.rol}
+                      onChange={(e) => setFiltros({ ...filtros, rol: e.target.value })}
+                    >
+                      <option value="">Todos los roles</option>
+                      {roles.map((role) => (
+                        <option key={role} value={role}>{role}</option>
+                      ))}
+                    </select>
+                  </CampoFiltro>
+                  <CampoFiltro id="filtroUsuarioEstado" etiqueta="Estado" ancho="corto">
+                    <select
+                      id="filtroUsuarioEstado"
+                      value={filtros.estado}
+                      onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}
+                    >
+                      <option value="">Todos</option>
+                      {estados.map((estado) => (
+                        <option key={estado} value={estado}>{estado}</option>
+                      ))}
+                    </select>
+                  </CampoFiltro>
+                </BarraFiltros>
 
-              <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>{user.status}</td>
+                <p className="list-summary" role="status">
+                  {filtrados.length} {filtrados.length === 1 ? "usuario" : "usuarios"}
+                  {hayFiltros ? " (filtrados)" : ""}
+                </p>
 
-                    <td>
-                      <select
-                        key={`${user.id}-${user.role}`}
-                        aria-label={`Rol de ${user.name}`}
-                        value={user.role}
-                        disabled={
-                          user.status !== "Activo" ||
-                          busy
-                        }
-                        onChange={(event) =>
-                          cambiarRol(
-                            user.id,
-                            user.name,
-                            event.target.value
-                          )
-                        }
-                      >
-                        {roles.map((role) => (
-                          <option
-                            key={role}
-                            value={role}
-                          >
-                            {role}
-                          </option>
+                {filtrados.length === 0 ? (
+                  <div className="list-empty-state">
+                    <h3>No se encontraron usuarios</h3>
+                    <p>
+                      {hayFiltros
+                        ? "Ningún usuario cumple con los filtros. Pruebe con otros criterios."
+                        : "Cuando registre usuarios, aparecerán aquí."}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="data-list-scroll">
+                    <table className="data-list-table">
+                      <thead>
+                        <tr>
+                          <th>Nombre</th>
+                          <th>Correo</th>
+                          <th>Rol</th>
+                          <th>Estado</th>
+                          <th>Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filtrados.map((user) => (
+                          <tr key={user.id}>
+                            {/* data-label: en celular cada fila se muestra como tarjeta, igual que en órdenes */}
+                            <td className="celda-principal"><strong>{user.name}</strong></td>
+                            <td data-label="Correo">{user.email}</td>
+                            <td data-label="Rol">
+                              <select
+                                key={`${user.id}-${user.role}`}
+                                aria-label={`Rol de ${user.name}`}
+                                value={user.role}
+                                disabled={user.status !== "Activo" || busy}
+                                onChange={(event) =>
+                                  cambiarRol(user.id, user.name, event.target.value)
+                                }
+                              >
+                                {roles.map((role) => (
+                                  <option key={role} value={role}>{role}</option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="celda-estado">
+                              <span className={claseEstado(user.status)}>{user.status}</span>
+                            </td>
+                            <td className="data-list-actions">
+                              {user.status === "Pendiente" ? (
+                                <button
+                                  type="button"
+                                  className="secondary-button"
+                                  onClick={() => renovarActivacion(user.id, user.name)}
+                                >
+                                  Nuevo código
+                                </button>
+                              ) : (
+                                <span className="data-list-sin-acciones">—</span>
+                              )}
+                            </td>
+                          </tr>
                         ))}
-                      </select>
-                    </td>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            ),
+          },
+          {
+            id: "registrar-usuario",
+            titulo: "Registrar",
+            contenido: (
+              <section className="client-panel">
+                <div className="client-panel-heading">
+                  <span className="eyebrow">USUARIOS</span>
+                  <h2>Registrar usuario</h2>
+                  <p>Ingrese los datos personales y asigne el rol. La persona recibe un correo para activar su cuenta.</p>
+                </div>
 
-                    <td>
-                      {user.status === "Pendiente" && (
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() =>
-                            renovarActivacion(
-                              user.id,
-                              user.name
-                            )
-                          }
-                        >
-                          Nuevo código
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                <form
+                  className="form-grid"
+                  onSubmit={registrarUsuario}
+                >
+                  <Campo
+                    nombre="cedula"
+                    etiqueta="Cédula"
+                    maxLength={30}
+                  />
+
+                  <Campo
+                    nombre="nombre"
+                    etiqueta="Nombre"
+                  />
+
+                  <Campo
+                    nombre="apellido1"
+                    etiqueta="Primer apellido"
+                  />
+
+                  <Campo
+                    nombre="apellido2"
+                    etiqueta="Segundo apellido"
+                  />
+
+                  <Campo
+                    nombre="email"
+                    etiqueta="Correo electrónico"
+                    tipo="email"
+                    maxLength={254}
+                  />
+
+                  <div className="form-field">
+                    <label htmlFor="role">Rol</label>
+
+                    <select
+                      id="role"
+                      name="role"
+                      defaultValue="Operaciones"
+                      required
+                    >
+                      {roles.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    className="primary-button"
+                    type="submit"
+                    disabled={busy}
+                  >
+                    {busy
+                      ? "Registrando..."
+                      : "Registrar usuario"}
+                  </button>
+                </form>
+              </section>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

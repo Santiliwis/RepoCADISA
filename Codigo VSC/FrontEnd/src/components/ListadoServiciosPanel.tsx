@@ -4,8 +4,10 @@ import {
   type CategoriaServicio,
   type ServicioListado,
 } from "../api/serviciosApi";
+import { claseEstado } from "../utils/estadosOrden";
 import { formatearColones } from "../utils/formato";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
+import { Paginacion } from "./Paginacion";
 
 type Props = {
   categorias: CategoriaServicio[];
@@ -74,7 +76,7 @@ export function ListadoServiciosPanel({ categorias, puedeEditar, onEditar, versi
   }
 
   return (
-    <section className="order-tracking" aria-label="Listado de servicios">
+    <section className="data-list" aria-label="Listado de servicios">
       <BarraFiltros
         etiqueta="Filtrar servicios"
         onLimpiar={() => {
@@ -127,10 +129,10 @@ export function ListadoServiciosPanel({ categorias, puedeEditar, onEditar, versi
 
       {error && <div className="inline-error separado" role="alert">{error}</div>}
 
-      {cargando && <p className="order-loading" role="status">Cargando servicios...</p>}
+      {cargando && <p className="data-loading" role="status">Cargando servicios...</p>}
 
       {!cargando && !error && filtrados.length === 0 && (
-        <div className="client-empty-state">
+        <div className="list-empty-state">
           <h3>No se encontraron servicios</h3>
           <p>
             {hayFiltros
@@ -142,8 +144,8 @@ export function ListadoServiciosPanel({ categorias, puedeEditar, onEditar, versi
 
       {!cargando && visibles.length > 0 && (
         <>
-          <div className="order-list-scroll">
-            <table className="order-list-table">
+          <div className="data-list-scroll">
+            <table className="data-list-table">
               <thead>
                 <tr>
                   <th>Código</th>
@@ -160,23 +162,19 @@ export function ListadoServiciosPanel({ categorias, puedeEditar, onEditar, versi
                 {visibles.map((servicio) => (
                   <tr key={servicio.servicioId}>
                     {/* data-label: en celular cada fila se muestra como tarjeta, igual que en órdenes */}
-                    <td className="celda-numero"><strong>{servicio.codigo}</strong></td>
-                    <td className="celda-cliente" data-label="Servicio">{servicio.nombre}</td>
+                    <td className="celda-principal"><strong>{servicio.codigo}</strong></td>
+                    <td className="celda-titulo" data-label="Servicio">{servicio.nombre}</td>
                     <td data-label="Categoría">{servicio.categoria || "—"}</td>
                     <td data-label="Unidad">{servicio.unidadCobro}</td>
                     <td data-label="Precio">{formatearColones(servicio.precioBase)}</td>
                     <td data-label="Impuesto">{servicio.impuesto} %</td>
                     <td className="celda-estado">
-                      <span
-                        className={servicio.estado === "Activo"
-                          ? "order-state-pill estado-finalizada"
-                          : "order-state-pill estado-otro"}
-                      >
+                      <span className={claseEstado(servicio.estado)}>
                         {servicio.estado || "Sin estado"}
                       </span>
                     </td>
                     {puedeEditar && (
-                      <td className="order-row-actions">
+                      <td className="data-list-actions">
                         <button
                           type="button"
                           className="secondary-button"
@@ -194,25 +192,12 @@ export function ListadoServiciosPanel({ categorias, puedeEditar, onEditar, versi
           </div>
 
           {totalPaginas > 1 && (
-            <nav className="order-pagination" aria-label="Paginación de servicios">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => setPagina(paginaActual - 1)}
-                disabled={paginaActual <= 1}
-              >
-                Anterior
-              </button>
-              <span>Página {paginaActual} de {totalPaginas}</span>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => setPagina(paginaActual + 1)}
-                disabled={paginaActual >= totalPaginas}
-              >
-                Siguiente
-              </button>
-            </nav>
+            <Paginacion
+              etiqueta="Paginación de servicios"
+              pagina={paginaActual}
+              totalPaginas={totalPaginas}
+              onCambiar={setPagina}
+            />
           )}
         </>
       )}

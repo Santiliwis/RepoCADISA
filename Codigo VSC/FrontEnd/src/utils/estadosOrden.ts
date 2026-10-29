@@ -12,6 +12,13 @@ const TONOS: Record<string, string> = {
   completada: "finalizada",
   cancelada: "cancelada",
   anulada: "cancelada",
+  // Otros listados (servicios, clientes, usuarios, empleados y facturas) usan los mismos colores.
+  activo: "finalizada",
+  inactivo: "otro",
+  bloqueado: "cancelada",
+  pagada: "finalizada",
+  abonada: "asignada",
+  vencida: "cancelada",
 };
 
 export function esEstadoCerrado(estado: string): boolean {
@@ -19,7 +26,9 @@ export function esEstadoCerrado(estado: string): boolean {
 }
 
 // Clase CSS del color de cada estado; un estado desconocido usa el tono neutro.
-export function claseEstadoOrden(estado: string): string {
-  const tono = TONOS[estado.trim().toLocaleLowerCase("es")] ?? "otro";
-  return `order-state-pill estado-${tono}`;
+export function claseEstado(estado: string | null | undefined): string {
+  const tono = TONOS[(estado ?? "").trim().toLocaleLowerCase("es")] ?? "otro";
+  return `status-pill estado-${tono}`;
 }
+
+export const claseEstadoOrden = claseEstado;

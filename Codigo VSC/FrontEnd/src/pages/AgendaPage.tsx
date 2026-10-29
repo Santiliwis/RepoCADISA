@@ -8,7 +8,8 @@ import {
   type ResultadoDisponibilidad,
 } from "../api/agendaApi";
 import { CalendarioTecnicos } from "../components/CalendarioTecnicos";
-import "./agenda.css";
+import { PageHeading } from "../components/PageHeading";
+import "../styles/agenda.css";
 import { MOSTRAR_HORA_FIN_CONSULTA_DISPONIBILIDAD } from "../utils/funcionalidades";
 
 type ConsultaForm = {
@@ -135,12 +136,12 @@ export function AgendaPage() {
   }
 
   return (
-    <div className="page agenda-page">
-      <div className="page-heading">
-        <p className="overline">PLANIFICACIÓN OPERATIVA</p>
-        <h1>Disponibilidad de técnicos</h1>
-        <p>Consulte asignaciones en el calendario y encuentre personal disponible antes de programar un servicio.</p>
-      </div>
+    <div className="content agenda-page">
+      <PageHeading
+        etiqueta="PLANIFICACIÓN OPERATIVA"
+        titulo="Agenda de técnicos"
+        descripcion="Consulte asignaciones en el calendario y encuentre personal disponible antes de programar un servicio."
+      />
 
       {error && <div className="inline-error" role="alert">{error}</div>}
 
@@ -212,8 +213,9 @@ export function AgendaPage() {
               {resultado.mensaje}
             </p>
             {resultado.tecnicos.length > 0 && (
-              <div className="agenda-table-wrap">
-                <table className="agenda-table">
+              <div className="data-list">
+              <div className="data-list-scroll">
+                <table className="data-list-table">
                   <thead>
                     <tr>
                       <th scope="col">Técnico</th>
@@ -224,13 +226,13 @@ export function AgendaPage() {
                   <tbody>
                     {resultado.tecnicos.map((tecnico) => (
                       <tr key={tecnico.empleadoId}>
-                        <th scope="row">{tecnico.nombre}</th>
-                        <td>
-                          <span className={tecnico.disponible ? "agenda-status available" : "agenda-status busy"}>
+                        <td className="celda-principal"><strong>{tecnico.nombre}</strong></td>
+                        <td className="celda-estado">
+                          <span className={tecnico.disponible ? "status-pill estado-finalizada" : "status-pill estado-cancelada"}>
                             {tecnico.disponible ? "Disponible" : "En conflicto"}
                           </span>
                         </td>
-                        <td>
+                        <td data-label="Asignaciones">
                           {tecnico.conflictos.length === 0
                             ? "Sin asignaciones en el intervalo"
                             : (
@@ -249,6 +251,7 @@ export function AgendaPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
               </div>
             )}
           </div>

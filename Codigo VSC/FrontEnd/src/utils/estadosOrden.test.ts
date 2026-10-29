@@ -11,7 +11,7 @@ describe("estados de orden", () => {
     ["Cancelada", "estado-cancelada"],
     ["Otro estado", "estado-otro"],
   ])("«%s» usa la clase %s", (estado, clase) => {
-    expect(claseEstadoOrden(estado)).toBe(`order-state-pill ${clase}`);
+    expect(claseEstadoOrden(estado)).toBe(`status-pill ${clase}`);
   });
 
   it("reconoce los estados cerrados sin importar mayúsculas", () => {

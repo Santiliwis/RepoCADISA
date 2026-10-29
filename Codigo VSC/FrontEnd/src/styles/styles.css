@@ -615,10 +615,6 @@ h2 {
     }
 }
 
-.section-block {
-  margin-top: 40px;
-}
-
 .section-title {
   margin-bottom: 20px;
 }
@@ -1190,25 +1186,6 @@ td {
   font-size: 12px;
 }
 
-.error-message {
-  color: #8f1d16;
-  background: #fff0ee;
-  border: 1px solid #f0b3ad;
-}
-
-.search-summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 24px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-  .search-summary strong {
-    color: var(--ink);
-  }
-
 .exact-match {
   padding: 5px 9px;
   border: 1px solid #d6e3be;
@@ -1263,13 +1240,14 @@ td {
   }
 
 .client-type {
+  display: block;
   margin-top: 4px;
   color: var(--muted);
   font-size: 10px;
   line-height: 1.4;
 }
 
-.client-empty-state {
+.list-empty-state {
   margin-top: 22px;
   padding: 28px;
   text-align: center;
@@ -1278,35 +1256,21 @@ td {
   background: #f8fafc;
 }
 
-  .client-empty-state h3 {
+  .list-empty-state h3 {
     margin: 0 0 8px;
     font-size: 17px;
   }
 
-  .client-empty-state p {
+  .list-empty-state p {
     margin: 0;
     color: var(--muted);
     font-size: 12px;
     line-height: 1.6;
   }
 
-  .client-empty-state .search-actions {
+  .list-empty-state .search-actions {
     justify-content: center;
     margin-top: 18px;
-  }
-
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 14px;
-  margin-top: 20px;
-}
-
-  .pagination span {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
   }
 
 .primary-button:disabled, .secondary-button:disabled {
@@ -1545,7 +1509,9 @@ td {
 
 /* Sin recuadro propio: los filtros ya son una tarjeta (evita tarjeta dentro de tarjeta).
    Es contenedor de consulta: el listado pasa a tarjetas según su propio ancho. */
-.order-tracking {
+/* Listados (órdenes, servicios, clientes, usuarios, facturación, empleados): misma tabla,
+   misma paginación y mismas etiquetas de estado. En pantallas angostas cada fila es una tarjeta. */
+.data-list {
   padding: 0;
   container-type: inline-size;
 }
@@ -1559,55 +1525,55 @@ td {
   font-size: 13px;
 }
 
-.order-loading {
+.data-loading {
   padding: 18px 0;
   color: var(--muted);
 }
 
-.order-list-scroll {
+.data-list-scroll {
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
 
-.order-list-table {
-  min-width: 930px;
+.data-list-table {
+  width: 100%;
   background: #fff;
 }
 
-  .order-list-table th {
+  .data-list-table th {
     background: #f4f6f2;
   }
 
-  .order-list-table td {
+  .data-list-table td {
     vertical-align: middle;
   }
 
-/* RQNF-008 / 2.10 / 2.16: cuando el listado mide menos que la tabla (930 px), cada
-   orden es una tarjeta y las acciones quedan a la vista. */
+/* RQNF-008 / 2.10 / 2.16: cuando el listado mide 960 px o menos, cada fila es una
+   tarjeta y las acciones quedan a la vista. */
 @container (max-width: 960px) {
-  .order-list-scroll {
+  .data-list-scroll {
     overflow: visible;
     border: 0;
   }
 
-  .order-list-table {
+  .data-list-table {
     display: block;
     min-width: 0;
     background: transparent;
   }
 
-  .order-list-table tbody {
+  .data-list-table tbody {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
     gap: 12px;
   }
 
-  .order-list-table thead {
+  .data-list-table thead {
     display: none;
   }
 
-  .order-list-table tr {
+  .data-list-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: start;
@@ -1618,13 +1584,13 @@ td {
     background: var(--surface);
   }
 
-  .order-list-table td {
+  .data-list-table td {
     display: block;
     padding: 0;
     border: 0;
   }
 
-  .order-list-table td[data-label] {
+  .data-list-table td[data-label] {
     grid-column: 1 / -1;
     display: flex;
     justify-content: space-between;
@@ -1632,30 +1598,30 @@ td {
     font-size: 14px;
   }
 
-    .order-list-table td[data-label]::before {
+    .data-list-table td[data-label]::before {
       color: var(--muted);
       content: attr(data-label);
     }
 
-  .order-list-table .celda-numero {
+  .data-list-table .celda-principal {
     grid-row: 1;
     grid-column: 1;
     align-self: center;
     font-size: 16px;
   }
 
-  .order-list-table .celda-estado {
+  .data-list-table .celda-estado {
     grid-row: 1;
     grid-column: 2;
     align-self: center;
     justify-self: end;
   }
 
-  .order-list-table .celda-cliente {
+  .data-list-table .celda-titulo {
     font-weight: 600;
   }
 
-  .order-list-table .order-row-actions {
+  .data-list-table .data-list-actions {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
@@ -1666,12 +1632,12 @@ td {
     white-space: normal;
   }
 
-    .order-list-table .order-row-actions > button {
+    .data-list-table .data-list-actions > button {
       flex: 1 1 auto;
     }
 }
 
-.order-state-pill {
+.status-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1686,7 +1652,7 @@ td {
 }
 
   /* Punto de color: el estado no depende solo del color del fondo */
-  .order-state-pill::before {
+  .status-pill::before {
     width: 7px;
     height: 7px;
     border-radius: 50%;
@@ -1702,19 +1668,19 @@ td {
   .estado-cancelada { border-color: #e7c3c1; color: #8f2420; background: #fbefee; }
   .estado-otro { border-color: var(--line); color: var(--muted); background: #f6f8f6; }
 
-.order-row-actions {
+.data-list-actions {
   display: flex;
   gap: 7px;
   white-space: nowrap;
 }
 
-  .order-row-actions .secondary-button {
+  .data-list-actions .secondary-button {
     min-height: 36px;
     padding: 6px 10px;
     font-size: 12px;
   }
 
-.order-pagination {
+.data-pagination {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1722,22 +1688,22 @@ td {
   margin-top: 18px;
 }
 
-  .order-pagination span {
+  .data-pagination span {
     color: var(--muted);
     font-size: 13px;
   }
 
-  .order-pagination .secondary-button {
+  .data-pagination .secondary-button {
     min-height: 37px;
     padding: 6px 13px;
   }
 
-/* RQNF-008: en pantallas táctiles o angostas, los botones compactos de órdenes
+/* RQNF-008: en pantallas táctiles o angostas, los botones compactos de los listados
    miden al menos 44 px de alto. */
 @media (max-width: 900px), (pointer: coarse) {
-  .order-row-actions .secondary-button,
-  .order-row-actions .primary-button,
-  .order-pagination .secondary-button {
+  .data-list-actions .secondary-button,
+  .data-list-actions .primary-button,
+  .data-pagination .secondary-button {
     min-height: 44px;
   }
 }
@@ -1949,7 +1915,6 @@ td {
   padding-left: 28px;
 }
 
-
 /* Barra de filtros común (BarraFiltros.tsx): una sola fila compacta en escritorio
    y una columna en celular. La usan órdenes, servicios y facturación. */
 .filter-bar {
@@ -2031,6 +1996,23 @@ td {
   font-size: 13px;
 }
 
+.data-list-sin-acciones {
+  color: var(--muted);
+}
+
+/* Facturación: resumen del estado de cuenta sobre la tabla de movimientos. */
+.estado-cuenta-resumen {
+  margin-bottom: 14px;
+}
+
+.saldo-pendiente {
+  color: var(--danger);
+}
+
+.saldo-al-dia {
+  color: var(--green);
+}
+
 @media (max-width: 620px) {
   .filter-bar-field,
   .filter-bar-field.corto,
@@ -2047,8 +2029,6 @@ td {
       min-height: 44px;
     }
 }
-
-
 
 @media (max-width: 900px) {
   .app-shell {
@@ -2208,17 +2188,8 @@ td {
       flex: 1;
     }
 
-  .search-summary {
-    align-items: flex-start;
+  .list-empty-state .search-actions {
     flex-direction: column;
-  }
-
-  .client-empty-state .search-actions {
-    flex-direction: column;
-  }
-
-  .pagination {
-    gap: 8px;
   }
 
   .client-file-heading {
@@ -2239,10 +2210,6 @@ td {
 
   .order-status {
     align-self: flex-start;
-  }
-
-  .order-tracking {
-    padding: 20px;
   }
 }
 
@@ -2274,7 +2241,7 @@ td {
     flex-direction: column;
   }
 
-  .order-pagination {
+  .data-pagination {
     gap: 8px;
   }
 }
