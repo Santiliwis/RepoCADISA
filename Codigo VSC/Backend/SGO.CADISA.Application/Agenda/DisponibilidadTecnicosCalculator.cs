@@ -92,4 +92,26 @@ public static partial class DisponibilidadTecnicosCalculator
         duracion > TimeSpan.Zero
         && inicioOcupacion < finConsulta
         && inicioOcupacion + duracion > inicioConsulta;
+
+    /// <summary>Orden ya asignada a un técnico: cuándo empieza y cuánto dura (null si no se sabe).</summary>
+    public sealed record Ocupacion(string NumeroOrden, DateTime Inicio, TimeSpan? Duracion);
+
+    /// <summary>
+    /// Devuelve la primera orden del técnico que se cruza con el intervalo
+    /// [inicio, inicio + duración), o null si está libre. Igual que la Agenda: una
+    /// orden ya asignada sin duración conocida ocupa el día completo, por seguridad;
+    /// si la orden nueva no tiene duración, se revisa solo su hora de inicio.
+    /// </summary>
+    public static Ocupacion? BuscarChoque(
+        IEnumerable<Ocupacion> ocupaciones,
+        DateTime inicio,
+        TimeSpan? duracion)
+    {
+        var fin = inicio + (duracion is { } valor && valor > TimeSpan.Zero ? valor : TimeSpan.FromMinutes(1));
+        return ocupaciones.FirstOrDefault(ocupacion => SeSuperponen(
+            ocupacion.Inicio,
+            ocupacion.Duracion ?? TimeSpan.FromDays(1),
+            inicio,
+            fin));
+    }
 }

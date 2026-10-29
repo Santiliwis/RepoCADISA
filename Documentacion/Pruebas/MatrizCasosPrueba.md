@@ -9,7 +9,7 @@ Inventario inicial del 28 de octubre de 2026 (rama `main`, después del PR #47).
 - **Pendiente**: definido, todavía sin ejecutar.
 - **Defecto**: falla conocida, con su ID en la tabla de defectos.
 
-Reporte automático vigente: [Reportes/Reporte-2026-10-28.md](Reportes/Reporte-2026-10-28.md) (298 de 298 correctas).
+Reporte automático vigente: [Reportes/Reporte-2026-10-29.md](Reportes/Reporte-2026-10-29.md) (303 de 303 correctas).
 
 ## 1. Pruebas automáticas existentes
 
@@ -20,7 +20,7 @@ Reporte automático vigente: [Reportes/Reporte-2026-10-28.md](Reportes/Reporte-2
 | Validación de usuarios | RQNF-015 / RM-01-02: correo, contraseña segura, nombre y cédula. | 39 | `RQNF015_ValidacionesUsuarioTests.cs` |
 | Registro de clientes (integración) | RQNF-015: la API devuelve 400 con el campo que falla. | 11 | `RQNF015_RegistroIntegracionTests.cs` |
 | Manejo de errores | RQNF-016: `ProblemDetails` con `trackingId`, sin detalles internos y con registro en el log. | 13 | `RQNF016_*.cs` |
-| Disponibilidad de técnicos | RM-05-01/02: duración estimada, superposición de intervalos y servicios sin duración. | 12 | `DisponibilidadTecnicosCalculatorTests.cs` |
+| Disponibilidad de técnicos | RM-05-01/02: duración estimada, superposición de intervalos, servicios sin duración y choque al asignar o reprogramar (DEF-01/02). | 17 | `DisponibilidadTecnicosCalculatorTests.cs` |
 | Estados de orden | RM-04: estados cerrados y no editables. | 10 | `EstadosOrdenTests.cs` |
 | PDF y correo | RM-04-04 y RM-01-04: plantilla HTML del PDF, PDF de respaldo y correo con texto escapado. | 4 | `HtmlOrdenPdfGeneratorTests.cs`, `QuestPdfOrdenGeneratorTests.cs`, `PlantillaCorreoTests.cs` |
 | Estado del sistema | Salud de la API y de la base. | 2 | `Pruebas/SGO.CADISA.Application.Tests` |
@@ -87,8 +87,8 @@ Reporte automático vigente: [Reportes/Reporte-2026-10-28.md](Reportes/Reporte-2
 | CP-AGE-01 | RM-05-02 | Consultar la disponibilidad por fecha, hora y especialidad | Auto | Técnicos disponibles y en conflicto. | Auto ✔ |
 | CP-AGE-02 | RM-05-02 | Calendario semanal por técnico | Auto | Eventos con técnico, día y hora; filtro por técnico. | Auto ✔ |
 | CP-AGE-03 | RM-05-01 | Asignar un técnico libre | Manual | Asignada; aparece en el calendario. | Pendiente |
-| CP-AGE-04 | RM-05-01 | Asignar un técnico con otra orden **superpuesta** (negativo) | Manual | Rechazada: «no está disponible». | **Defecto DEF-01** |
-| CP-AGE-05 | RM-04-02 | Reprogramar a un horario donde el técnico ya está ocupado (negativo) | Manual | Rechazada. | **Defecto DEF-02** |
+| CP-AGE-04 | RM-05-01 | Asignar un técnico con otra orden **superpuesta** (negativo) | Auto + Manual | Rechazada, con el número de la orden que se cruza. | Auto ✔ (regla de choque) · Manual ✔ (2026-10-29, API: ORD-000007 a las 10:00 contra ORD-000006 de 09:00 a 11:00) |
+| CP-AGE-05 | RM-04-02 | Reprogramar a un horario donde el técnico ya está ocupado (negativo) | Auto + Manual | 400 con el error en el campo `horaInicio`; un horario libre sí se guarda. | Auto ✔ (regla de choque) · Manual ✔ (2026-10-29, API) |
 | CP-AGE-06 | RM-05-01 | Reasignar sin indicar el motivo (negativo) | Manual | Rechazada: «indique el motivo». | Pendiente |
 
 ### Facturación (RM-07)
@@ -111,12 +111,12 @@ Reporte automático vigente: [Reportes/Reporte-2026-10-28.md](Reportes/Reporte-2
 
 ## 3. Próximas pruebas para automatizar
 
-Son los casos negativos que hoy se prueban a mano y conviene llevar a xUnit o Vitest, para que corran en cada reporte: CP-ACC-02, CP-ACC-03, CP-USR-02, CP-CLI-03, CP-ORD-02, CP-ORD-03, CP-SRV-02 y la bitácora de CP-USR-03, CP-ORD-08 y CP-ORD-09. DEF-01 y DEF-02 deberían corregirse junto con su prueba automática.
+Son los casos negativos que hoy se prueban a mano y conviene llevar a xUnit o Vitest, para que corran en cada reporte: CP-ACC-02, CP-ACC-03, CP-USR-02, CP-CLI-03, CP-ORD-02, CP-ORD-03, CP-SRV-02 y la bitácora de CP-USR-03, CP-ORD-08 y CP-ORD-09. DEF-01 y DEF-02 se corrigieron el 29 de octubre: la regla está en `DisponibilidadTecnicosCalculator.BuscarChoque`, con 5 pruebas automáticas, y la consulta de ocupaciones en `OcupacionTecnicoAD`.
 
 ## 4. Defectos conocidos
 
 | ID | Caso | Descripción | Severidad | Dónde | Estado |
 |---|---|---|---|---|---|
-| DEF-01 | CP-AGE-04 | Al asignar un técnico, el choque de horario solo se detecta si la otra orden empieza **a la misma hora exacta**. Dos órdenes que se superponen (08:00–10:00 y 09:00–11:00) se aceptan. La Agenda sí calcula la superposición con `DisponibilidadTecnicosCalculator`. | Alta | `ObtenerOrdenesServicioAD.AsignarTecnicoAsync` («Validar CHOQUE DE HORARIO») | Abierto |
-| DEF-02 | CP-AGE-05 | Al modificar o reprogramar una orden no se valida la disponibilidad del técnico asignado, aunque la pantalla dice «La disponibilidad se confirma al guardar». | Alta | `ActualizarOrdenServicioAD` | Abierto |
+| DEF-01 | CP-AGE-04 | Al asignar un técnico, el choque de horario solo se detecta si la otra orden empieza **a la misma hora exacta**. Dos órdenes que se superponen (08:00–10:00 y 09:00–11:00) se aceptan. La Agenda sí calcula la superposición con `DisponibilidadTecnicosCalculator`. | Alta | `ObtenerOrdenesServicioAD.AsignarTecnicoAsync` («Validar CHOQUE DE HORARIO») | Corregido (2026-10-29) |
+| DEF-02 | CP-AGE-05 | Al modificar o reprogramar una orden no se valida la disponibilidad del técnico asignado, aunque la pantalla dice «La disponibilidad se confirma al guardar». | Alta | `ActualizarOrdenServicioAD` | Corregido (2026-10-29) |
 | DEF-03 | CP-FAC-04 | Las facturas muestran «Cliente N» en lugar del nombre del cliente. | Media | `ConsultarFacturacionAD.ObtenerPorEstadoAsync` | Abierto |
