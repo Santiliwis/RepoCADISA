@@ -28,6 +28,15 @@ public static class ServiciosEndpoints
             .RequireAuthorization(
                 CadisaPolicies.ServiceManagement);
 
+        // LISTAR TODOS LOS SERVICIOS (activos e inactivos)
+        app.MapGet("/api/servicios",
+            async (
+                [FromServices] IRegistroServicioAD registroServicioAD,
+                CancellationToken cancellationToken) =>
+                Results.Ok(await registroServicioAD.ObtenerServiciosAsync(cancellationToken)))
+            .RequireAuthorization(
+                CadisaPolicies.ServiceManagement);
+
         // OBTENER SERVICIOS ACTIVOS
         app.MapGet("/api/servicios/activos",
             async (

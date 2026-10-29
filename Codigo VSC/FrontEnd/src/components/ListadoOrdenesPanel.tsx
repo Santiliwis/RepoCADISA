@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
+import { obtenerOpcionesAgenda, type TecnicoEspecialidades } from "../api/agendaApi";
+import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 import { OrdenAcciones } from "./OrdenAcciones";
 import { claseEstadoOrden, esEstadoCerrado } from "../utils/estadosOrden";
 import { dineroLegible, fechaLegible } from "../utils/formato";
@@ -71,6 +73,7 @@ export function ListadoOrdenesPanel({
   const [exitoMensaje, setExitoMensaje] = useState("");
   const [refrescar, setRefrescar] = useState(0);
   const [estadosDisponibles, setEstadosDisponibles] = useState<string[]>([]);
+  const [tecnicosFiltro, setTecnicosFiltro] = useState<TecnicoEspecialidades[]>([]);
   const tituloDetalleRef = useRef<HTMLHeadingElement>(null);
 
   // 2.11: al abrir un detalle, llevar la vista hasta él y el foco a su título
@@ -86,10 +89,19 @@ export function ListadoOrdenesPanel({
     void obtenerEstadosOrden().then((estados) => {
       if (activo) setEstadosDisponibles(estados);
     });
+    // El técnico solo ve sus propias órdenes: no necesita la lista. Se usan los
+    // empleados técnicos activos de la agenda (no hace falta que tengan cuenta de usuario).
+    if (!esTecnico) {
+      obtenerOpcionesAgenda()
+        .then((opciones) => {
+          if (activo) setTecnicosFiltro(opciones.tecnicos);
+        })
+        .catch(() => undefined);
+    }
     return () => {
       activo = false;
     };
-  }, []);
+  }, [esTecnico]);
 
   // Buscar clientes en tiempo real mientras se escribe
   useEffect(() => {
@@ -219,12 +231,6 @@ export function ListadoOrdenesPanel({
     setError("");
   }
 
-  function manejarEnter(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      buscar();
-    }
-  }
-
   async function abrirDetalle(orden: OrdenServicioResumen) {
     setOrdenSeleccionada(null);
     setErrorDetalle("");
@@ -341,55 +347,56 @@ export function ListadoOrdenesPanel({
 
   return (
     <section className="order-tracking" aria-label="Listado de órdenes">
-      <div className="order-filters-card">
-        <div className="order-filters-header">
-          <h3>Filtros de búsqueda</h3>
-          <p>Combine criterios para localizar órdenes específicas</p>
-        </div>
+      <BarraFiltros
+        etiqueta="Filtrar órdenes"
+        onBuscar={buscar}
+        onLimpiar={restablecer}
+        puedeLimpiar={hayFiltrosActivos || Boolean(error)}
+      >
+        <CampoFiltro id="filtroNumero" etiqueta="N.º de orden" ancho="corto">
+          <input
+            id="filtroNumero"
+            type="text"
+            placeholder="ORD-000001"
+            value={filtros.numeroOrden ?? ""}
+            onChange={(e) =>
+              actualizarFiltro("numeroOrden", e.target.value || undefined)
+            }
+          />
+        </CampoFiltro>
 
-        <div className="order-filters-grid">
-          <div className="order-filter-field">
-            <label htmlFor="filtroFechaInicio">Fecha</label>
-            <input
-              id="filtroFechaInicio"
-              type="date"
-              value={filtros.fechaInicio ?? ""}
-              onChange={(e) =>
-                actualizarFiltro("fechaInicio", e.target.value || undefined)
-              }
-            />
-          </div>
+        <CampoFiltro id="filtroCliente" etiqueta="Cliente" ancho="largo">
+          <input
+            id="filtroCliente"
+            type="text"
+            list="lista-clientes"
+            placeholder={cargandoClientes ? "Buscando clientes..." : "Nombre del cliente"}
+            value={textoCliente}
+            onChange={(e) => manejarCambioCliente(e.target.value)}
+            autoComplete="off"
+          />
+          <datalist id="lista-clientes">
+            {clientes.map((cliente) => (
+              <option key={cliente.clienteID} value={cliente.nombre} />
+            ))}
+          </datalist>
+        </CampoFiltro>
 
-          <div className="order-filter-field">
-            <label htmlFor="filtroCliente">Cliente</label>
-            <input
-              id="filtroCliente"
-              type="text"
-              list="lista-clientes"
-              placeholder={
-                cargandoClientes
-                  ? "Buscando clientes..."
-                  : "Escriba el nombre del cliente"
-              }
-              value={textoCliente}
-              onChange={(e) => manejarCambioCliente(e.target.value)}
-              disabled={cargandoClientes}
-              autoComplete="off"
-            />
-            <datalist id="lista-clientes">
-              {clientes.map((cliente) => (
-                <option key={cliente.clienteID} value={cliente.nombre} />
-              ))}
-            </datalist>
-          </div>
+        <CampoFiltro id="filtroFechaInicio" etiqueta="Fecha" ancho="corto">
+          <input
+            id="filtroFechaInicio"
+            type="date"
+            value={filtros.fechaInicio ?? ""}
+            onChange={(e) =>
+              actualizarFiltro("fechaInicio", e.target.value || undefined)
+            }
+          />
+        </CampoFiltro>
 
-          <div className="order-filter-field">
-            <label htmlFor="filtroTecnico">ID Técnico</label>
-            <input
+        {!esTecnico && (
+          <CampoFiltro id="filtroTecnico" etiqueta="Técnico">
+            <select
               id="filtroTecnico"
-              type="number"
-              min="1"
-              placeholder="Ej: 5"
               value={filtros.tecnicoId ?? ""}
               onChange={(e) =>
                 actualizarFiltro(
@@ -397,67 +404,39 @@ export function ListadoOrdenesPanel({
                   e.target.value ? Number(e.target.value) : undefined
                 )
               }
-            />
-          </div>
-
-          <div className="order-filter-field">
-            <label htmlFor="filtroEstado">Estado</label>
-            <select
-              id="filtroEstado"
-              value={filtros.estado ?? ""}
-              onChange={(e) =>
-                actualizarFiltro("estado", e.target.value || undefined)
-              }
             >
-              <option value="">Todos los estados</option>
-              {estadosDisponibles.map((estado) => (
-                <option key={estado} value={estado}>
-                  {estado}
+              <option value="">Todos los técnicos</option>
+              {tecnicosFiltro.map((tecnico) => (
+                <option key={tecnico.empleadoId} value={tecnico.empleadoId}>
+                  {tecnico.nombre}
                 </option>
               ))}
             </select>
-          </div>
+          </CampoFiltro>
+        )}
 
-          <div className="order-filter-field">
-            <label htmlFor="filtroNumero">Número de orden</label>
-            <input
-              id="filtroNumero"
-              type="text"
-              placeholder="Ej: ORD-001"
-              value={filtros.numeroOrden ?? ""}
-              onChange={(e) =>
-                actualizarFiltro("numeroOrden", e.target.value || undefined)
-              }
-              onKeyDown={manejarEnter}
-            />
-          </div>
-        </div>
-
-        <div className="order-filters-footer">
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={restablecer}
-            disabled={!hayFiltrosActivos && !error}
+        <CampoFiltro id="filtroEstado" etiqueta="Estado">
+          <select
+            id="filtroEstado"
+            value={filtros.estado ?? ""}
+            onChange={(e) =>
+              actualizarFiltro("estado", e.target.value || undefined)
+            }
           >
-            Restablecer filtros
-          </button>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={buscar}
-          >
-            Buscar
-          </button>
-        </div>
-      </div>
+            <option value="">Todos los estados</option>
+            {estadosDisponibles.map((estado) => (
+              <option key={estado} value={estado}>
+                {estado}
+              </option>
+            ))}
+          </select>
+        </CampoFiltro>
+      </BarraFiltros>
 
-      <div className="order-list-toolbar">
-        <span>
-          {totalRegistros} {totalRegistros === 1 ? "orden" : "órdenes"}
-          {hayFiltrosActivos ? " (filtradas)" : ""}
-        </span>
-      </div>
+      <p className="list-summary" role="status">
+        {totalRegistros} {totalRegistros === 1 ? "orden" : "órdenes"}
+        {hayFiltrosActivos ? " (filtradas)" : ""}
+      </p>
 
       {esTecnico && (
         <p className="order-role-note">
