@@ -11,7 +11,7 @@ Criterio: prueba con datos representativos; percentil 95 (p95) ≤ 3 s.
 | API | `dotnet run -c Release`, entorno Development, HTTP en `localhost:5091`. |
 | Herramienta | `Pruebas/Rendimiento/Medir-RQNF005.ps1`: inicia sesión una vez, repite 14 consultas GET y calcula p50, p95 y máximo. Admite varias sesiones en paralelo y no necesita dependencias nuevas. |
 | Equipo | Una sola laptop: SQL Server 2025 Express, la API y el generador de carga compiten por la misma CPU. Los tiempos con concurrencia son pesimistas. |
-| Carga | 1, 10 y 30 sesiones simultáneas. La carga de 30 usuarios corresponde a RQNF-006 (otro sprint); aquí se usa como referencia exigente. |
+| Carga | 1, 10 y 30 sesiones simultáneas. Aquí las 30 sesiones son una sola cuenta repartida en hilos. La prueba con 30 usuarios reales, cada uno con su cuenta, está en `RQNF-006-UsuariosConcurrentes.md`. |
 
 Consultas medidas: sesión actual, estado del sistema, usuarios, provincias, cantones, distritos, tipos de pago, categorías de servicio, expediente de cliente y cinco búsquedas de clientes: término amplio «a», apellido, empresa, cédula exacta y última página.
 
@@ -141,4 +141,4 @@ Se agregaron dos consultas interactivas. Siguen las tres reglas del requisito: `
 - `GET /api/servicios` (listado de Servicios): un solo `SELECT` con los nombres de categoría y estado ya unidos, sin consultas por fila. Devuelve el catálogo completo porque es pequeño (decenas de servicios); los filtros se aplican en el navegador sin volver a llamar a la API.
 - `GET /api/agenda/calendario?desde=&hasta=` (calendario de la Agenda): rango máximo de seis semanas (la API responde 400 si se pide más). Hace una consulta para las asignaciones del rango y otra para las duraciones de esas órdenes, igual que la consulta de disponibilidad ya medida.
 
-No se repitió la medición de percentil 95 con la base de 6 000 órdenes. Se comprobaron en la copia desechable `CADISADB_UI_PRUEBA` (5 órdenes, 5 servicios). Si se vuelve a medir, agregar estas dos rutas a `Medir-RQNF005.ps1`.
+Se midieron en la prueba de RQNF-006, con 30 usuarios y la base de 6 000 órdenes. El p95 fue de 100 ms en el listado de servicios y de 301 ms en el calendario (ver `RQNF-006-UsuariosConcurrentes.md`).
