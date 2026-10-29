@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Orden {{NUMERO}}</title>
+<!--
+  Plantilla del PDF de órdenes de servicio. Se edita como cualquier página HTML:
+  los valores entre llaves dobles los reemplaza HtmlOrdenPdfGenerator.cs.
+  Colores del libro de marca: azul #2d6bb4, verde #638300, dorado #bcb131.
+-->
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  /* Espacio para el pie fijo, que se repite en cada página. */
+  body { margin: 0; padding-bottom: 12mm; font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #2d3233; }
+  .encabezado { display: flex; justify-content: space-between; align-items: center; }
+  .encabezado img { width: 150px; }
+  .datos { text-align: right; }
+  .etiqueta { margin: 0; color: #647071; font-size: 8pt; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+  .numero { margin: 2px 0 4px; color: #2d6bb4; font-size: 20pt; font-weight: 700; }
+  .estado { display: inline-block; padding: 2px 9px; color: #fff; background: #638300; font-size: 8pt; font-weight: 700; }
+  .franja { display: flex; height: 4px; margin: 12px 0 16px; }
+  .franja span:nth-child(1) { flex: 6; background: #2d6bb4; }
+  .franja span:nth-child(2) { flex: 3; background: #638300; }
+  .franja span:nth-child(3) { flex: 1; background: #bcb131; }
+  .tarjetas { display: flex; gap: 12px; margin-bottom: 16px; }
+  .tarjeta { flex: 1; border: 1px solid #d9dedb; }
+  .tarjeta h2, .observaciones h2 { margin: 0; padding: 5px 10px; color: #638300; background: #f4f6f2; border-bottom: 1px solid #d9dedb; font-size: 7.5pt; letter-spacing: 1px; text-transform: uppercase; }
+  .tarjeta div { padding: 9px 10px; }
+  .tarjeta p { margin: 2px 0; }
+  .nombre { font-size: 11.5pt; font-weight: 700; }
+  .gris { color: #647071; }
+  h3 { margin: 0 0 8px; color: #2d6bb4; font-size: 12pt; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 6px 5px; color: #fff; background: #2d6bb4; text-align: left; font-weight: 600; }
+  td { padding: 6px 5px; border-bottom: 1px solid #d9dedb; }
+  tbody tr:nth-child(even) td { background: #f4f6f2; }
+  .num { text-align: right; white-space: nowrap; }
+  .total { display: flex; justify-content: space-between; width: 240px; margin: 12px 0 16px auto; padding: 8px 10px; background: #f4f6f2; border-top: 2px solid #638300; }
+  .total strong { color: #2d6bb4; font-size: 12pt; }
+  .observaciones { border: 1px solid #d9dedb; }
+  .observaciones p { margin: 0; padding: 9px 10px; white-space: pre-wrap; }
+  .pie { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding-top: 5px; border-top: 1px solid #d9dedb; color: #647071; font-size: 8pt; }
+  .pie strong { color: #638300; }
+</style>
+</head>
+<body>
+  <header class="encabezado">
+    <img src="{{LOGO}}" alt="CADISA, Calidad y Distinción">
+    <div class="datos">
+      <p class="etiqueta">Orden de servicio</p>
+      <p class="numero">{{NUMERO}}</p>
+      <span class="estado">{{ESTADO}}</span>
+    </div>
+  </header>
+  <div class="franja"><span></span><span></span><span></span></div>
+
+  <section class="tarjetas">
+    <div class="tarjeta">
+      <h2>Cliente</h2>
+      <div>
+        <p class="nombre">{{CLIENTE}}</p>
+        <p class="gris">Identificación: {{IDENTIFICACION}}</p>
+        <p>{{DIRECCION}}</p>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h2>Servicio</h2>
+      <div>
+        <p><span class="gris">Fecha programada:</span> <strong>{{FECHA}}</strong></p>
+        <p><span class="gris">Técnico asignado:</span> <strong>{{TECNICO}}</strong></p>
+        <p><span class="gris">Estado:</span> <strong>{{ESTADO}}</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <h3>Servicios solicitados</h3>
+  <table>
+    <thead>
+      <tr><th>Código</th><th>Servicio</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Imp.</th><th class="num">Total</th></tr>
+    </thead>
+    <tbody>
+{{FILAS_SERVICIOS}}
+    </tbody>
+  </table>
+  <div class="total"><span>Total estimado</span><strong>{{TOTAL}}</strong></div>
+
+{{OBSERVACIONES}}
+
+  <footer class="pie">
+    <span><strong>Grupo Empresarial CADISA</strong> · Calidad y Distinción</span>
+    <span>Generado el {{GENERADO}}</span>
+  </footer>
+</body>
+</html>
