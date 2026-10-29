@@ -37,6 +37,7 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET", "/api/catalogos/distritos?cantonId=1",            ClientManagement },
         { "GET", "/api/catalogos/tipos-pago",                      ClientManagement },
         { "GET", "/api/servicios",                                 ClientManagement },
+        { "GET", "/api/empleados",                                 ClientManagement },
         { "GET", "/api/agenda/calendario?desde=2026-10-26&hasta=2026-11-01", ClientManagement },
 
         { "GET",  "/api/ordenes/1",                                AdministratorOnly },
@@ -102,6 +103,16 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
                 response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized,
                 $"El rol '{role}' no debe acceder a GET {path}, pero la API respondio {(int)response.StatusCode}.");
         }
+    }
+
+    // /api/empleados respondía 500 porque IEmpleadoAD no estaba registrado: una prueba de
+    // permisos no lo detecta (500 no es 401 ni 403), así que se comprueba la inyección.
+    [Fact]
+    public void ServiciosDeLosListadosEstanRegistrados()
+    {
+        using var scope = _factory.Services.CreateScope();
+        Assert.NotNull(scope.ServiceProvider.GetService<SGO.CADISA.Application.InterfazAD.IEmpleadoAD>());
+        Assert.NotNull(scope.ServiceProvider.GetService<SGO.CADISA.Application.InterfazAD.IRegistroServicioAD>());
     }
 
     [Fact]
