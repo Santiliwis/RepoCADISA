@@ -84,6 +84,37 @@ export function ListadoServiciosPanel({ categorias, puedeEditar, onEditar, versi
           setPagina(1);
         }}
         puedeLimpiar={hayFiltros}
+        filtrosActivos={[filtros.categoriaId, filtros.estado].filter(Boolean).length}
+        masFiltros={
+          <>
+            <CampoFiltro id="filtroServicioCategoria" etiqueta="Categoría">
+              <select
+                id="filtroServicioCategoria"
+                value={filtros.categoriaId}
+                onChange={(e) => cambiarFiltro("categoriaId", e.target.value)}
+              >
+                <option value="">Todas las categorías</option>
+                {categorias.map((categoria) => (
+                  <option key={categoria.categoriaServicioID} value={categoria.categoriaServicioID}>
+                    {categoria.descripcionCategoriaServicio}
+                  </option>
+                ))}
+              </select>
+            </CampoFiltro>
+            <CampoFiltro id="filtroServicioEstado" etiqueta="Estado" ancho="corto">
+              <select
+                id="filtroServicioEstado"
+                value={filtros.estado}
+                onChange={(e) => cambiarFiltro("estado", e.target.value)}
+              >
+                <option value="">Todos</option>
+                {estados.map((estado) => (
+                  <option key={estado} value={estado}>{estado}</option>
+                ))}
+              </select>
+            </CampoFiltro>
+          </>
+        }
       >
         <CampoFiltro id="filtroServicioTexto" etiqueta="Buscar" ancho="largo">
           <input
@@ -93,32 +124,6 @@ export function ListadoServiciosPanel({ categorias, puedeEditar, onEditar, versi
             value={filtros.texto}
             onChange={(e) => cambiarFiltro("texto", e.target.value)}
           />
-        </CampoFiltro>
-        <CampoFiltro id="filtroServicioCategoria" etiqueta="Categoría">
-          <select
-            id="filtroServicioCategoria"
-            value={filtros.categoriaId}
-            onChange={(e) => cambiarFiltro("categoriaId", e.target.value)}
-          >
-            <option value="">Todas las categorías</option>
-            {categorias.map((categoria) => (
-              <option key={categoria.categoriaServicioID} value={categoria.categoriaServicioID}>
-                {categoria.descripcionCategoriaServicio}
-              </option>
-            ))}
-          </select>
-        </CampoFiltro>
-        <CampoFiltro id="filtroServicioEstado" etiqueta="Estado" ancho="corto">
-          <select
-            id="filtroServicioEstado"
-            value={filtros.estado}
-            onChange={(e) => cambiarFiltro("estado", e.target.value)}
-          >
-            <option value="">Todos</option>
-            {estados.map((estado) => (
-              <option key={estado} value={estado}>{estado}</option>
-            ))}
-          </select>
         </CampoFiltro>
       </BarraFiltros>
 

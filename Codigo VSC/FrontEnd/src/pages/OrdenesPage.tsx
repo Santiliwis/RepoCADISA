@@ -18,6 +18,7 @@ import type { Session } from "../api/authApi";
 
 import { OrdenAcciones } from "../components/OrdenAcciones";
 import { PageHeading } from "../components/PageHeading";
+import { VolverAlListado } from "../components/VolverAlListado";
 import { formatearColones } from "../utils/formato";
 import { normalizarRol } from "../utils/roles";
 
@@ -518,24 +519,10 @@ export function OrdenesPage() {
       />
 
       {modo !== "listado" && (
-        <div
-          className="order-mode-tabs"
-          role="group"
-          aria-label="Gestión de órdenes"
-        >
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => setModo("listado")}
-          >
-            Volver al listado
-          </button>
-          <span>
-            {modo === "crear"
-              ? "Crear orden"
-              : `Modificar ${numeroOrdenEditar}`}
-          </span>
-        </div>
+        <VolverAlListado
+          titulo={modo === "crear" ? "Crear orden" : `Modificar ${numeroOrdenEditar}`}
+          onVolver={() => setModo("listado")}
+        />
       )}
 
       {modo === "listado" ? (
@@ -557,17 +544,6 @@ export function OrdenesPage() {
         />
       ) : (
         <section className="client-panel">
-          <div className="client-panel-heading">
-            <span className="eyebrow">ÓRDENES DE SERVICIO</span>
-
-            <h2>Crear orden de servicio</h2>
-
-            <p>
-              Registre la solicitud del cliente, los servicios requeridos y la
-              fecha programada para el trabajo.
-            </p>
-          </div>
-
           {mensajeGeneral && (
             <div className="inline-error" role="alert">
               {mensajeGeneral}
@@ -936,18 +912,19 @@ export function OrdenesPage() {
             </div>
 
             <div className="form-field">
-              <label>Estado inicial</label>
+              <label htmlFor="estadoInicialOrden">Estado inicial</label>
 
-              <input type="text" value="Pendiente" readOnly />
+              <input id="estadoInicialOrden" type="text" value="Pendiente" disabled />
             </div>
 
             <div className="form-field">
-              <label>Monto estimado</label>
+              <label htmlFor="montoEstimadoOrden">Monto estimado</label>
 
               <input
+                id="montoEstimadoOrden"
                 type="text"
                 value={formatearColones(montoEstimado)}
-                readOnly
+                disabled
               />
 
               <small>

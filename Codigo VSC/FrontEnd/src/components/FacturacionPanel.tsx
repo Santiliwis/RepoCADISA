@@ -4,17 +4,17 @@ import { claseEstado } from "../utils/estadosOrden";
 import { fechaLegible, formatearColones } from "../utils/formato";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 import { PageHeading } from "./PageHeading";
-import { Pestanas } from "./Pestanas";
+import { VolverAlListado } from "./VolverAlListado";
 
 export default function FacturacionPanel() {
   const [facturas, setFacturas] = useState<any[]>([]);
   const [estadoFiltro, setEstadoFiltro] = useState("");
 
-  const [clienteId, setClienteId] = useState("");
+  const [modo, setModo] = useState<"listado" | "estadoCuenta">("listado");
+  const [clienteSeleccionado, setClienteSeleccionado] = useState("");
   const [estadoCuenta, setEstadoCuenta] = useState<any>(null);
 
   const [errorEstadoCuenta, setErrorEstadoCuenta] = useState("");
-  const [pestana, setPestana] = useState("facturas");
 
   useEffect(() => {
     let activo = true;
@@ -29,14 +29,13 @@ export default function FacturacionPanel() {
     };
   }, [estadoFiltro]);
 
-  const cargarEstadoCuenta = async () => {
-    setErrorEstadoCuenta(""); // Limpiamos errores anteriores
-    setEstadoCuenta(null);    // Limpiamos la tabla anterior
-
-    if (!clienteId) {
-      setErrorEstadoCuenta("Por favor, ingrese un ID de cliente.");
-      return;
-    }
+  // Se abre desde la fila de una factura, igual que «Ver detalle» en órdenes.
+  const verEstadoCuenta = async (clienteId: number, clienteNombre: string) => {
+    setErrorEstadoCuenta("");
+    setEstadoCuenta(null);
+    setClienteSeleccionado(clienteNombre);
+    setModo("estadoCuenta");
+    window.scrollTo({ top: 0, behavior: "smooth" });
 
     try {
       const res = await fetch(`/api/facturacion/estado-cuenta/${clienteId}`, { credentials: "include" });
@@ -44,7 +43,7 @@ export default function FacturacionPanel() {
       if (res.ok) {
         setEstadoCuenta(await res.json());
       } else {
-        setErrorEstadoCuenta("No se encontró el estado de cuenta para este cliente. Verifique el ID.");
+        setErrorEstadoCuenta("No se encontró el estado de cuenta de este cliente.");
       }
     } catch {
       setErrorEstadoCuenta("Error de conexión al buscar el estado de cuenta.");
@@ -100,6 +99,7 @@ export default function FacturacionPanel() {
                 <th>Abonado</th>
                 <th>Saldo</th>
                 <th>Estado</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -116,6 +116,16 @@ export default function FacturacionPanel() {
                   <td className="celda-estado">
                     <span className={claseEstado(f.estado)}>{f.estado}</span>
                   </td>
+                  <td className="data-list-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => void verEstadoCuenta(f.clienteID, f.clienteNombre)}
+                      aria-label={`Estado de cuenta de ${f.clienteNombre}`}
+                    >
+                      Estado de cuenta
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -128,17 +138,6 @@ export default function FacturacionPanel() {
   const estadoDeCuenta = (
     <section className="data-list" aria-label="Estado de cuenta">
       {/* ESTADO DE CUENTA (Criterio 2) */}
-      <BarraFiltros etiqueta="Consultar estado de cuenta" onBuscar={() => void cargarEstadoCuenta()}>
-        <CampoFiltro id="clienteIdInput" etiqueta="ID del cliente" ancho="corto">
-          <input
-            id="clienteIdInput"
-            type="number"
-            placeholder="Ej: 1"
-            value={clienteId}
-            onChange={(e) => setClienteId(e.target.value)}
-          />
-        </CampoFiltro>
-      </BarraFiltros>
 
       {errorEstadoCuenta && (
         <div className="inline-error separado" role="alert">
@@ -204,15 +203,18 @@ export default function FacturacionPanel() {
         descripcion="Consulte las facturas emitidas y el estado de cuenta de cada cliente."
       />
 
-      <Pestanas
-        etiqueta="Facturación"
-        activa={pestana}
-        onCambiar={setPestana}
-        pestanas={[
-          { id: "facturas", titulo: "Facturas", contenido: listadoFacturas },
-          { id: "estado-cuenta", titulo: "Estado de cuenta", contenido: estadoDeCuenta },
-        ]}
-      />
+      {modo === "estadoCuenta" ? (
+        <>
+          <VolverAlListado
+            titulo={`Estado de cuenta · ${clienteSeleccionado}`}
+            onVolver={() => setModo("listado")}
+          />
+          {!estadoCuenta && !errorEstadoCuenta && (
+            <p className="data-loading" role="status">Cargando estado de cuenta...</p>
+          )}
+          {estadoDeCuenta}
+        </>
+      ) : listadoFacturas}
     </div>
   );
 }

@@ -69,6 +69,8 @@ public static class ClientesEndpoints
             string? termino,
             int? pagina,
             int? tamanoPagina,
+            int? tipo,
+            string? estado,
             BusquedaClienteLogica busquedaClienteLogica,
             CancellationToken cancellationToken) =>
         {
@@ -76,7 +78,9 @@ public static class ClientesEndpoints
             {
                 Termino = termino ?? string.Empty,
                 Pagina = pagina ?? 1,
-                TamanoPagina = tamanoPagina ?? 10
+                TamanoPagina = tamanoPagina ?? 10,
+                TipoClienteId = tipo is 1 or 2 ? tipo : null,
+                Estado = estado
             };
 
             var resultado =

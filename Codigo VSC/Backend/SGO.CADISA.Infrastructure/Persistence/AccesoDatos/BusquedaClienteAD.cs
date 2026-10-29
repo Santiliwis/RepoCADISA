@@ -20,26 +20,22 @@ public sealed class BusquedaClienteAD(CadisaDbContext dbContext)
             1,
             50);
 
-        if (string.IsNullOrWhiteSpace(termino))
-        {
-            return new ResultadoBusquedaClientes
-            {
-                Pagina = pagina,
-                TamanoPagina = tamanoPagina,
-                TotalRegistros = 0,
-                TotalPaginas = 0,
-                CoincidenciaExacta = false
-            };
-        }
+        var incluirPersonas = filtro.TipoClienteId is null or 1;
+        var incluirEmpresas = filtro.TipoClienteId is null or 2;
 
         // Si existe una coincidencia exacta (cédula, teléfono o correo),
         // se muestran únicamente las exactas.
         // RQNF-005: se consultan primero por igualdad, con índices,
         // para no recorrer todos los clientes en la búsqueda más frecuente.
-        var coincidencias =
-            await BuscarPersonas(termino, exacta: true)
-                .Concat(BuscarEmpresas(termino, exacta: true))
-                .ToListAsync(cancellationToken);
+        // Sin término no hay coincidencia exacta posible: se listan todos.
+        var coincidencias = new List<FilaBusquedaCliente>();
+        if (!string.IsNullOrWhiteSpace(termino))
+        {
+            if (incluirPersonas)
+                coincidencias.AddRange(await BuscarPersonas(termino, exacta: true).ToListAsync(cancellationToken));
+            if (incluirEmpresas)
+                coincidencias.AddRange(await BuscarEmpresas(termino, exacta: true).ToListAsync(cancellationToken));
+        }
 
         var hayCoincidenciaExacta =
             coincidencias.Count > 0;
@@ -48,18 +44,27 @@ public sealed class BusquedaClienteAD(CadisaDbContext dbContext)
         {
             // Dos consultas separadas: con términos amplios, unirlas en
             // una sola (UNION ALL) resultó más lenta en la medición.
-            var personas =
-                await BuscarPersonas(termino, exacta: false)
-                    .ToListAsync(cancellationToken);
+            var personas = incluirPersonas
+                ? await BuscarPersonas(termino, exacta: false)
+                    .ToListAsync(cancellationToken)
+                : [];
 
-            var empresas =
-                await BuscarEmpresas(termino, exacta: false)
-                    .ToListAsync(cancellationToken);
+            var empresas = incluirEmpresas
+                ? await BuscarEmpresas(termino, exacta: false)
+                    .ToListAsync(cancellationToken)
+                : [];
 
             coincidencias =
                 personas
                     .Concat(empresas)
                     .ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro.Estado))
+        {
+            coincidencias = coincidencias
+                .Where(c => string.Equals(c.Estado, filtro.Estado.Trim(), StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
         coincidencias =

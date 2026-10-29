@@ -353,6 +353,60 @@ export function ListadoOrdenesPanel({
         onBuscar={buscar}
         onLimpiar={restablecer}
         puedeLimpiar={hayFiltrosActivos || Boolean(error)}
+        filtrosActivos={[filtros.fechaInicio, filtros.tecnicoId, filtros.estado].filter(Boolean).length}
+        masFiltros={
+          <>
+            <CampoFiltro id="filtroFechaInicio" etiqueta="Fecha" ancho="corto">
+              <input
+                id="filtroFechaInicio"
+                type="date"
+                value={filtros.fechaInicio ?? ""}
+                onChange={(e) =>
+                  actualizarFiltro("fechaInicio", e.target.value || undefined)
+                }
+              />
+            </CampoFiltro>
+
+            {!esTecnico && (
+              <CampoFiltro id="filtroTecnico" etiqueta="Técnico">
+                <select
+                  id="filtroTecnico"
+                  value={filtros.tecnicoId ?? ""}
+                  onChange={(e) =>
+                    actualizarFiltro(
+                      "tecnicoId",
+                      e.target.value ? Number(e.target.value) : undefined
+                    )
+                  }
+                >
+                  <option value="">Todos los técnicos</option>
+                  {tecnicosFiltro.map((tecnico) => (
+                    <option key={tecnico.empleadoId} value={tecnico.empleadoId}>
+                      {tecnico.nombre}
+                    </option>
+                  ))}
+                </select>
+              </CampoFiltro>
+            )}
+
+            <CampoFiltro id="filtroEstado" etiqueta="Estado">
+              <select
+                id="filtroEstado"
+                value={filtros.estado ?? ""}
+                onChange={(e) =>
+                  actualizarFiltro("estado", e.target.value || undefined)
+                }
+              >
+                <option value="">Todos los estados</option>
+                {estadosDisponibles.map((estado) => (
+                  <option key={estado} value={estado}>
+                    {estado}
+                  </option>
+                ))}
+              </select>
+            </CampoFiltro>
+          </>
+        }
       >
         <CampoFiltro id="filtroNumero" etiqueta="N.º de orden" ancho="corto">
           <input
@@ -383,55 +437,6 @@ export function ListadoOrdenesPanel({
           </datalist>
         </CampoFiltro>
 
-        <CampoFiltro id="filtroFechaInicio" etiqueta="Fecha" ancho="corto">
-          <input
-            id="filtroFechaInicio"
-            type="date"
-            value={filtros.fechaInicio ?? ""}
-            onChange={(e) =>
-              actualizarFiltro("fechaInicio", e.target.value || undefined)
-            }
-          />
-        </CampoFiltro>
-
-        {!esTecnico && (
-          <CampoFiltro id="filtroTecnico" etiqueta="Técnico">
-            <select
-              id="filtroTecnico"
-              value={filtros.tecnicoId ?? ""}
-              onChange={(e) =>
-                actualizarFiltro(
-                  "tecnicoId",
-                  e.target.value ? Number(e.target.value) : undefined
-                )
-              }
-            >
-              <option value="">Todos los técnicos</option>
-              {tecnicosFiltro.map((tecnico) => (
-                <option key={tecnico.empleadoId} value={tecnico.empleadoId}>
-                  {tecnico.nombre}
-                </option>
-              ))}
-            </select>
-          </CampoFiltro>
-        )}
-
-        <CampoFiltro id="filtroEstado" etiqueta="Estado">
-          <select
-            id="filtroEstado"
-            value={filtros.estado ?? ""}
-            onChange={(e) =>
-              actualizarFiltro("estado", e.target.value || undefined)
-            }
-          >
-            <option value="">Todos los estados</option>
-            {estadosDisponibles.map((estado) => (
-              <option key={estado} value={estado}>
-                {estado}
-              </option>
-            ))}
-          </select>
-        </CampoFiltro>
       </BarraFiltros>
 
       <p className="list-summary" role="status">

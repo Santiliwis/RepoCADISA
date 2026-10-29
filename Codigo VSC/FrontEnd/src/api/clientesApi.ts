@@ -209,16 +209,20 @@ export async function registrarCliente(
 
 // RM-02-03 - BUSCAR CLIENTES
 
+// Sin término devuelve todos los clientes (listado). tipo: 1 = física, 2 = jurídica.
 export async function buscarClientes(
   termino: string,
   pagina = 1,
-  tamanoPagina = 10
+  tamanoPagina = 10,
+  filtros: { tipo?: string; estado?: string } = {}
 ): Promise<ResultadoBusquedaClientes> {
   const parametros = new URLSearchParams({
     termino,
     pagina: pagina.toString(),
     tamanoPagina: tamanoPagina.toString(),
   });
+  if (filtros.tipo) parametros.set("tipo", filtros.tipo);
+  if (filtros.estado) parametros.set("estado", filtros.estado);
 
   const response = await fetch(
     `${API_URL}/api/clientes/buscar?${parametros.toString()}`, { credentials: "same-origin" }

@@ -28,19 +28,7 @@ public sealed class BusquedaClienteLogica(
             filtro.TamanoPagina = 50;
         }
 
-        if (string.IsNullOrWhiteSpace(filtro.Termino))
-        {
-            return new ResultadoBusquedaClientes
-            {
-                Clientes = [],
-                Pagina = filtro.Pagina,
-                TamanoPagina = filtro.TamanoPagina,
-                TotalRegistros = 0,
-                TotalPaginas = 0,
-                CoincidenciaExacta = false
-            };
-        }
-
+        // Sin término se listan todos los clientes (pantalla de listado), con paginación.
         return await busquedaClienteAD.BuscarAsync(
             filtro,
             cancellationToken);

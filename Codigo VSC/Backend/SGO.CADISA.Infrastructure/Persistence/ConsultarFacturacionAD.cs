@@ -28,6 +28,7 @@ public class ConsultarFacturacionAD : IConsultarFacturacionAD
         {
             FacturaID = x.f.FacturaID,
             NumeroFactura = x.f.NumeroFactura,
+            ClienteID = x.f.ClienteID,
             // NOTA: Si tu entidad Cliente tiene una propiedad "Nombre" o "NombreCompleto", cámbialo aquí abajo.
             ClienteNombre = "Cliente " + x.f.ClienteID,
             FechaEmision = x.f.FechaEmision,
