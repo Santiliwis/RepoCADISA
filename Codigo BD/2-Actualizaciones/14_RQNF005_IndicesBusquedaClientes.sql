@@ -7,7 +7,7 @@
   las búsquedas amplias (búsqueda fila por fila sobre miles de coincidencias).
 
   Se puede ejecutar varias veces. Ejecutar sobre CADISADB con respaldo previo:
-    sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB -i "Codigo BD\RQNF005_IndicesBusquedaClientes.sql"
+    sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB -i "Codigo BD\2-Actualizaciones\14_RQNF005_IndicesBusquedaClientes.sql"
 */
 SET NOCOUNT ON;
 

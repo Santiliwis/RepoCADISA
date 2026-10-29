@@ -145,7 +145,7 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
         modelBuilder.Entity<Empleado>(entity =>
         {
             entity.ToTable("Empleado");
-            // Igual que la columna DECIMAL(12,2) de Codigo BD/Tablas.
+            // Igual que la columna DECIMAL(12,2) de Codigo BD/1-Esquema/CrearBaseDatos.sql.
             entity.Property(empleado => empleado.Salario).HasPrecision(12, 2);
         });
 

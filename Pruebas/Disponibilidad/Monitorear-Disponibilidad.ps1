@@ -11,7 +11,7 @@
     Dos formas de uso:
       - En una consola: queda revisando hasta Ctrl+C (o hasta -DuracionMinutos).
       - Con el Programador de tareas de Windows: -UnaVez, en una tarea que se repite cada minuto
-        (ver Codigo VSC\Backend\docs\RQNF-009-Disponibilidad.md).
+        (ver Documentacion\Requisitos\RQNF-009-Disponibilidad.md).
 
     Debe correr en una máquina distinta a la del servidor: si se apaga el servidor, también se
     apagaría un monitor instalado en él y no quedaría registro de la caída.

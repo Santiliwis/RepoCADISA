@@ -1,13 +1,14 @@
 ﻿# Configura el envío real de correos (recuperar contraseña y activar cuenta) en esta computadora.
 # Los datos quedan en los user-secrets locales de la API; nunca en el repositorio.
-# Uso:  .\configurar-correo.ps1          (pide el correo y la contraseña de aplicación)
-#       .\configurar-correo.ps1 -Quitar  (vuelve al modo simulado)
+# Uso:  .\Herramientas\configurar-correo.ps1          (pide el correo y la contraseña de aplicación)
+#       .\Herramientas\configurar-correo.ps1 -Quitar  (vuelve al modo simulado)
 param(
     [switch]$Quitar
 )
 
 $ErrorActionPreference = "Stop"
-$proyecto = Join-Path $PSScriptRoot "Codigo VSC\Backend\SGO.CADISA.Api\SGO.CADISA.Api.csproj"
+$raiz = Split-Path $PSScriptRoot -Parent
+$proyecto = Join-Path $raiz "Codigo VSC\Backend\SGO.CADISA.Api\SGO.CADISA.Api.csproj"
 
 function Set-Secreto([string]$clave, [string]$valor) {
     dotnet user-secrets set $clave $valor --project $proyecto | Out-Null

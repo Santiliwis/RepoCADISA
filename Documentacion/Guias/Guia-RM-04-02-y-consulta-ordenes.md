@@ -30,25 +30,15 @@ El listado está paginado y permite filtrar por número de orden, cliente, fecha
 
 Ejecuta en SSMS, en este orden. Si usas `sqlcmd`, agrega siempre `-f 65001` (ver la sección 2 de `GUIA_INICIO.md`); sin esa opción las tildes se guardan mal.
 
-1. `Codigo BD/Tablas`
-2. `Codigo BD/RM-02-01_Clientes.sql`
-3. `Codigo BD/Sprint1Seguridad.sql`
-4. `Codigo BD/Sprint2RecuperacionContrasena.sql`
-5. `Codigo BD/RegistrarServicios.sql`
-6. `Codigo BD/OrdenesServicio.sql` y después `Codigo BD/EstadosOrdenes.sql` (estados de las órdenes)
-7. `Codigo BD/ActualizarServicios.sql`
-8. `Codigo BD/RM-04-02_HistorialOrdenEstado.sql`
-9. `Codigo BD/HistorialTecnicoOrden.sql`
-10. `Codigo BD/RM-04-03_EspecialidadesTecnicos.sql`
-11. `Codigo BD/EstadosEmpleados.sql`
-12. `Codigo BD/RQNF005_IndicesBusquedaClientes.sql` y `Codigo BD/RQNF005_IndicesOrdenes.sql`, índices de clientes y de órdenes.
-13. `Codigo BD/Pruebas/Demo_5Clientes_5Tecnicos_5Ordenes.sql`, si necesitas datos ficticios locales.
+1. `Codigo BD/1-Esquema/CrearBaseDatos.sql`
+2. Todos los scripts de `Codigo BD/2-Actualizaciones`, en el orden de su número (01, 02, ...). `Codigo BD/Actualizar-BaseDatos.ps1` los ejecuta en ese orden con un solo comando.
+3. `Codigo BD/Pruebas/Demo_5Clientes_5Tecnicos_5Ordenes.sql`, si necesitas datos ficticios locales.
 
-`Codigo BD/RepararTildes.sql` es opcional y solo se usa si distritos o estados muestran textos como `EscazÃº`. `Codigo BD/CorregirNombresRoles.sql` es opcional y solo se usa si los nombres de roles quedaron mal codificados.
+`Codigo BD/3-Opcionales/RepararTildes.sql` es opcional y solo se usa si distritos o estados muestran textos como `EscazÃº`. `Codigo BD/3-Opcionales/CorregirNombresRoles.sql` es opcional y solo se usa si los nombres de roles quedaron mal codificados.
 
 ### Para la base local que ya estás usando
 
-Ya se comprobó que contiene cinco clientes, cinco empleados/técnicos, cinco servicios y cinco órdenes de demostración. **No vuelvas a ejecutar `Tablas` ni el script de demostración** en esa base. Tampoco vuelvas a ejecutar scripts de datos a ciegas: primero inspecciona sus condiciones y el mensaje completo de SSMS.
+Ya se comprobó que contiene cinco clientes, cinco empleados/técnicos, cinco servicios y cinco órdenes de demostración. **No vuelvas a ejecutar `CrearBaseDatos.sql` ni el script de demostración** en esa base. Tampoco vuelvas a ejecutar scripts de datos a ciegas: primero inspecciona sus condiciones y el mensaje completo de SSMS.
 
 La preparación de esquema debe tratarse como migración versionada, no como parte del seed de datos. En particular, revisa qué objetos agregó `Demo_5Clientes_5Tecnicos_5Ordenes.sql`; a futuro, traslada esos cambios de esquema a una migración dedicada que todos los desarrolladores puedan aplicar y mantener.
 
