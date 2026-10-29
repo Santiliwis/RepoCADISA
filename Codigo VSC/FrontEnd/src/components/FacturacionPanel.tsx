@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
+import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 
 export default function FacturacionPanel() {
   const [facturas, setFacturas] = useState<any[]>([]);
@@ -55,33 +56,29 @@ export default function FacturacionPanel() {
         <p>Consulte el historial de facturas y el estado de cuenta de los clientes.</p>
       </div>
 
-      {/* FILTRO POR ESTADO (Criterio 1) */}
-      <div className="order-filters-card">
-        <div className="order-filters-header">
-          <h3>Filtros de búsqueda</h3>
-          <p>Filtre las facturas por su estado actual</p>
-        </div>
+      {/* FILTRO POR ESTADO (Criterio 1): filtra al cambiar, sin botón Buscar */}
+      <BarraFiltros
+        etiqueta="Filtrar facturas"
+        onLimpiar={() => setEstadoFiltro("")}
+        puedeLimpiar={estadoFiltro !== ""}
+      >
+        <CampoFiltro id="filtroEstadoFactura" etiqueta="Estado de la factura" ancho="corto">
+          <select
+            id="filtroEstadoFactura"
+            value={estadoFiltro}
+            onChange={(e) => setEstadoFiltro(e.target.value)}
+          >
+            <option value="">Todas</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Abonada">Abonada</option>
+            <option value="Pagada">Pagada</option>
+          </select>
+        </CampoFiltro>
+      </BarraFiltros>
 
-        <div className="order-filters-grid">
-          <div className="order-filter-field">
-            <label htmlFor="filtroEstado">Estado de la Factura</label>
-            <select
-              id="filtroEstado"
-              value={estadoFiltro}
-              onChange={(e) => setEstadoFiltro(e.target.value)}
-            >
-              <option value="">Todas</option>
-              <option value="Pendiente">Pendiente</option>
-              <option value="Abonada">Abonada</option>
-              <option value="Pagada">Pagada</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div className="order-list-toolbar">
-        <span>{facturas.length} {facturas.length === 1 ? "factura" : "facturas"}</span>
-      </div>
+      <p className="list-summary" role="status">
+        {facturas.length} {facturas.length === 1 ? "factura" : "facturas"}
+      </p>
 
       {/* TABLA DE FACTURAS */}
       <div className="table-scroll" style={{ marginBottom: "3rem" }}>
@@ -129,9 +126,8 @@ export default function FacturacionPanel() {
         <h3>Estado de Cuenta por Cliente</h3>
       </div>
 
-      <div className="client-search-form order-search-form" style={{ marginBottom: "1rem" }}>
-        <div className="form-field search-field">
-          <label htmlFor="clienteIdInput">ID del Cliente</label>
+      <BarraFiltros etiqueta="Consultar estado de cuenta" onBuscar={() => void cargarEstadoCuenta()}>
+        <CampoFiltro id="clienteIdInput" etiqueta="ID del cliente" ancho="corto">
           <input
             id="clienteIdInput"
             type="number"
@@ -139,13 +135,8 @@ export default function FacturacionPanel() {
             value={clienteId}
             onChange={(e) => setClienteId(e.target.value)}
           />
-        </div>
-        <div className="search-actions">
-          <button className="primary-button" onClick={cargarEstadoCuenta}>
-            Consultar
-          </button>
-        </div>
-      </div>
+        </CampoFiltro>
+      </BarraFiltros>
 
       {/* 👇 AQUÍ SE MUESTRA EL ERROR ESTILIZADO 👇 */}
       {errorEstadoCuenta && (

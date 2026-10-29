@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useRouteLoaderData } from "react-router-dom";
+import type { Session } from "../api/authApi";
+import { ListadoServiciosPanel } from "../components/ListadoServiciosPanel";
 import { PageHeading } from "../components/PageHeading";
 import { Pestanas } from "../components/Pestanas";
+import { normalizarRol } from "../utils/roles";
 import {
   actualizarServicio,
   obtenerCategoriasServicio,
@@ -50,6 +54,11 @@ const impuestosPermitidos = [
 ];
 
 export function ServiciosPage() {
+  const session = useRouteLoaderData("app") as Session | undefined;
+  // Consultar un servicio por ID para editarlo es solo del Administrador en la API.
+  const esAdministrador = normalizarRol(session?.role ?? "") === "administrador";
+  const [versionListado, setVersionListado] = useState(0);
+  const [pestana, setPestana] = useState("listado-servicios");
   // REGISTRO
   const [formulario, setFormulario] = useState<FormularioServicio>(formularioInicial);
   const [categorias, setCategorias] = useState<CategoriaServicio[]>([]);
@@ -189,6 +198,7 @@ export function ServiciosPage() {
       );
 
       setFormulario(formularioInicial);
+      setVersionListado((v) => v + 1);
     } catch (error) {
       if (error instanceof ServicioValidationError) {
         setErrores(error.errores);
@@ -229,15 +239,24 @@ export function ServiciosPage() {
 
   async function buscarServicio(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await cargarServicio(servicioIdBusqueda);
+  }
 
+  function editarDesdeListado(servicioId: number) {
+    setServicioIdBusqueda(String(servicioId));
+    setPestana("actualizar-servicio");
+    void cargarServicio(String(servicioId));
+  }
+
+  async function cargarServicio(idTexto: string) {
     setErrorEdicion("");
     setMensajeEdicion("");
     setErroresEdicion({});
 
-    const servicioId = Number(servicioIdBusqueda);
+    const servicioId = Number(idTexto);
 
     if (
-      !servicioIdBusqueda.trim() ||
+      !idTexto.trim() ||
       !Number.isInteger(servicioId) ||
       servicioId <= 0
     ) {
@@ -353,6 +372,7 @@ export function ServiciosPage() {
       );
 
       setMensajeEdicion(respuesta.mensaje);
+      setVersionListado((v) => v + 1);
 
       setServicioEditando((actual) =>
         actual
@@ -397,14 +417,13 @@ export function ServiciosPage() {
       : null;
   }
 
-  const [pestana, setPestana] = useState("registrar-servicio");
 
   return (
     <div className="content">
       <PageHeading
         etiqueta="CATÁLOGO"
         titulo="Servicios"
-        descripcion="Registre y actualice los servicios de limpieza que se usan en las órdenes."
+        descripcion="Consulte, registre y actualice los servicios de limpieza que se usan en las órdenes."
       />
 
       <Pestanas
@@ -412,6 +431,18 @@ export function ServiciosPage() {
         activa={pestana}
         onCambiar={setPestana}
         pestanas={[
+          {
+            id: "listado-servicios",
+            titulo: "Listado",
+            contenido: (
+              <ListadoServiciosPanel
+                categorias={categorias}
+                puedeEditar={esAdministrador}
+                onEditar={editarDesdeListado}
+                version={versionListado}
+              />
+            ),
+          },
           {
             id: "registrar-servicio",
             titulo: "Registrar",

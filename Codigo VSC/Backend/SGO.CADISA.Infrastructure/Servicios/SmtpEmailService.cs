@@ -57,7 +57,15 @@ public sealed class SmtpEmailService(
         mensaje.From.Add(MailboxAddress.Parse(from));
         mensaje.To.Add(MailboxAddress.Parse(destinatario));
         mensaje.Subject = asunto;
-        mensaje.Body = new TextPart("html") { Text = cuerpoHtml };
+        var cuerpo = new BodyBuilder { HtmlBody = cuerpoHtml };
+        // Logo incrustado (cid): se ve aunque el cliente de correo bloquee imágenes externas.
+        if (RecursosMarca.Logo is { } logo
+            && cuerpoHtml.Contains($"cid:{PlantillaCorreo.LogoCid}", StringComparison.Ordinal))
+        {
+            var imagen = cuerpo.LinkedResources.Add("cadisa-logo.png", logo, new ContentType("image", "png"));
+            imagen.ContentId = PlantillaCorreo.LogoCid;
+        }
+        mensaje.Body = cuerpo.ToMessageBody();
 
         // Sin límite, una configuración errónea deja la pantalla en "Enviando…" hasta dos minutos.
         // La revocación del certificado se consulta en línea y falla en redes que bloquean ese servicio

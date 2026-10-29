@@ -12,6 +12,7 @@ using SGO.CADISA.Application.InterfazServicios;
 using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Application.LogicaNegocio.Clientes.Validaciones;
 using SGO.CADISA.Infrastructure.Persistence;
+using SGO.CADISA.Infrastructure.Servicios;
 
 namespace SGO.CADISA.Api;
 
@@ -237,10 +238,15 @@ public static class AuthenticationEndpoints
             try
             {
                 await emailService.EnviarAsync(user.Email, "Recuperación de contraseña - CADISA",
-                    $"<p>Recibimos una solicitud para restablecer su contraseña.</p>" +
-                    $"<p>Su código de verificación es: <strong>{token}</strong></p>" +
-                    $"<p><a href=\"{enlace}\">Haga clic aquí para crear una nueva contraseña</a>. El enlace vence en 30 minutos.</p>" +
-                    "<p>Si usted no solicitó este cambio, ignore este correo.</p>",
+                    PlantillaCorreo.Crear(
+                        titulo: "Restablezca su contraseña",
+                        nombre: user.Name,
+                        mensaje: "Recibimos una solicitud para restablecer la contraseña de su cuenta en el Sistema de Gestión Operativa de CADISA. Para crear una nueva, presione el botón.",
+                        textoBoton: "Crear nueva contraseña",
+                        enlace: enlace,
+                        codigo: token,
+                        vigencia: "El enlace y el código vencen en 30 minutos y solo se pueden usar una vez.",
+                        notaFinal: "Si usted no solicitó este cambio, ignore este correo: su contraseña actual sigue siendo válida."),
                     cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -613,11 +619,15 @@ public static class AuthenticationEndpoints
     {
         var frontendOrigin = configuration["Frontend:Origin"] ?? "http://localhost:5173";
         var enlace = $"{frontendOrigin}/activar-cuenta?token={token}";
-        var cuerpo =
-            $"<p>Se creó una cuenta para usted en CADISA.</p>" +
-            $"<p><a href=\"{enlace}\">Haga clic aquí para activar su cuenta</a>. El enlace vence en 24 horas.</p>" +
-            $"<p>También puede usar este código de activación: <strong>{token}</strong></p>" +
-            "<p>Si usted no esperaba este correo, puede ignorarlo.</p>";
+        var cuerpo = PlantillaCorreo.Crear(
+            titulo: "Active su cuenta",
+            nombre: user.Name,
+            mensaje: "Se creó una cuenta para usted en el Sistema de Gestión Operativa de CADISA. Para elegir su contraseña y empezar a usarla, presione el botón.",
+            textoBoton: "Activar mi cuenta",
+            enlace: enlace,
+            codigo: token,
+            vigencia: "El enlace y el código vencen en 24 horas.",
+            notaFinal: "Si usted no esperaba este correo, puede ignorarlo.");
         return emailService.EnviarAsync(user.Email, "Activación de cuenta - CADISA", cuerpo, cancellationToken);
     }
 

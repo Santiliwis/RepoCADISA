@@ -36,6 +36,8 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET", "/api/catalogos/cantones?provinciaId=1",          ClientManagement },
         { "GET", "/api/catalogos/distritos?cantonId=1",            ClientManagement },
         { "GET", "/api/catalogos/tipos-pago",                      ClientManagement },
+        { "GET", "/api/servicios",                                 ClientManagement },
+        { "GET", "/api/agenda/calendario?desde=2026-10-26&hasta=2026-11-01", ClientManagement },
 
         { "GET",  "/api/ordenes/1",                                AdministratorOnly },
         { "GET",  "/api/ordenes/1/exportar",                       AdministratorOnly },

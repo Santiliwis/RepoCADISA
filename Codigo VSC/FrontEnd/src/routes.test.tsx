@@ -297,6 +297,88 @@ describe("rutas de SGO-CADISA", () => {
     }
   });
 
+  it("al intentar crear una orden sube hasta el mensaje del resultado", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(operador)
+        : url.startsWith("/api/ordenes?")
+          ? respond({ ordenes: [], pagina: 1, tamanoPagina: 10, totalRegistros: 0, totalPaginas: 0 })
+          : url === "/api/servicios/activos"
+            ? respond([])
+            : respond(null, 404),
+    )));
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    renderAt("/ordenes");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Crear orden" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Crear orden de servicio" }));
+
+    expect(await screen.findByText("Revise los datos indicados antes de guardar.")).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+    scrollTo.mockRestore();
+  });
+
+  it("filtra las órdenes con la barra compacta y la lista de técnicos", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(operador)
+        : url.startsWith("/api/ordenes?")
+          ? respond({ ordenes: [], pagina: 1, tamanoPagina: 10, totalRegistros: 0, totalPaginas: 0 })
+          : url === "/api/agenda/opciones"
+            ? respond({ categorias: [], tecnicos: [{ empleadoId: 7, nombre: "Luis Mora", categoriaServicioIds: [] }] })
+            : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    const barra = await screen.findByRole("search", { name: "Filtrar órdenes" });
+    const tecnico = await screen.findByRole("option", { name: "Luis Mora" });
+    fireEvent.change(tecnico.closest("select")!, { target: { value: "7" } });
+    fireEvent.submit(barra);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/api\/ordenes\?.*tecnicoId=7/),
+      { credentials: "same-origin" },
+    ));
+  });
+
+  it("muestra el listado de servicios con filtros y lleva a editar al Administrador", async () => {
+    const servicios = [
+      { servicioId: 1, codigo: "LIM-01", nombre: "Limpieza general", categoriaServicioID: 1, categoria: "Oficinas", unidadCobro: "Hora", precioBase: 25000, impuesto: 13, tiempoEstimado: "2 horas", estado: "Activo" },
+      { servicioId: 2, codigo: "VID-02", nombre: "Ventanales", categoriaServicioID: 2, categoria: "Fachadas", unidadCobro: "m2", precioBase: 1800, impuesto: 13, tiempoEstimado: null, estado: "Inactivo" },
+    ];
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url === "/api/servicios"
+          ? respond(servicios)
+          : url === "/api/servicios/categorias"
+            ? respond([
+              { categoriaServicioID: 1, descripcionCategoriaServicio: "Oficinas" },
+              { categoriaServicioID: 2, descripcionCategoriaServicio: "Fachadas" },
+            ])
+            : url === "/api/servicios/2"
+              ? respond({ ...servicios[1], descripcion: "Vidrios" })
+              : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/servicios");
+
+    expect(await screen.findByRole("tab", { name: "Listado" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Limpieza general")).toBeInTheDocument();
+    expect(screen.getByText("2 servicios")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Buscar"), { target: { value: "ventan" } });
+    expect(screen.queryByText("Limpieza general")).not.toBeInTheDocument();
+    expect(screen.getByText("1 servicio (filtrados)")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar Ventanales" }));
+    expect(await screen.findByRole("tab", { name: "Actualizar" })).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/servicios/2", expect.anything()));
+  });
+
   it("busca, valida y reprograma una orden desde el flujo de modificación", async () => {
     const operador = { ...administrator, role: "Operaciones" };
     const fechaOriginal = new Date();

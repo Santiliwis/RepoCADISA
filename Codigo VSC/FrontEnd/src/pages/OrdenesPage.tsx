@@ -392,6 +392,12 @@ export function OrdenesPage() {
   // CREAR ORDEN
   // =========================================================
 
+  // Al guardar, el resultado (éxito o error) aparece arriba del formulario: se sube
+  // hasta él para que no quede fuera de la vista después de un formulario largo.
+  function subirAlInicio() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function manejarEnvio(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -421,6 +427,7 @@ export function OrdenesPage() {
       setErrores(erroresLocales);
 
       setMensajeGeneral("Revise los datos indicados antes de guardar.");
+      subirAlInicio();
 
       return;
     }
@@ -455,6 +462,7 @@ export function OrdenesPage() {
       setClienteSeleccionado(null);
       setTerminoCliente("");
       setClientesEncontrados([]);
+      subirAlInicio();
     } catch (error) {
       if (error instanceof OrdenValidationError) {
         const erroresBackend: Record<string, string> = {};
@@ -472,6 +480,7 @@ export function OrdenesPage() {
             : "No fue posible crear la orden de servicio.",
         );
       }
+      subirAlInicio();
     } finally {
       setGuardando(false);
     }

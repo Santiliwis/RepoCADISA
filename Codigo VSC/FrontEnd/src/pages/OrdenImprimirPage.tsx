@@ -21,20 +21,24 @@ export default function OrdenImprimirPage() {
 
   return (
     <article className="documento-orden">
+      {/* Mismo diseño que el PDF exportado (QuestPdfOrdenGenerator en el backend). */}
       <header className="doc-header">
-        <div>
-          <h1>SGO-CADISA</h1>
-          <h2>Orden de servicio</h2>
-        </div>
+        <img className="doc-logo" src="/cadisa-logo.png" alt="CADISA, Calidad y Distinción" />
         <div className="doc-meta">
-          <p><strong>N.º:</strong> {orden.numero}</p>
-          <p>
-            <strong>Fecha del servicio:</strong>{" "}
-            {fechaHoraServicio(orden.fechaCreacion)}
-          </p>
-          <p><strong>Estado:</strong> {orden.estado}</p>
+          <p className="doc-etiqueta">Orden de servicio</p>
+          <h1>{orden.numero}</h1>
+          <span className="doc-estado">{orden.estado}</span>
         </div>
       </header>
+      <div className="doc-franja" aria-hidden="true"><span /><span /><span /></div>
+
+      <section>
+        <h3>Servicio</h3>
+        <p>
+          <strong>Fecha programada:</strong>{" "}
+          {fechaHoraServicio(orden.fechaCreacion)}
+        </p>
+      </section>
 
       <section>
         <h3>Cliente</h3>
@@ -77,12 +81,21 @@ export default function OrdenImprimirPage() {
         </table>
       </section>
 
+      <p className="doc-total">
+        <span>Total estimado</span>
+        <strong>{formatearColones(orden.servicios.reduce((suma, s) => suma + s.total, 0))}</strong>
+      </p>
+
       {orden.observaciones && (
         <section>
           <h3>Observaciones</h3>
           <p className="pre-wrap">{orden.observaciones}</p>
         </section>
       )}
+
+      <p className="doc-pie">
+        <strong>Grupo Empresarial CADISA</strong> · Calidad y Distinción
+      </p>
 
       <footer className="doc-footer no-print">
         <button type="button" onClick={() => window.print()}>

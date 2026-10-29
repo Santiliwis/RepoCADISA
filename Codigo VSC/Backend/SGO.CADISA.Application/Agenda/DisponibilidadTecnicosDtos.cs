@@ -53,6 +53,26 @@ public sealed record ActualizarEspecialidadesRequest(
 /// <summary>Describes the result of replacing a technician's specialties.</summary>
 public sealed record ActualizarEspecialidadesResponse(string Mensaje);
 
+/// <summary>One technician assignment placed on the agenda calendar.</summary>
+public sealed record AsignacionCalendarioResponse(
+    int OrdenCompletaId,
+    string NumeroOrden,
+    int EmpleadoId,
+    DateOnly Fecha,
+    TimeOnly? HoraInicio,
+    TimeOnly? HoraFin,
+    string? Estado);
+
+/// <summary>Active technicians and their assignments between two dates (inclusive).</summary>
+public sealed record CalendarioTecnicosResponse(
+    DateOnly Desde,
+    DateOnly Hasta,
+    IReadOnlyList<TecnicoCalendarioResponse> Tecnicos,
+    IReadOnlyList<AsignacionCalendarioResponse> Asignaciones);
+
+/// <summary>Technician shown as a row or color on the agenda calendar.</summary>
+public sealed record TecnicoCalendarioResponse(int EmpleadoId, string Nombre);
+
 public enum EstadoActualizarEspecialidades
 {
     Actualizada,

@@ -44,6 +44,19 @@ export type ServicioActivo = {
   tiempoEstimado?: string | null;
 };
 
+export type ServicioListado = {
+  servicioId: number;
+  codigo: string;
+  nombre: string;
+  categoriaServicioID: number;
+  categoria: string;
+  unidadCobro: string;
+  precioBase: number;
+  impuesto: number;
+  tiempoEstimado?: string | null;
+  estado: string;
+};
+
 export type ActualizarServicioRequest = {
   descripcion: string;
   categoriaServicioID: number;
@@ -164,6 +177,30 @@ Promise<ServicioActivo[]> {
   }
 
   return datos as ServicioActivo[];
+}
+
+
+// =========================================================
+// LISTAR TODOS LOS SERVICIOS (activos e inactivos)
+// =========================================================
+
+export async function obtenerServicios(signal?: AbortSignal): Promise<ServicioListado[]> {
+  const response = await fetch(`${API_URL}/api/servicios`, {
+    credentials: "same-origin",
+    signal,
+  });
+
+  if (!response.ok) {
+    const problema = await response.json().catch(() => null) as {
+      mensaje?: string;
+      detail?: string;
+    } | null;
+    throw new Error(
+      problema?.mensaje ?? problema?.detail ?? "No fue posible cargar los servicios."
+    );
+  }
+
+  return await response.json() as ServicioListado[];
 }
 
 

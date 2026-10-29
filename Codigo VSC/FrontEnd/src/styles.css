@@ -1550,42 +1550,6 @@ td {
   container-type: inline-size;
 }
 
-.order-list-toolbar {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 20px 0 14px;
-}
-
-.order-list-filters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-  align-items: end;
-  gap: 12px;
-}
-
-  .order-list-filters .form-field {
-    min-width: 0;
-  }
-
-.order-filter-actions {
-  display: flex;
-  gap: 8px;
-}
-
-  .order-filter-actions button {
-    min-height: 40px;
-    padding: 8px 12px;
-    white-space: nowrap;
-  }
-
-.order-list-toolbar > span {
-  align-self: flex-end;
-  color: var(--muted);
-  font-size: 13px;
-}
-
 .order-role-note {
   margin: 8px 0 16px;
   padding: 11px 13px;
@@ -1986,105 +1950,104 @@ td {
 }
 
 
-/* RM-04-05: filtros de órdenes (inicio) */
-
-/* Contenedor principal de la tarjeta de filtros */
-.order-filters-card {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-
-/* Encabezado: título "Filtros de búsqueda" + subtítulo */
-.order-filters-header {
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-  .order-filters-header h3 {
-    margin: 0 0 4px 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .order-filters-header p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-/* Grid de 3 columnas para los 6 filtros */
-.order-filters-grid {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 16px 20px !important;
-  margin-bottom: 24px;
-}
-
-/* Cada campo individual (label + input) */
-.order-filter-field {
+/* Barra de filtros común (BarraFiltros.tsx): una sola fila compacta en escritorio
+   y una columna en celular. La usan órdenes, servicios y facturación. */
+.filter-bar {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.filter-bar-fields {
+  flex: 1 1 480px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   min-width: 0;
 }
 
-  .order-filter-field label {
-    font-size: 12px;
-    font-weight: 600;
-    color: #4a5568;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-
-  .order-filter-field input,
-  .order-filter-field select {
-    width: 100%;
-    height: 43px;
-    padding: 8px 11px;
-    border: 1px solid #bbc5c0;
-    border-radius: 4px;
-    font-size: 14px;
-    background: #fff;
-    color: var(--ink);
-    box-sizing: border-box;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-
-    .order-filter-field input:focus,
-    .order-filter-field select:focus {
-      outline: none;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(45, 107, 180, 0.12);
-    }
-
-    .order-filter-field input:disabled,
-    .order-filter-field select:disabled {
-      background: #f7fafc;
-      cursor: not-allowed;
-      opacity: 0.7;
-    }
-
-/* Pie de la tarjeta con los botones Buscar y Restablecer */
-.order-filters-footer {
+.filter-bar-field {
+  flex: 1 1 135px;
   display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  padding-top: 24px;
-  margin-top: 24px;
-  border-top: 1px solid var(--line);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-  .order-filters-footer button {
-    min-width: 160px;
+  .filter-bar-field.corto {
+    flex: 0 1 138px;
   }
 
-/* RM-04-05: filtros de órdenes (fin) */
+  .filter-bar-field.largo {
+    flex: 2 1 190px;
+  }
+
+  .filter-bar-field label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .filter-bar-field input,
+  .filter-bar-field select {
+    width: 100%;
+    height: 38px;
+    padding: 6px 10px;
+    border: 1px solid #bbc5c0;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+    .filter-bar-field input:focus,
+    .filter-bar-field select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(45, 107, 180, .14);
+    }
+
+.filter-bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+  .filter-bar-actions button {
+    min-height: 38px;
+    padding: 6px 16px;
+    white-space: nowrap;
+  }
+
+/* Resumen sobre la tabla: "12 órdenes (filtradas)". */
+.list-summary {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 620px) {
+  .filter-bar-field,
+  .filter-bar-field.corto,
+  .filter-bar-field.largo {
+    flex-basis: 100%;
+  }
+
+  .filter-bar-actions {
+    width: 100%;
+  }
+
+    .filter-bar-actions button {
+      flex: 1;
+      min-height: 44px;
+    }
+}
+
 
 
 @media (max-width: 900px) {
@@ -2145,11 +2108,6 @@ td {
 
   .status-grid {
     grid-template-columns: 1fr;
-  }
-
-  /* RM-04-05: en tabletas el grid de filtros pasa a 2 columnas */
-  .order-filters-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
@@ -2286,39 +2244,6 @@ td {
   .order-tracking {
     padding: 20px;
   }
-
-  .order-list-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .order-filter-actions {
-    grid-column: 1 / -1;
-  }
-
-    .order-filter-actions button {
-      flex: 1;
-    }
-
-  .order-list-toolbar > span {
-    align-self: flex-start;
-  }
-
-  /* RM-04-05: en móvil el grid de filtros pasa a 1 columna y los botones se apilan */
-  .order-filters-card {
-    padding: 16px;
-  }
-
-  .order-filters-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .order-filters-footer {
-    flex-direction: column-reverse;
-  }
-
-    .order-filters-footer button {
-      width: 100%;
-    }
 }
 
 @media (max-width: 620px) {

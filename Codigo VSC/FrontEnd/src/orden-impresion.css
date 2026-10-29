@@ -1,51 +1,86 @@
+/* Colores del libro de marca: los mismos del PDF exportado. */
 .documento-orden {
+  --doc-azul: #2d6bb4;
+  --doc-verde: #638300;
+  --doc-dorado: #bcb131;
+  --doc-gris: #647071;
+  --doc-linea: #d9dedb;
+  --doc-fondo: #f4f6f2;
   max-width: 210mm;
   margin: 0 auto;
   padding: 15mm;
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
-  color: #111;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  color: #2d3233;
   background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .doc-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  border-bottom: 2px solid #111;
-  padding-bottom: 6px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 16px;
 }
 
-  .doc-header h1 {
-    margin: 0;
-    font-size: 18px;
-    letter-spacing: 1px;
-  }
+.doc-logo {
+  width: 150px;
+  height: auto;
+}
 
-  .doc-header h2 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-.doc-meta p {
-  margin: 0;
-  font-size: 12px;
+.doc-meta {
   text-align: right;
 }
+
+  .doc-meta h1 {
+    margin: 0;
+    color: var(--doc-azul);
+    font-size: 24px;
+  }
+
+.doc-etiqueta {
+  margin: 0;
+  color: var(--doc-gris);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.doc-estado {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 9px;
+  color: #fff;
+  background: var(--doc-verde);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.doc-franja {
+  display: grid;
+  grid-template-columns: 6fr 3fr 1fr;
+  height: 4px;
+  margin: 12px 0 18px;
+}
+
+  .doc-franja span:nth-child(1) { background: var(--doc-azul); }
+  .doc-franja span:nth-child(2) { background: var(--doc-verde); }
+  .doc-franja span:nth-child(3) { background: var(--doc-dorado); }
 
 .documento-orden section {
   margin-bottom: 14px;
 }
 
 .documento-orden h3 {
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin: 0 0 4px;
-  color: #444;
-  border-bottom: 1px solid #ddd;
-  padding-bottom: 2px;
+  letter-spacing: 1px;
+  margin: 0 0 6px;
+  padding: 5px 8px;
+  color: var(--doc-verde);
+  background: var(--doc-fondo);
+  border-bottom: 1px solid var(--doc-linea);
 }
 
 .documento-orden p {
@@ -61,13 +96,45 @@
 
   .doc-tabla th,
   .doc-tabla td {
-    border: 1px solid #333;
-    padding: 4px 6px;
+    border-bottom: 1px solid var(--doc-linea);
+    padding: 6px;
     text-align: left;
   }
 
   .doc-tabla th {
-    background: #eee;
+    color: #fff;
+    background: var(--doc-azul);
+  }
+
+  .doc-tabla tbody tr:nth-child(even) {
+    background: var(--doc-fondo);
+  }
+
+.doc-total {
+  display: flex;
+  justify-content: space-between;
+  width: 260px;
+  margin: 0 0 14px auto !important;
+  padding: 8px 10px;
+  border-top: 2px solid var(--doc-verde);
+  background: var(--doc-fondo);
+}
+
+  .doc-total strong {
+    color: var(--doc-azul);
+    font-size: 15px;
+  }
+
+.doc-pie {
+  margin-top: 24px !important;
+  padding-top: 6px;
+  border-top: 1px solid var(--doc-linea);
+  color: var(--doc-gris);
+  font-size: 11px !important;
+}
+
+  .doc-pie strong {
+    color: var(--doc-verde);
   }
 
   .doc-tabla .num {
@@ -107,7 +174,7 @@
     gap: 8px;
   }
 
-  .doc-meta p {
+  .doc-meta {
     text-align: left;
   }
 
@@ -139,9 +206,7 @@
   }
 
   .doc-tabla th {
-    background: #eee !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    background: var(--doc-azul) !important;
   }
 
   a[href]::after {

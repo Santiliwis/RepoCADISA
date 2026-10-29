@@ -49,6 +49,7 @@
         <Compile Include="..\Logicas\Soporte\InterfazAD\IRegistroServicioAD.cs" Link="InterfazAD\IRegistroServicioAD.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\Servicio.cs" Link="Objetos\Servicio.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\CategoriaServicio.cs" Link="Objetos\CategoriaServicio.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\ServicioListado.cs" Link="Objetos\ServicioListado.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\RegistrarServicioRequest.cs" Link="Objetos\RegistrarServicioRequest.cs" />
 
         <Compile Include="..\Logicas\LogicaNegocio\Servicios\ActualizarServicioLogica.cs" Link="LogicaNegocio\Servicios\ActualizarServicioLogica.cs" />

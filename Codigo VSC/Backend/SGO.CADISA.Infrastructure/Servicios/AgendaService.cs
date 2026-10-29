@@ -243,6 +243,94 @@ public sealed class AgendaService(CadisaDbContext dbContext) : IAgendaService
             respuestaTecnicos);
     }
 
+    public async Task<CalendarioTecnicosResponse> ObtenerCalendarioAsync(
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken cancellationToken)
+    {
+        var tecnicos = await ObtenerTecnicosActivosAsync(cancellationToken);
+        var idsTecnicos = tecnicos.Select(tecnico => tecnico.EmpleadoId).ToArray();
+        var inicio = desde.ToDateTime(TimeOnly.MinValue);
+        var finExclusivo = hasta.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        var asignaciones = idsTecnicos.Length == 0
+            ? []
+            : await (
+                from asignacion in dbContext.TechnicianOrders.AsNoTracking()
+                join orden in dbContext.OrdenesCompletas.AsNoTracking()
+                    on asignacion.OrderId equals orden.OrdenCompletaID
+                join estado in dbContext.Estados.AsNoTracking()
+                    on orden.EstadoID equals estado.EstadoID into estados
+                from estado in estados.DefaultIfEmpty()
+                where idsTecnicos.Contains(asignacion.EmployeeId)
+                    && orden.Fecha.HasValue
+                    && orden.Fecha.Value >= inicio
+                    && orden.Fecha.Value < finExclusivo
+                select new AsignacionAgenda(
+                    asignacion.EmployeeId,
+                    orden.OrdenCompletaID,
+                    orden.NumeroOrden,
+                    orden.Fecha,
+                    orden.HoraInicio,
+                    estado == null ? null : estado.NombreEstado))
+                .ToListAsync(cancellationToken);
+
+        var idsOrdenes = asignaciones
+            .Select(asignacion => asignacion.OrdenCompletaId)
+            .Distinct()
+            .ToArray();
+
+        var duracionesServicios = idsOrdenes.Length == 0
+            ? []
+            : await (
+                from enlace in dbContext.OrdenesMedias.AsNoTracking()
+                join detalle in dbContext.OrdenesUnitarias.AsNoTracking()
+                    on enlace.OrdenUnitariaID equals detalle.OrdenUnitariaID
+                join servicio in dbContext.Servicios.AsNoTracking()
+                    on detalle.ServicioID equals (int?)servicio.ServicioID into servicios
+                from servicio in servicios.DefaultIfEmpty()
+                where idsOrdenes.Contains(enlace.OrdenCompletaID)
+                select new DuracionServicioOrden(
+                    enlace.OrdenCompletaID,
+                    servicio == null ? null : servicio.TiempoEstimado,
+                    detalle.Cantidad))
+                .ToListAsync(cancellationToken);
+
+        var duracionesPorOrden = CalcularDuraciones(duracionesServicios);
+
+        var eventos = asignaciones
+            .OrderBy(asignacion => asignacion.Fecha)
+            .ThenBy(asignacion => asignacion.HoraInicio)
+            .Select(asignacion =>
+            {
+                TimeOnly? horaInicio = asignacion.HoraInicio.HasValue
+                    ? TimeOnly.FromTimeSpan(asignacion.HoraInicio.Value)
+                    : null;
+                // Sin duración conocida no se inventa la hora de fin; el calendario la muestra solo con la de inicio.
+                TimeOnly? horaFin = horaInicio.HasValue
+                    && duracionesPorOrden.TryGetValue(asignacion.OrdenCompletaId, out var duracion)
+                    && duracion.HasValue
+                        ? horaInicio.Value.Add(duracion.Value)
+                        : null;
+
+                return new AsignacionCalendarioResponse(
+                    asignacion.OrdenCompletaId,
+                    asignacion.NumeroOrden ?? $"Orden #{asignacion.OrdenCompletaId}",
+                    asignacion.EmpleadoId,
+                    DateOnly.FromDateTime(asignacion.Fecha!.Value),
+                    horaInicio,
+                    horaFin,
+                    asignacion.Estado);
+            })
+            .ToArray();
+
+        return new CalendarioTecnicosResponse(
+            desde,
+            hasta,
+            tecnicos.Select(tecnico => new TecnicoCalendarioResponse(tecnico.EmpleadoId, tecnico.Nombre)).ToArray(),
+            eventos);
+    }
+
     private Task<List<TecnicoBase>> ObtenerTecnicosActivosAsync(
         CancellationToken cancellationToken) =>
         ObtenerTecnicosActivosQuery().ToListAsync(cancellationToken);

@@ -12,4 +12,9 @@
         <ProjectReference Include="..\SGO.CADISA.Application\SGO.CADISA.Application.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- Logo del encabezado del PDF de órdenes (mismo archivo que FrontEnd/public). -->
+        <EmbeddedResource Include="Recursos\cadisa-logo.png" LogicalName="SGO.CADISA.Infrastructure.cadisa-logo.png" />
+    </ItemGroup>
+
 </Project>

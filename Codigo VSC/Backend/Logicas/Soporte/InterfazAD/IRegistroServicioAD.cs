@@ -23,4 +23,7 @@ public interface IRegistroServicioAD
         CancellationToken cancellationToken = default);
     Task<List<Servicio>> ObtenerServiciosActivosAsync(
 CancellationToken cancellationToken = default);
+
+    Task<List<ServicioListado>> ObtenerServiciosAsync(
+        CancellationToken cancellationToken = default);
 }

@@ -82,4 +82,29 @@ public sealed class RegistroServicioAD(CadisaDbContext dbContext)
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<List<ServicioListado>> ObtenerServiciosAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await (
+            from servicio in dbContext.Servicios.AsNoTracking()
+            join categoria in dbContext.CategoriasServicio.AsNoTracking()
+                on servicio.CategoriaServicioID equals categoria.CategoriaServicioID into categorias
+            from categoria in categorias.DefaultIfEmpty()
+            join estado in dbContext.Estados.AsNoTracking()
+                on servicio.EstadoID equals estado.EstadoID into estados
+            from estado in estados.DefaultIfEmpty()
+            orderby servicio.Nombre
+            select new ServicioListado(
+                servicio.ServicioID,
+                servicio.Codigo,
+                servicio.Nombre,
+                servicio.CategoriaServicioID,
+                categoria == null ? string.Empty : categoria.DescripcionCategoriaServicio,
+                servicio.UnidadCobro,
+                servicio.PrecioBase,
+                servicio.Impuesto,
+                servicio.TiempoEstimado,
+                estado == null ? string.Empty : estado.NombreEstado))
+            .ToListAsync(cancellationToken);
+    }
 }
