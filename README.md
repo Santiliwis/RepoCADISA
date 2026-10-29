@@ -14,15 +14,23 @@ Este repositorio contiene la base ejecutable del proyecto: API, frontend y esque
 ## Estructura
 
 ```text
-Codigo BD/Tablas                         Script del esquema CADISADB
-Codigo VSC/Backend/SGO.CADISA.Api       API HTTP y endpoints de salud
-Codigo VSC/Backend/SGO.CADISA.Application Servicios y contratos de aplicación
-Codigo VSC/Backend/SGO.CADISA.Infrastructure Acceso a SQL Server
-Codigo VSC/FrontEnd                      Interfaz React y navegación
-Pruebas/SGO.CADISA.Application.Tests    Pruebas automatizadas del backend
-iniciar-desarrollo.cmd                   Inicio local de API, frontend y navegador
-GUIA_INICIO.md                           Configuración e inicio local
+Codigo BD/                    Base de datos (ver Codigo BD/README.md)
+  1-Esquema/                  Creación de CADISADB y sus tablas
+  2-Actualizaciones/          Scripts numerados; Actualizar-BaseDatos.ps1 los ejecuta en orden
+  3-Opcionales/               Reparaciones puntuales
+  4-Historico/                Scripts antiguos que no se ejecutan
+  Pruebas/                    Datos de demostración y de medición
+Codigo VSC/Backend/           API, aplicación, infraestructura y sus pruebas
+Codigo VSC/FrontEnd/          Interfaz React (src/components, src/pages, src/api, src/styles)
+Documentacion/Requisitos/     Evidencia de los requisitos no funcionales (RQNF)
+Documentacion/Guias/          Guías de uso de módulos
+Herramientas/                 Scripts de configuración local (correo)
+Pruebas/                      Pruebas de aplicación, rendimiento, carga y disponibilidad
+GUIA_INICIO.md                Instalación e inicio local
+iniciar-desarrollo.cmd        Inicia API, frontend y navegador
 ```
+
+En la raíz solo quedan la guía, el inicio rápido y los archivos de configuración que .NET y Git necesitan ahí (`SGO-CADISA.slnx`, `global.json`, `Directory.Build.props`, `.editorconfig`, `.gitattributes` y `.gitignore`).
 
 ## Alcance actual
 
@@ -31,7 +39,8 @@ GUIA_INICIO.md                           Configuración e inicio local
 - Inicio de sesión, creación y activación de cuentas, y asignación de roles.
 - Interfaz de CADISA con navegación según el rol y estilos preparados para los módulos del negocio.
 - Estados vacíos para módulos que todavía no tienen implementación funcional.
-- Registro y búsqueda de clientes, con acceso según el rol. El resto de operaciones de negocio sigue pendiente.
+- Clientes, servicios, órdenes de servicio, agenda de técnicos, facturación y empleados, con acceso según el rol.
+- Todos los listados comparten la misma barra de filtros, la misma tabla (tarjetas en celular), la misma paginación y los mismos colores de estado.
 
 ## Puntos de entrada locales
 

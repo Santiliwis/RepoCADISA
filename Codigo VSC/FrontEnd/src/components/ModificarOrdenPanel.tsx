@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 import Swal from "sweetalert2";
 
 import {
@@ -166,8 +167,7 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
     }
   }
 
-  async function manejarBusqueda(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function buscarOrden() {
     const numeroOrden = terminoOrden.trim();
     if (!numeroOrden) {
       setMensajeError("Ingrese el número de la orden que desea modificar.");
@@ -392,9 +392,8 @@ if (formulario && orden) {
         </div>
       )}
 
-      <form className="client-search-form order-search-form" onSubmit={manejarBusqueda}>
-        <div className="form-field search-field">
-          <label htmlFor="numeroOrdenBusqueda">Número de orden</label>
+      <BarraFiltros etiqueta="Buscar orden" onBuscar={() => void buscarOrden()}>
+        <CampoFiltro id="numeroOrdenBusqueda" etiqueta="Número de orden" ancho="largo">
           <input
             id="numeroOrdenBusqueda"
             value={terminoOrden}
@@ -402,16 +401,12 @@ if (formulario && orden) {
             placeholder="Ejemplo: ORD-000123"
             autoComplete="off"
           />
-        </div>
-        <div className="search-actions">
-          <button type="submit" className="primary-button" disabled={cargandoOrden}>
-            {cargandoOrden ? "Buscando..." : "Buscar orden"}
-          </button>
-        </div>
-      </form>
+        </CampoFiltro>
+      </BarraFiltros>
+      {cargandoOrden && <p className="data-loading" role="status">Buscando orden...</p>}
 
       {!orden && !cargandoOrden && !mensajeError && (
-        <div className="client-empty-state order-empty-state">
+        <div className="list-empty-state order-empty-state">
           <h3>Busque una orden para comenzar</h3>
           <p>Solo se pueden editar órdenes pendientes, asignadas o reprogramadas.</p>
         </div>

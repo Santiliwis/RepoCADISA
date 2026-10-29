@@ -1,3 +1,9 @@
+/*
+  NO EJECUTAR. Se conserva como referencia.
+  Propuesta de cambios al esquema (antes "Codigo BD/Cambios a Tablas") que no se aplicó:
+  CrearBaseDatos.sql y los scripts de 2-Actualizaciones no la incluyen, y la API usa columnas
+  que este script elimina (por ejemplo Persona.CorreoID).
+*/
 
 USE CADISADB;
 GO

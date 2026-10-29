@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IBusquedaClienteAD, BusquedaClienteAD>();
         services.AddScoped<IActualizarClienteAD, ActualizarClienteAD>();
         services.AddScoped<IRegistroServicioAD, RegistroServicioAD>();
+        services.AddScoped<IEmpleadoAD, EmpleadoAD>();
         services.AddScoped<IClienteAD, ClienteAD>();
         services.AddScoped<IPersonaAD, PersonaAD>();
         services.AddScoped<IClienteCatalogosAD, ClienteCatalogosAD>();

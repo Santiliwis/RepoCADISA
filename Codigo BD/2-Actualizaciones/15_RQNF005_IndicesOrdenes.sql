@@ -6,7 +6,7 @@
   empleado, y la recorrían completa en cada consulta.
 
   Se puede ejecutar varias veces. Ejecutar sobre CADISADB con respaldo previo:
-    sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "Codigo BD\RQNF005_IndicesOrdenes.sql"
+    sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "Codigo BD\2-Actualizaciones\15_RQNF005_IndicesOrdenes.sql"
 */
 SET NOCOUNT ON;
 

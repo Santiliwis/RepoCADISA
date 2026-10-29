@@ -15,13 +15,13 @@ public sealed class SmtpEmailService(
         LoggerMessage.Define<string, string, string>(
             LogLevel.Warning,
             new EventId(1, nameof(SmtpEmailService)),
-            "SMTP no configurado: el correo a {Destinatario} ({Asunto}) NO se envió. Ejecute configurar-correo.ps1. Cuerpo: {CuerpoHtml}");
+            "SMTP no configurado: el correo a {Destinatario} ({Asunto}) NO se envió. Ejecute Herramientas/configurar-correo.ps1. Cuerpo: {CuerpoHtml}");
 
     private static readonly Action<ILogger, Exception?> LogSmtpNoConfigurado =
         LoggerMessage.Define(
             LogLevel.Warning,
             new EventId(2, nameof(SmtpEmailService)),
-            "SMTP no configurado: los correos de recuperación y activación NO se envían; el enlace queda en esta consola. Ejecute configurar-correo.ps1.");
+            "SMTP no configurado: los correos de recuperación y activación NO se envían; el enlace queda en esta consola. Ejecute Herramientas/configurar-correo.ps1.");
 
     public static void AdvertirSiNoConfigurado(IConfiguration configuration, ILogger logger)
     {

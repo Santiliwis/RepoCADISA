@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { obtenerOrden, type OrdenResumen } from "../api/ordenesApi";
 import { fechaHoraServicio, formatearColones } from "../utils/formato";
-import "../orden-impresion.css";
+import "../styles/orden-impresion.css";
 
 export default function OrdenImprimirPage() {
   const { id } = useParams<{ id: string }>();

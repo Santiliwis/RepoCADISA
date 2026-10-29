@@ -31,54 +31,45 @@ No ejecutar estos comandos desde `C:\Windows\System32`. Cada integrante debe cam
 
 ## 2. Configuración inicial — solo una vez
 
-### Crear la base de datos
+### Crear o actualizar la base de datos
 
-Todos los comandos que ejecutan un archivo `.sql` llevan `-f 65001`. Sin esa opción, `sqlcmd` lee los scripts (guardados en UTF-8) como ANSI y guarda las tildes mal, por ejemplo `San SebastiÃ¡n` en vez de `San Sebastián`. SSMS no tiene este problema.
+Los scripts están en `Codigo BD`, ordenados por carpeta. El detalle de cada uno está en [Codigo BD/README.md](Codigo%20BD/README.md).
 
-Comprobar si `CADISADB` ya existe:
+Todos los comandos que ejecutan un `.sql` llevan `-f 65001`. Sin esa opción, `sqlcmd` lee los scripts (guardados en UTF-8) como ANSI y guarda mal las tildes: `San SebastiÃ¡n` en vez de `San Sebastián`. SSMS no tiene este problema.
+
+1. Comprobar si `CADISADB` ya existe:
 
 ```powershell
 sqlcmd -S ".\SQLEXPRESS" -E -C -b -Q "SELECT DB_ID(N'CADISADB') AS DatabaseId;"
 ```
 
-Si el resultado es `NULL`, crearla ejecutando el script una sola vez:
+2. Si el resultado es `NULL`, crear la base y sus tablas. Este paso se hace una sola vez:
 
 ```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Tablas"
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -i ".\Codigo BD\1-Esquema\CrearBaseDatos.sql"
 ```
 
-Si `CADISADB` ya existe con el esquema anterior, actualizar solo las tablas de acceso. El script puede repetirse sin duplicar roles ni estados y se detiene si encuentra usuarios antiguos que necesitan conversión manual:
+3. Ponerla al día. Este paso también sirve después de cada `git pull`, porque los scripts se pueden repetir sin duplicar datos. Ejecuta en orden los scripts de `2-Actualizaciones` y se detiene en el primero que falle:
 
 ```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Sprint1Seguridad.sql"
+powershell -ExecutionPolicy Bypass -File ".\Codigo BD\Actualizar-BaseDatos.ps1"
 ```
 
-Para usar **Clientes** en una base nueva o anterior, ejecutar también el script de Roberto. Añade las columnas de registro y búsqueda que no están en `Tablas` y carga provincias, cantones, distritos y condiciones de pago. Revisar el respaldo de la base antes de ejecutarlo sobre datos existentes:
+Para una instancia predeterminada de SQL Server Developer, agregar `-Servidor localhost`.
+
+Si los scripts se ejecutaron antes sin `-f 65001` y aparecen textos como `EscazÃº`, repararlos una vez. El script solo cambia las filas dañadas y se puede repetir:
 
 ```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RM-02-01_Clientes.sql"
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i ".\Codigo BD\3-Opcionales\RepararTildes.sql"
 ```
 
-Para habilitar **Servicios**, **Órdenes** y **Agenda** (Sprint 2), ejecutar los scripts restantes en este orden. Todos se pueden repetir sin duplicar datos; el ciclo se detiene en el primero que falle:
+Opcional, para desarrollo local: cargar 5 clientes, 5 técnicos, 5 servicios y 5 órdenes ficticias. Se ejecuta una sola vez; si los datos demo ya existen, se detiene sin insertar nada:
 
 ```powershell
-$bd = "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD"
-foreach ($f in "Sprint2RecuperacionContrasena.sql","RegistrarServicios.sql","OrdenesServicio.sql","EstadosOrdenes.sql","ActualizarServicios.sql","RM-04-02_HistorialOrdenEstado.sql","HistorialTecnicoOrden.sql","RM-04-03_EspecialidadesTecnicos.sql","EstadosEmpleados.sql","RQNF005_IndicesBusquedaClientes.sql","RQNF005_IndicesOrdenes.sql") { Write-Host "== $f"; sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "$bd\$f"; if (-not $?) { Write-Host "FALLO en $f"; break } }
+sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i ".\Codigo BD\Pruebas\Demo_5Clientes_5Tecnicos_5Ordenes.sql"
 ```
 
-Si los scripts se ejecutaron antes sin `-f 65001` y aparecen textos como `EscazÃº`, repararlos una vez (solo cambia las filas dañadas y se puede repetir):
-
-```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\RepararTildes.sql"
-```
-
-Opcional, para desarrollo local: cargar 5 clientes, 5 técnicos, 5 servicios y 5 órdenes ficticias. Se ejecuta una sola vez; si ya existen los datos demo, se detiene sin insertar nada:
-
-```powershell
-sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "C:\Dev\_Universidad\_ProyectoCadisa\_desarrollo\RepoCADISA\Codigo BD\Pruebas\Demo_5Clientes_5Tecnicos_5Ordenes.sql"
-```
-
-Para una instancia predeterminada de SQL Server Developer, cambiar `-S ".\SQLEXPRESS"` por `-S "localhost"`.
+Todos los comandos de esta guía se ejecutan desde la raíz del repositorio (`RepoCADISA`).
 
 ### Restaurar dependencias
 
@@ -122,12 +113,12 @@ El equipo envía los correos desde `admin.cadisa@gmail.com` (cuenta con verifica
 2. Desde la raíz del repositorio ejecutar el script; en el correo basta con presionar Enter y luego pegar las 16 letras:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\configurar-correo.ps1
+powershell -ExecutionPolicy Bypass -File .\Herramientas\configurar-correo.ps1
 ```
 
 3. Reiniciar la API. El aviso `SMTP no configurado` ya no debe aparecer.
 
-Los datos quedan en los user-secrets de esa computadora y nunca en el repositorio. Para volver al modo simulado: `powershell -ExecutionPolicy Bypass -File .\configurar-correo.ps1 -Quitar`.
+Los datos quedan en los user-secrets de esa computadora y nunca en el repositorio. Para volver al modo simulado: `powershell -ExecutionPolicy Bypass -File .\Herramientas\configurar-correo.ps1 -Quitar`.
 
 El correo solo se envía si la cuenta está **Activa**; para correos no registrados o cuentas pendientes la pantalla muestra el mismo mensaje genérico a propósito, para no revelar qué correos existen.
 

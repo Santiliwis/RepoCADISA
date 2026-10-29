@@ -4,6 +4,7 @@ import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
 import { obtenerOpcionesAgenda, type TecnicoEspecialidades } from "../api/agendaApi";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 import { OrdenAcciones } from "./OrdenAcciones";
+import { Paginacion } from "./Paginacion";
 import { claseEstadoOrden, esEstadoCerrado } from "../utils/estadosOrden";
 import { dineroLegible, fechaLegible } from "../utils/formato";
 
@@ -346,7 +347,7 @@ export function ListadoOrdenesPanel({
   }
 
   return (
-    <section className="order-tracking" aria-label="Listado de órdenes">
+    <section className="data-list" aria-label="Listado de órdenes">
       <BarraFiltros
         etiqueta="Filtrar órdenes"
         onBuscar={buscar}
@@ -452,13 +453,13 @@ export function ListadoOrdenesPanel({
       )}
 
       {cargando && (
-        <p className="order-loading" role="status">
+        <p className="data-loading" role="status">
           Cargando órdenes...
         </p>
       )}
 
       {!cargando && !error && ordenes.length === 0 && (
-        <div className="client-empty-state">
+        <div className="list-empty-state">
           <h3>No se encontraron órdenes</h3>
           <p>
             {hayFiltrosActivos
@@ -479,8 +480,8 @@ export function ListadoOrdenesPanel({
 
       {!cargando && ordenes.length > 0 && (
         <>
-          <div className="order-list-scroll">
-            <table className="order-list-table">
+          <div className="data-list-scroll">
+            <table className="data-list-table">
               <thead>
                 <tr>
                   <th>Número</th>
@@ -496,17 +497,17 @@ export function ListadoOrdenesPanel({
                 {ordenes.map((orden) => (
                   <tr key={orden.ordenCompletaID}>
                     {/* data-label: en celular cada fila se muestra como tarjeta con etiquetas */}
-                    <td className="celda-numero">
+                    <td className="celda-principal">
                       <strong>{orden.numeroOrden}</strong>
                     </td>
-                    <td className="celda-cliente" data-label="Cliente">{orden.clienteNombre}</td>
+                    <td className="celda-titulo" data-label="Cliente">{orden.clienteNombre}</td>
                     <td data-label="Fecha">{fechaLegible(orden.fechaServicio)}</td>
                     <td data-label="Técnico">{orden.tecnicoNombre ?? "Sin asignar"}</td>
                     <td data-label="Monto">{dineroLegible(orden.montoEstimado)}</td>
                     <td className="celda-estado">
                       <span className={claseEstadoOrden(orden.estado)}>{orden.estado}</span>
                     </td>
-                    <td className="order-row-actions">
+                    <td className="data-list-actions">
                       <button
                         type="button"
                         className="secondary-button"
@@ -551,31 +552,13 @@ export function ListadoOrdenesPanel({
             </table>
           </div>
 
-          <nav className="order-pagination" aria-label="Paginación de órdenes">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setPagina((actual) => Math.max(1, actual - 1))}
-              disabled={pagina <= 1 || cargando}
-            >
-              Anterior
-            </button>
-            <span>
-              Página {pagina} de {Math.max(totalPaginas, 1)}
-            </span>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() =>
-                setPagina((actual) => Math.min(totalPaginas, actual + 1))
-              }
-              disabled={
-                pagina >= totalPaginas || cargando || totalPaginas === 0
-              }
-            >
-              Siguiente
-            </button>
-          </nav>
+          <Paginacion
+            etiqueta="Paginación de órdenes"
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            onCambiar={setPagina}
+            deshabilitado={cargando}
+          />
         </>
       )}
 

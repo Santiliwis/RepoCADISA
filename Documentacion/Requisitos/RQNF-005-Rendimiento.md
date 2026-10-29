@@ -39,7 +39,7 @@ Con 1 sesión, el p95 de la cédula exacta pasó de 330 ms a 45 ms. El de empres
   1. Primero se buscan las coincidencias exactas (cédula, teléfono o correo) con una consulta por igualdad.
   2. Si no hay exactas, se filtra por nombre o razón social **antes** de unir las demás tablas.
   3. El orden, el conteo y la paginación siguen en memoria, igual que antes, para no cambiar el orden de los resultados.
-- **Índices:** `Codigo BD/RQNF005_IndicesBusquedaClientes.sql`, que se puede repetir sin efecto adicional. Crea 6 índices para las columnas que compara la búsqueda exacta: `Correo.Correo`, `Persona.NumeroTelefono`, `Persona.CorreoID`, `Empresa.Cedula`, `Empresa.NumeroTelefono` y `Empresa.CorreoID`.
+- **Índices:** `Codigo BD/2-Actualizaciones/14_RQNF005_IndicesBusquedaClientes.sql`, que se puede repetir sin efecto adicional. Crea 6 índices para las columnas que compara la búsqueda exacta: `Correo.Correo`, `Persona.NumeroTelefono`, `Persona.CorreoID`, `Empresa.Cedula`, `Empresa.NumeroTelefono` y `Empresa.CorreoID`.
 - **Probado y descartado:**
   - Paginar en SQL con `UNION ALL`: la última página empeoró de 444 ms a 883 ms porque obliga a ordenar todas las filas ya unidas.
   - Índices en `Cliente.Cedula` y `Cliente.EmpresaID`: hacían más lentas las búsquedas amplias.
@@ -86,7 +86,7 @@ Se ejecutaron en paralelo la versión anterior (`1fffb36`) y la nueva contra la 
 - `ObtenerOrdenesServicioAD.ListAsync`:
   1. primero pagina solo por ID, con el mismo orden: fecha descendente y luego número de orden;
   2. después arma el resumen únicamente de esas filas y conserva el orden de la página.
-- `Codigo BD/RQNF005_IndicesOrdenes.sql`: dos índices en `TecnicoOrden` (por orden y por empleado). El script se puede repetir. **Hay que ejecutarlo en cada `CADISADB`.**
+- `Codigo BD/2-Actualizaciones/15_RQNF005_IndicesOrdenes.sql`: dos índices en `TecnicoOrden` (por orden y por empleado). El script se puede repetir. **Hay que ejecutarlo en cada `CADISADB`.**
 
 **Equivalencia:** se compararon 11 respuestas de `GET /api/ordenes` antes y después del cambio, con la misma base:
 - primera, segunda, intermedia, última y fuera de rango;
@@ -118,9 +118,9 @@ La consulta más lenta sigue siendo la búsqueda de clientes con una sola letra:
 ```powershell
 # 1. Base desechable (desde una copia de CADISADB) y datos ficticios
 sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\Pruebas\RQNF005_DatosRepresentativos.sql"
-sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\RQNF005_IndicesBusquedaClientes.sql"
+sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\2-Actualizaciones\14_RQNF005_IndicesBusquedaClientes.sql"
 sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\Pruebas\RQNF005_OrdenesRepresentativas.sql"
-sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\RQNF005_IndicesOrdenes.sql"
+sqlcmd -S localhost -E -C -I -b -f 65001 -d CADISADB_RQNF005 -i "Codigo BD\2-Actualizaciones\15_RQNF005_IndicesOrdenes.sql"
 # Si -OrdenId, -ClienteConOrdenes o -TecnicoConOrdenes no existen en su base, páselos al script de medición.
 
 # 2. API contra la base desechable (otra terminal); el administrador se crea solo si la base no tiene usuarios

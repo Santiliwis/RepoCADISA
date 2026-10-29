@@ -127,6 +127,75 @@ describe("rutas de SGO-CADISA", () => {
     expect(buscar).toHaveFocus();
   });
 
+  it("busca clientes con la barra común y muestra el listado estándar", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url.startsWith("/api/clientes/buscar?")
+          ? respond({
+              clientes: [{
+                clienteID: 4, identificacion: "101110111", nombre: "Ana Prueba", tipoCliente: "Persona física",
+                telefono: "88887777", correo: "ana@cliente.test", estado: "Activo",
+                direcciones: [{ direccionExacta: "Centro", distrito: "Carmen", canton: "San José", provincia: "San José" }],
+              }],
+              pagina: 1, tamanoPagina: 10, totalRegistros: 1, totalPaginas: 1, coincidenciaExacta: false,
+            })
+          : respond([]),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/clientes");
+
+    const barra = await screen.findByRole("search", { name: "Buscar clientes" });
+    fireEvent.change(screen.getByLabelText("Datos del cliente"), { target: { value: "Ana" } });
+    fireEvent.submit(barra);
+
+    expect(await screen.findByText("1 cliente encontrado")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver expediente de Ana Prueba" })).toBeInTheDocument();
+    expect(screen.getByText("Activo")).toHaveClass("status-pill");
+  });
+
+  it("muestra Facturación con pestañas, montos en colones y estado coloreado", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url.startsWith("/api/facturacion/facturas")
+          ? respond([{
+              facturaID: 1, numeroFactura: "FAC-0001", clienteNombre: "Ana Prueba",
+              fechaEmision: "2026-10-20T00:00:00", fechaVencimiento: null,
+              total: 25000, abonado: 0, saldoPendiente: 25000, estado: "Pendiente",
+            }])
+          : respond([]),
+    )));
+    renderAt("/facturacion");
+
+    expect(await screen.findByRole("heading", { name: "Facturación" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Facturas" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Estado de cuenta" })).toBeInTheDocument();
+    expect(await screen.findByText("FAC-0001")).toBeInTheDocument();
+    expect(screen.getByText("Pendiente", { selector: "span" })).toHaveClass("status-pill", "estado-pendiente");
+    expect(screen.getAllByText(/25\s?000,00/).length).toBeGreaterThan(0);
+  });
+
+  it("lista los empleados con nombre completo, filtro y estado", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond({ ...administrator, role: "Operaciones" })
+        : url === "/api/empleados"
+          ? respond([
+              { empleadoId: 1, cedula: "101", nombre: "Carlos", apellido1: "Mora", apellido2: "Solís", correo: null, estadoId: 9, estadoNombre: "Activo" },
+              { empleadoId: 2, cedula: "202", nombre: "Daniela", apellido1: "Rojas", apellido2: "", correo: "d@cadisa.test", estadoId: 10, estadoNombre: "Inactivo" },
+            ])
+          : respond([]),
+    )));
+    renderAt("/empleados");
+
+    expect(await screen.findByText("Carlos Mora Solís")).toBeInTheDocument();
+    expect(screen.getByText("2 empleados")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Buscar"), { target: { value: "daniela" } });
+    expect(screen.queryByText("Carlos Mora Solís")).not.toBeInTheDocument();
+    expect(screen.getByText("1 empleado (filtrados)")).toBeInTheDocument();
+  });
+
   it("no muestra la pestaña Registrar de Clientes a Operaciones", async () => {
     const operador = { ...administrator, role: "Operaciones" };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
@@ -502,7 +571,7 @@ describe("rutas de SGO-CADISA", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/usuarios");
     fireEvent.change(await screen.findByLabelText("Rol de Luis Mora"), { target: { value: "Gerente" } });
-    expect(await screen.findByRole("status")).toHaveTextContent("El rol de Luis Mora cambió a Gerente.");
+    expect(await screen.findByText("El rol de Luis Mora cambió a Gerente.")).toHaveAttribute("role", "status");
   });
 
   it("revalida el estado real del sistema sin recargar la aplicación", async () => {

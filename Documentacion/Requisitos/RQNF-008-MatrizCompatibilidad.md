@@ -15,7 +15,7 @@ Leyenda: ✅ aprobado · ⚠️ aprobado con observación · ❌ falla · ⏳ pe
 | Activar cuenta | `/activar-cuenta` | ⏳ | ⏳ | ✅ | ⏳ | ⏳ | ⏳ |
 | Inicio | `/` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Usuarios (crear, rol) | `/usuarios` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
-| Clientes (registrar, buscar, actualizar) | `/clientes` | ✅ | ✅ | ⚠️ (1) | ⏳ | ⏳ | ⏳ |
+| Clientes (registrar, buscar, actualizar) | `/clientes` | ✅ | ✅ | ✅ (1) | ⏳ | ⏳ | ⏳ |
 | Servicios (listado, registrar, actualizar) | `/servicios` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Mi cuenta | `/mi-cuenta` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Cambiar contraseña | `/usuarios/cambiar-contraseña` | ✅ | ⏳ | ✅ | ⏳ | ⏳ | ⏳ |
@@ -29,6 +29,7 @@ Leyenda: ✅ aprobado · ⚠️ aprobado con observación · ❌ falla · ⏳ pe
 | Agenda: disponibilidad y especialidades | `/agenda` | ✅ | ✅ | ⚠️ (7) | ⏳ | ⏳ | ⏳ |
 | Agenda: calendario semanal de técnicos | `/agenda` | ✅ | ✅ | ✅ (8) | ⏳ | ⏳ | ⏳ |
 | Facturación: facturas y estado de cuenta | `/facturacion` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| Empleados | `/empleados` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 
 Los números entre paréntesis remiten a una falla corregida (tablas de fallas) o a una observación abierta (sección «Observaciones abiertas»). Cada número se usa una sola vez.
 
@@ -79,6 +80,19 @@ Resultados:
 |---|---|---|---|
 | 8 | A 1440 px la semana del calendario medía más que su columna, y la etiqueta de estado «Reprogramada» se salía de la tarjeta. | Agenda: calendario | `agenda.css`: la columna del calendario ocupa el doble que la de consulta, los días tienen 84 px como mínimo y la etiqueta se recorta con puntos suspensivos. A 620 px o menos, cada día ocupa una fila. |
 
+## Secciones estandarizadas (28 de octubre de 2026, segunda revisión)
+
+Clientes, Usuarios, Facturación, Empleados, Agenda, Estado del sistema y la búsqueda de Modificar orden se alinearon con Órdenes y Servicios. Todas usan:
+
+- el encabezado común (`PageHeading`);
+- la barra de filtros (`BarraFiltros`);
+- la misma tabla (`data-list-table`), que en celular pasa a tarjetas;
+- la misma paginación (`Paginacion`) y los mismos colores de estado (`claseEstado`).
+
+Usuarios y Facturación quedaron con pestañas, como Clientes y Servicios.
+
+Medición en Chromium a 375 y 1440 px: ninguna sección se desborda. Barra, tabla y título empiezan en el mismo borde (18 px a 375 px). Se quitó un relleno extra de 20 px que tenían los listados en celular.
+
 ## Pruebas en dispositivos reales (4 de octubre de 2026)
 
 - iPhone 16 con Chrome para iOS, que usa el motor WebKit, como Safari. La app abrió por la red local e inició sesión; lo declaró Sebastián. El video entregado solo grabó el Centro de control de iOS, así que no sirve como evidencia por vista.
@@ -98,7 +112,7 @@ Resultados:
 
 ## Observaciones abiertas
 
-1. Los resultados de búsqueda de clientes usan una tabla de 850 px de ancho mínimo. En 375 px se desplaza dentro de su propio contenedor sin romper la página, pero obliga a deslizar de lado. Una vista en tarjetas para móvil mejoraría el uso; queda a decisión de Roberto, autor del componente.
+1. Resuelta el 28 de octubre: los resultados de búsqueda de clientes usan ahora el listado común y, en celular, se muestran como tarjetas. Ya no hay que deslizar de lado.
 2. Resuelta con el rediseño: el menú móvil ahora es un cajón lateral.
 3. Los enlaces de texto («¿Olvidó su contraseña?», «Volver a iniciar sesión») miden 15 a 19 px de alto. Son enlaces dentro de texto y quedan exentos del tamaño mínimo táctil, pero conviene vigilarlos.
 4. Resuelta (21 de octubre): a 620 px o menos, cada orden se muestra como tarjeta (número y estado arriba, datos con etiqueta y acciones de 44 px abajo). Ya no hay que deslizar de lado.

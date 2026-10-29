@@ -6,7 +6,7 @@
   Este script los deja definidos en cualquier base. Se puede ejecutar varias veces.
 
   Uso (después de OrdenesServicio.sql):
-    sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "Codigo BD\EstadosOrdenes.sql"
+    sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "Codigo BD\2-Actualizaciones\06_EstadosOrdenes.sql"
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

@@ -1,7 +1,7 @@
 namespace SGO.CADISA.Application.Objetos;
 
 /// <summary>
-/// Regla única para saber si una orden ya está cerrada (Codigo BD/EstadosOrdenes.sql).
+/// Regla única para saber si una orden ya está cerrada (Codigo BD/2-Actualizaciones/06_EstadosOrdenes.sql).
 /// La usan la agenda y la asignación de técnicos.
 /// </summary>
 public static class EstadosOrden
