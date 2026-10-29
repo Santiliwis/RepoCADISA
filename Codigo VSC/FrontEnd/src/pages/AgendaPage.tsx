@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 
 import {
   actualizarEspecialidadesTecnico,
@@ -7,9 +7,12 @@ import {
   type AgendaOpciones,
   type ResultadoDisponibilidad,
 } from "../api/agendaApi";
-import { CalendarioTecnicos } from "../components/CalendarioTecnicos";
 import { PageHeading } from "../components/PageHeading";
 import "../styles/agenda.css";
+
+// FullCalendar pesa unos 250 kB: se descarga solo al abrir la Agenda.
+const CalendarioTecnicos = lazy(() =>
+  import("../components/CalendarioTecnicos").then((m) => ({ default: m.CalendarioTecnicos })));
 import { MOSTRAR_HORA_FIN_CONSULTA_DISPONIBILIDAD } from "../utils/funcionalidades";
 
 type ConsultaForm = {
@@ -263,7 +266,9 @@ export function AgendaPage() {
           <h2 id="calendario-agenda">Calendario de asignaciones</h2>
           <p>Vea por semana qué técnico atiende cada orden, qué día y a qué hora.</p>
         </div>
-        <CalendarioTecnicos />
+        <Suspense fallback={<p className="data-loading" role="status">Cargando calendario...</p>}>
+          <CalendarioTecnicos />
+        </Suspense>
       </section>
       </div>
 

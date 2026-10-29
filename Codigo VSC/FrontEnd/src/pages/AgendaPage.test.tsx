@@ -1,5 +1,28 @@
+import { useEffect } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// jsdom no dibuja FullCalendar: se reemplaza por una lista con los eventos que recibe y
+// avisa la semana visible (del lunes 26 de octubre al lunes 2 de noviembre de 2026).
+vi.mock("@fullcalendar/react", () => ({
+  default: function CalendarioSimulado(props: {
+    datesSet: (rango: { start: Date; end: Date }) => void;
+    events: { id: string; title: string; extendedProps: { horario: string } }[];
+  }) {
+    // Una sola vez, como FullCalendar al montar la semana inicial.
+    useEffect(() => {
+      props.datesSet({ start: new Date(2026, 9, 26), end: new Date(2026, 10, 2) });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    return (
+      <ul aria-label="Calendario">
+        {props.events.map((evento) => (
+          <li key={evento.id}>{evento.title} | {evento.extendedProps.horario}</li>
+        ))}
+      </ul>
+    );
+  },
+}));
 import { AgendaPage } from "./AgendaPage";
 import { MOSTRAR_HORA_FIN_CONSULTA_DISPONIBILIDAD } from "../utils/funcionalidades";
 
@@ -51,22 +74,16 @@ describe("agenda de disponibilidad", () => {
     );
   });
 
-  it("muestra en el calendario semanal qué técnico atiende cada orden y a qué hora", async () => {
-    const hoy = new Date();
-    const fecha = [
-      hoy.getFullYear(),
-      String(hoy.getMonth() + 1).padStart(2, "0"),
-      String(hoy.getDate()).padStart(2, "0"),
-    ].join("-");
+  it("muestra en el calendario qué técnico atiende cada orden, qué día y a qué hora", async () => {
     const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
       String(url).startsWith("/api/agenda/calendario")
         ? respond({
-            desde: fecha,
-            hasta: fecha,
+            desde: "2026-10-26",
+            hasta: "2026-11-01",
             tecnicos: [{ empleadoId: 8, nombre: "Luis Mora" }, { empleadoId: 9, nombre: "Ana Solís" }],
             asignaciones: [
-              { ordenCompletaId: 12, numeroOrden: "ORD-000012", empleadoId: 8, fecha: `${fecha}T00:00:00`, horaInicio: "09:00:00", horaFin: "11:30:00", estado: "Asignada" },
-              { ordenCompletaId: 13, numeroOrden: "ORD-000013", empleadoId: 9, fecha: `${fecha}T00:00:00`, horaInicio: "14:00:00", horaFin: null, estado: "Pendiente" },
+              { ordenCompletaId: 12, numeroOrden: "ORD-000012", empleadoId: 8, fecha: "2026-10-28", horaInicio: "09:00:00", horaFin: "11:30:00", estado: "Asignada" },
+              { ordenCompletaId: 13, numeroOrden: "ORD-000013", empleadoId: 9, fecha: "2026-10-29", horaInicio: "14:00:00", horaFin: null, estado: "Pendiente" },
             ],
           })
         : respond({ categorias: [], tecnicos: [] }),
@@ -75,16 +92,15 @@ describe("agenda de disponibilidad", () => {
 
     render(<AgendaPage />);
 
-    expect(await screen.findByText("ORD-000012")).toBeInTheDocument();
-    expect(screen.getByText("09:00–11:30")).toBeInTheDocument();
-    expect(screen.getByText("14:00")).toBeInTheDocument();
+    expect(await screen.findByText("ORD-000012 · Luis Mora | 09:00–11:30")).toBeInTheDocument();
+    expect(screen.getByText("ORD-000013 · Ana Solís | 14:00")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringMatching(/^\/api\/agenda\/calendario\?desde=\d{4}-\d{2}-\d{2}&hasta=/),
+      "/api/agenda/calendario?desde=2026-10-26&hasta=2026-11-01",
       expect.objectContaining({ credentials: "same-origin" }),
     );
 
     fireEvent.change(screen.getByLabelText("Técnico"), { target: { value: "9" } });
-    expect(screen.queryByText("ORD-000012")).not.toBeInTheDocument();
-    expect(screen.getByText("ORD-000013")).toBeInTheDocument();
+    expect(screen.queryByText(/ORD-000012/)).not.toBeInTheDocument();
+    expect(screen.getByText(/ORD-000013/)).toBeInTheDocument();
   });
 });
