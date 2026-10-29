@@ -23,6 +23,7 @@ Codigo BD/                    Base de datos (ver Codigo BD/README.md)
 Codigo VSC/Backend/           API, aplicación, infraestructura y sus pruebas
 Codigo VSC/FrontEnd/          Interfaz React (src/components, src/pages, src/api, src/styles)
 Documentacion/Requisitos/     Evidencia de los requisitos no funcionales (RQNF)
+Documentacion/Pruebas/        Plan, matriz de casos, regresión y reportes de pruebas
 Documentacion/Guias/          Guías de uso de módulos
 Herramientas/                 Scripts de configuración local (correo)
 Pruebas/                      Pruebas de aplicación, rendimiento, carga y disponibilidad
