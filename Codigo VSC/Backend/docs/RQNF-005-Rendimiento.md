@@ -133,3 +133,12 @@ dotnet run -c Release --no-launch-profile --project ".\Codigo VSC\Backend\SGO.CA
 $env:CADISA_PERF_PASSWORD = "<contraseña de prueba>"
 .\Pruebas\Rendimiento\Medir-RQNF005.ps1 -Email admin@rqnf005.test -Concurrencia 10 -Repeticiones 10
 ```
+
+## Consultas nuevas (28 de octubre de 2026)
+
+Se agregaron dos consultas interactivas. Siguen las tres reglas del requisito: `AsNoTracking`, proyección solo de las columnas que muestra la pantalla y volumen acotado.
+
+- `GET /api/servicios` (listado de Servicios): un solo `SELECT` con los nombres de categoría y estado ya unidos, sin consultas por fila. Devuelve el catálogo completo porque es pequeño (decenas de servicios); los filtros se aplican en el navegador sin volver a llamar a la API.
+- `GET /api/agenda/calendario?desde=&hasta=` (calendario de la Agenda): rango máximo de seis semanas (la API responde 400 si se pide más). Hace una consulta para las asignaciones del rango y otra para las duraciones de esas órdenes, igual que la consulta de disponibilidad ya medida.
+
+No se repitió la medición de percentil 95 con la base de 6 000 órdenes. Se comprobaron en la copia desechable `CADISADB_UI_PRUEBA` (5 órdenes, 5 servicios). Si se vuelve a medir, agregar estas dos rutas a `Medir-RQNF005.ps1`.

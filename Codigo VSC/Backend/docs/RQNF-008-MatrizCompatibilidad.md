@@ -16,7 +16,7 @@ Leyenda: ✅ aprobado · ⚠️ aprobado con observación · ❌ falla · ⏳ pe
 | Inicio | `/` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Usuarios (crear, rol) | `/usuarios` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Clientes (registrar, buscar, actualizar) | `/clientes` | ✅ | ✅ | ⚠️ (1) | ⏳ | ⏳ | ⏳ |
-| Servicios (registrar) | `/servicios` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
+| Servicios (listado, registrar, actualizar) | `/servicios` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Mi cuenta | `/mi-cuenta` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 | Cambiar contraseña | `/usuarios/cambiar-contraseña` | ✅ | ⏳ | ✅ | ⏳ | ⏳ | ⏳ |
 | Estado del sistema | `/estado` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
@@ -27,6 +27,8 @@ Leyenda: ✅ aprobado · ⚠️ aprobado con observación · ❌ falla · ⏳ pe
 | Órdenes: modificar o reprogramar | `/ordenes` (Modificar) | ✅ | ✅ | ✅ (5) | ⏳ | ⏳ | ⏳ |
 | Vista de impresión | `/ordenes/{id}/imprimir` | ✅ | ✅ | ✅ (6) | ⏳ | ⏳ | ⏳ |
 | Agenda: disponibilidad y especialidades | `/agenda` | ✅ | ✅ | ⚠️ (7) | ⏳ | ⏳ | ⏳ |
+| Agenda: calendario semanal de técnicos | `/agenda` | ✅ | ✅ | ✅ (8) | ⏳ | ⏳ | ⏳ |
+| Facturación: facturas y estado de cuenta | `/facturacion` | ✅ | ✅ | ✅ | ⏳ | ⏳ | ⏳ |
 
 Los números entre paréntesis remiten a una falla corregida (tablas de fallas) o a una observación abierta (sección «Observaciones abiertas»). Cada número se usa una sola vez.
 
@@ -57,6 +59,25 @@ Mismo método. Sesión de Administrador sobre la base desechable `CADISADB_RQNF0
 | 6 | La tabla de servicios medía 486 px a 375 px y desbordaba la página; los botones Imprimir y Cerrar medían 37 px. | Vista de impresión | `orden-impresion.css`: solo en pantalla, a 620 px o menos, la tabla se desplaza dentro de su propio espacio y los botones miden 44 px. La impresión en papel no cambia. |
 
 Después de corregir: 0 vistas con desbordamiento horizontal a 375, 768 y 1366 px. Los demás controles miden 43 px, igual que en el resto del sistema, y los campos usan 16 px a 375 px.
+
+## Listados estandarizados, calendario y facturación (28 de octubre de 2026)
+
+Mismo método, con 1440×900 además de 1366×768. Sesión de Administrador sobre la base desechable `CADISADB_UI_PRUEBA`, copia de `CADISADB`.
+
+Cambios revisados, pedidos por la profesora en la demostración:
+
+- Órdenes, Servicios y Facturación usan la misma barra de filtros (`BarraFiltros.tsx`): una sola fila en escritorio, una columna en celular, Enter para buscar y el mismo orden de botones (Limpiar, Buscar).
+- Servicios tiene una pestaña «Listado» con la misma tabla y las mismas tarjetas móviles que Órdenes.
+- La Agenda muestra la consulta de disponibilidad y el calendario semanal en dos columnas. Debajo de 1240 px quedan una debajo de la otra.
+
+Resultados:
+
+- 0 vistas con desbordamiento horizontal de la página a 375, 768, 1366 y 1440 px en Órdenes, Servicios, Agenda y Facturación.
+- A 375 px los botones de la barra de filtros y de las filas miden 44 px, y los campos usan letra de 16 px.
+
+| # | Falla | Vista | Corrección |
+|---|---|---|---|
+| 8 | A 1440 px la semana del calendario medía más que su columna, y la etiqueta de estado «Reprogramada» se salía de la tarjeta. | Agenda: calendario | `agenda.css`: la columna del calendario ocupa el doble que la de consulta, los días tienen 84 px como mínimo y la etiqueta se recorta con puntos suspensivos. A 620 px o menos, cada día ocupa una fila. |
 
 ## Pruebas en dispositivos reales (4 de octubre de 2026)
 
