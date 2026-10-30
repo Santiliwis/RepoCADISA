@@ -319,27 +319,23 @@ public sealed class ObtenerOrdenesServicioAD(
             respuesta.TecnicoAnterior = anterior ?? "Desconocido";
         }
 
-        // 5. Validar CHOQUE DE HORARIO
-        if (orden.Fecha.HasValue && orden.HoraInicio.HasValue)
+        // 5. Validar CHOQUE DE HORARIO (DEF-01): antes solo se rechazaba si la otra orden
+        //    empezaba a la misma hora exacta; ahora se compara el intervalo completo de cada
+        //    orden (hora de inicio + duración estimada de sus servicios).
+        if (orden.Fecha.HasValue)
         {
-            var choque = await (
-                from asignacion in dbContext.TechnicianOrders.AsNoTracking()
-                join otraOrden in dbContext.OrdenesCompletas.AsNoTracking()
-                    on asignacion.OrderId equals otraOrden.OrdenCompletaID
-                join estadoOtra in dbContext.Estados.AsNoTracking()
-                    on otraOrden.EstadoID equals estadoOtra.EstadoID
-                where asignacion.EmployeeId == request.TecnicoId
-                    && otraOrden.OrdenCompletaID != ordenCompletaId
-                    && otraOrden.Fecha == orden.Fecha
-                    && otraOrden.HoraInicio == orden.HoraInicio
-                    && !EstadosOrden.Finales.Contains(estadoOtra.NombreEstado)
-                select otraOrden.OrdenCompletaID
-            ).AnyAsync(cancellationToken);
+            var inicio = orden.Fecha.Value.Date + (orden.HoraInicio ?? TimeSpan.Zero);
+            var duracion = (await OcupacionTecnicoAD.DuracionesAsync(
+                    dbContext, [ordenCompletaId], cancellationToken))
+                .GetValueOrDefault(ordenCompletaId);
+            var ocupaciones = await OcupacionTecnicoAD.CargarAsync(
+                dbContext, request.TecnicoId, orden.Fecha.Value, ordenCompletaId, cancellationToken);
 
-            if (choque)
+            var choque = DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, inicio, duracion);
+            if (choque is not null)
             {
                 respuesta.Exitoso = false;
-                respuesta.Mensaje = "El técnico seleccionado no está disponible en ese horario.";
+                respuesta.Mensaje = OcupacionTecnicoAD.MensajeChoque(choque);
                 return respuesta;
             }
         }

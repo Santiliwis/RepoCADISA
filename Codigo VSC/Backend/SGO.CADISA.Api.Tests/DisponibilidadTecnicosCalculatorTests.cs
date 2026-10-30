@@ -69,4 +69,58 @@ public sealed class DisponibilidadTecnicosCalculatorTests
             inicioConsulta,
             finConsulta));
     }
+
+    // DEF-01 / DEF-02: choque de horario por superposición, no solo por la misma hora de inicio.
+    private static readonly DateTime Dia = new(2026, 11, 10);
+
+    private static DisponibilidadTecnicosCalculator.Ocupacion Orden(string numero, int hora, int minutos, double? duracionHoras) =>
+        new(numero, Dia.AddHours(hora).AddMinutes(minutos), duracionHoras is null ? null : TimeSpan.FromHours(duracionHoras.Value));
+
+    [Fact]
+    public void DetectaUnaOrdenQueSeSuperponeAunqueEmpieceAOtraHora()
+    {
+        var ocupaciones = new[] { Orden("ORD-000001", 8, 0, 2) };
+
+        var choque = DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, Dia.AddHours(9), TimeSpan.FromHours(2));
+
+        Assert.Equal("ORD-000001", choque?.NumeroOrden);
+    }
+
+    [Fact]
+    public void OrdenesSeguidasNoChocan()
+    {
+        var ocupaciones = new[] { Orden("ORD-000001", 8, 0, 2) };
+
+        Assert.Null(DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, Dia.AddHours(10), TimeSpan.FromHours(1)));
+        Assert.Null(DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, Dia.AddHours(6), TimeSpan.FromHours(2)));
+    }
+
+    [Fact]
+    public void UnaOrdenSinDuracionConocidaOcupaElDiaCompleto()
+    {
+        var ocupaciones = new[] { Orden("ORD-000002", 8, 0, null) };
+
+        var choque = DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, Dia.AddHours(15), TimeSpan.FromHours(1));
+
+        Assert.Equal("ORD-000002", choque?.NumeroOrden);
+    }
+
+    [Fact]
+    public void SiLaOrdenNuevaNoTieneDuracionSeRevisaSoloSuHoraDeInicio()
+    {
+        var ocupaciones = new[] { Orden("ORD-000001", 8, 0, 2) };
+
+        Assert.NotNull(DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, Dia.AddHours(9).AddMinutes(30), null));
+        Assert.Null(DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, Dia.AddHours(7).AddMinutes(30), null));
+    }
+
+    [Fact]
+    public void UnaOrdenDelDiaAnteriorQuePasaLaMedianocheChoca()
+    {
+        var ocupaciones = new[] { Orden("ORD-000003", -2, 0, 4) };
+
+        var choque = DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, Dia.AddHours(1), TimeSpan.FromHours(1));
+
+        Assert.Equal("ORD-000003", choque?.NumeroOrden);
+    }
 }

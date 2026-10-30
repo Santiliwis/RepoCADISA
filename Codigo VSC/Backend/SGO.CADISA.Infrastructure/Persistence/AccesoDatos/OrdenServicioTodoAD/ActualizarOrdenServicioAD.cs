@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using SGO.CADISA.Application.Agenda;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
 
@@ -156,6 +157,34 @@ public sealed class ActualizarOrdenServicioAD(
             else
             {
                 return Invalida("estado", $"El estado '{request.Estado}' no existe en la base de datos.");
+            }
+        }
+
+        // DEF-02: si la orden ya tiene técnico y cambia el horario o la duración, el nuevo
+        // intervalo no puede cruzarse con otra orden del mismo técnico.
+        var cambiaHorario = orden.Fecha?.Date != request.FechaServicio.Date
+            || orden.HoraInicio != request.HoraInicio
+            || !detallesAnteriores
+                .Select(d => (d.ServicioID, Cantidad: d.Cantidad ?? 0))
+                .SequenceEqual(request.Servicios.Select(d => ((int?)d.ServicioID, d.Cantidad)));
+        if (cambiaHorario)
+        {
+            var asignacion = await dbContext.TechnicianOrders.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.OrderId == ordenCompletaId, cancellationToken);
+            if (asignacion is not null)
+            {
+                var duracion = DisponibilidadTecnicosCalculator.CalcularDuracionOrden(
+                    request.Servicios
+                        .Select(d => (servicios[d.ServicioID].TiempoEstimado, d.Cantidad))
+                        .ToList());
+                var ocupaciones = await OcupacionTecnicoAD.CargarAsync(
+                    dbContext, asignacion.EmployeeId, request.FechaServicio, ordenCompletaId, cancellationToken);
+                var choque = DisponibilidadTecnicosCalculator.BuscarChoque(
+                    ocupaciones, request.FechaServicio.Date + request.HoraInicio, duracion);
+                if (choque is not null)
+                {
+                    return Invalida("horaInicio", OcupacionTecnicoAD.MensajeChoque(choque));
+                }
             }
         }
 
