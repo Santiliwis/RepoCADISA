@@ -1,4 +1,5 @@
-﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+﻿
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { routes } from "./routes";
@@ -21,6 +22,8 @@ const protectedRoutes = [
   "/servicios",
   "/ordenes",
   "/agenda",
+  "/mi-agenda",
+  "/mi-agenda/123",
   "/tecnicos",
   "/facturacion",
   "/cuentas-por-cobrar",
@@ -59,7 +62,7 @@ describe("rutas de SGO-CADISA", () => {
   it.each([
     ["Administrador", ["Órdenes", "Agenda", "Clientes", "Servicios", "Usuarios", "Mi cuenta"]],
     ["Operaciones", ["Órdenes", "Agenda", "Clientes", "Servicios", "Mi cuenta"]],
-    ["Técnico", ["Órdenes", "Mi cuenta"]],
+    ["Técnico", ["Órdenes", "Mi agenda", "Mi cuenta"]],
   ])("muestra en Inicio solo las áreas permitidas a %s", async (rol, areas) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: rol })));
     renderAt("/");
@@ -394,7 +397,7 @@ describe("rutas de SGO-CADISA", () => {
     renderAt("/ordenes");
 
     fireEvent.click(await screen.findByRole("button", { name: "Crear orden" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Crear orden de servicio" }));
+    fireEvent.click(await screen.getByRole("button", { name: "Crear orden de servicio" }));
 
     expect(await screen.findByText("Revise los datos indicados antes de guardar.")).toBeInTheDocument();
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
@@ -607,4 +610,3 @@ describe("rutas de SGO-CADISA", () => {
     await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/api/system/status")).toHaveLength(2));
   });
 });
-

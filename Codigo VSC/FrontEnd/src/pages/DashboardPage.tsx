@@ -1,3 +1,4 @@
+
 import {
   Link,
   useRouteLoaderData,
@@ -6,6 +7,7 @@ import {
 import type {
   Session,
 } from "../api/authApi";
+
 import { Icon, type IconName } from "../components/Icon";
 import { saludoSegunHora } from "../utils/saludo";
 
@@ -21,12 +23,54 @@ const gestion = ["Administrador", "Operaciones"];
 
 // Mismos roles que la navegación lateral (AppLayout) y que la API.
 const areas: AreaDeTrabajo[] = [
-  { to: "/ordenes", titulo: "Órdenes", descripcion: "Seguimiento, impresión y asignación de trabajos", icono: "orders", roles: [...gestion, "Técnico"] },
-  { to: "/agenda", titulo: "Agenda", descripcion: "Disponibilidad y especialidades de técnicos", icono: "calendar", roles: gestion },
-  { to: "/clientes", titulo: "Clientes", descripcion: "Expedientes y datos de contacto", icono: "clients", roles: gestion },
-  { to: "/servicios", titulo: "Servicios", descripcion: "Catálogo de servicios de limpieza", icono: "services", roles: gestion },
-  { to: "/usuarios", titulo: "Usuarios", descripcion: "Cuentas y permisos de acceso", icono: "users", roles: ["Administrador"] },
-  { to: "/mi-cuenta", titulo: "Mi cuenta", descripcion: "Contraseña y seguridad del acceso", icono: "account" },
+  {
+    to: "/ordenes",
+    titulo: "Órdenes",
+    descripcion: "Seguimiento, impresión y asignación de trabajos",
+    icono: "orders",
+    roles: [...gestion, "Técnico"],
+  },
+  {
+    to: "/agenda",
+    titulo: "Agenda",
+    descripcion: "Disponibilidad y especialidades de técnicos",
+    icono: "calendar",
+    roles: gestion,
+  },
+  {
+    to: "/mi-agenda",
+    titulo: "Mi agenda",
+    descripcion: "Mis órdenes asignadas y datos del trabajo",
+    icono: "calendar",
+    roles: ["Técnico"],
+  },
+  {
+    to: "/clientes",
+    titulo: "Clientes",
+    descripcion: "Expedientes y datos de contacto",
+    icono: "clients",
+    roles: gestion,
+  },
+  {
+    to: "/servicios",
+    titulo: "Servicios",
+    descripcion: "Catálogo de servicios de limpieza",
+    icono: "services",
+    roles: gestion,
+  },
+  {
+    to: "/usuarios",
+    titulo: "Usuarios",
+    descripcion: "Cuentas y permisos de acceso",
+    icono: "users",
+    roles: ["Administrador"],
+  },
+  {
+    to: "/mi-cuenta",
+    titulo: "Mi cuenta",
+    descripcion: "Contraseña y seguridad del acceso",
+    icono: "account",
+  },
 ];
 
 export function DashboardPage() {
@@ -53,7 +97,11 @@ export function DashboardPage() {
 
       <div className="area-grid">
         {areas
-          .filter((area) => !area.roles || area.roles.includes(session.role))
+          .filter(
+            (area) =>
+              !area.roles ||
+              area.roles.includes(session.role)
+          )
           .map((area) => (
             <Link
               key={area.to}
@@ -61,7 +109,10 @@ export function DashboardPage() {
               className="area-card"
             >
               <span className="area-card-icon">
-                <Icon name={area.icono} size={24} />
+                <Icon
+                  name={area.icono}
+                  size={24}
+                />
               </span>
 
               <strong>
@@ -72,7 +123,10 @@ export function DashboardPage() {
                 {area.descripcion}
               </small>
 
-              <span className="area-card-arrow" aria-hidden="true">
+              <span
+                className="area-card-arrow"
+                aria-hidden="true"
+              >
                 →
               </span>
             </Link>

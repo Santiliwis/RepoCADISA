@@ -1,0 +1,195 @@
+.mi-agenda-page {
+  max-width: 1140px;
+}
+
+.tecnico-cards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 370px), 1fr)
+  );
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.tecnico-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px #1d2d2410;
+}
+
+.tecnico-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tecnico-card-heading strong {
+  font-size: 18px;
+}
+
+.tecnico-card-heading p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tecnico-card-heading .status-pill {
+  flex-shrink: 0;
+}
+
+.tecnico-card-data {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+}
+
+.tecnico-card-data > div {
+  min-width: 0;
+}
+
+.tecnico-card-data dt {
+  margin-bottom: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tecnico-card-data dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.tecnico-card-data a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+.tecnico-notas {
+  white-space: pre-line;
+}
+
+.tecnico-detalle-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: auto;
+  min-height: 44px;
+  text-align: center;
+}
+
+.tecnico-total {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.tecnico-empty {
+  background: var(--hover);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.tecnico-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.tecnico-back {
+  margin: 0 0 18px;
+}
+
+.tecnico-back .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+}
+
+.tecnico-card-detail {
+  max-width: 820px;
+}
+
+.tecnico-services {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.tecnico-services h2 {
+  font-size: 17px;
+  margin: 0 0 14px;
+}
+
+.tecnico-services ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tecnico-services li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+}
+
+.tecnico-services li strong {
+  white-space: nowrap;
+}
+
+.tecnico-call {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  align-self: flex-start;
+}
+
+.tecnico-helper {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .tecnico-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .tecnico-card {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .tecnico-card-heading {
+    flex-direction: column;
+  }
+
+  .tecnico-card-detail .tecnico-call {
+    align-self: stretch;
+  }
+
+  .tecnico-services li {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tecnico-pagination .secondary-button {
+    min-height: 44px;
+  }
+}

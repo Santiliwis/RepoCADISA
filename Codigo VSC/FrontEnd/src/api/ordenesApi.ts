@@ -1,3 +1,4 @@
+
 import { getCsrfToken } from "./authApi";
 
 export type CrearOrdenServicioDetalleRequest = {
@@ -74,6 +75,7 @@ export type OrdenServicioDetalle = {
   numeroOrden: string;
   clienteID: number;
   clienteNombre: string;
+  telefonoContacto?: string | null;
   estado: string;
   direccionID: number;
   direcciones: DireccionOrdenServicio[];
@@ -94,7 +96,6 @@ export type ActualizarOrdenServicioRequest = {
   motivoReprogramacion?: string;
   servicios: CrearOrdenServicioDetalleRequest[];
 };
-
 
 export type CambioOrdenServicio = {
   campo: string;
@@ -156,12 +157,34 @@ export type DocumentoOrdenServicio = {
   fechaRegistro: string;
 };
 
-export type DetalleSeguimientoOrdenServicio = OrdenServicioDetalle & {
-  montoEstimado: number | null;
-  asignaciones: AsignacionOrdenServicio[];
-  historialEstados: CambioEstadoOrdenServicio[];
-  documentos: DocumentoOrdenServicio[];
+export type MiOrdenTecnico = {
+  ordenCompletaID: number;
+  numeroOrden: string;
+  fechaServicio: string | null;
+  horaInicio: string | null;
+  estado: string;
+  direccion: string;
+  clienteNombre: string;
+  telefonoContacto: string | null;
+  observaciones: string | null;
+  servicios: DetalleOrdenServicio[];
 };
+
+export type MiAgendaTecnico = {
+  ordenes: MiOrdenTecnico[];
+  pagina: number;
+  tamanoPagina: number;
+  totalRegistros: number;
+  totalPaginas: number;
+};
+
+export type DetalleSeguimientoOrdenServicio =
+  OrdenServicioDetalle & {
+    montoEstimado: number | null;
+    asignaciones: AsignacionOrdenServicio[];
+    historialEstados: CambioEstadoOrdenServicio[];
+    documentos: DocumentoOrdenServicio[];
+  };
 
 // RM-05-01: Tipos para asignar técnico
 export type AsignarTecnicoRequest = {
@@ -202,7 +225,6 @@ export class OrdenValidationError extends Error {
     errores: Record<string, string[]>
   ) {
     super(mensaje);
-
     this.name = "OrdenValidationError";
     this.errores = errores;
   }
@@ -214,10 +236,13 @@ async function leerRespuesta<T>(
   response: Response,
   mensajePorDefecto: string
 ): Promise<T> {
-  const datos: unknown = await response.json().catch(() => null);
+  const datos: unknown = await response
+    .json()
+    .catch(() => null);
 
   if (!response.ok) {
     const problema = datos as ApiErrorResponse | null;
+
     throw new Error(
       problema?.mensaje ??
       problema?.message ??
@@ -240,22 +265,43 @@ export async function obtenerOrdenesServicio(
   });
 
   if (filtros.numeroOrden?.trim()) {
-    parametros.set("numeroOrden", filtros.numeroOrden.trim());
+    parametros.set(
+      "numeroOrden",
+      filtros.numeroOrden.trim()
+    );
   }
 
-  if (filtros.fechaInicio) parametros.set("fechaInicio", filtros.fechaInicio);
-  if (filtros.fechaFin) parametros.set("fechaFin", filtros.fechaFin);
+  if (filtros.fechaInicio) {
+    parametros.set("fechaInicio", filtros.fechaInicio);
+  }
+
+  if (filtros.fechaFin) {
+    parametros.set("fechaFin", filtros.fechaFin);
+  }
 
   if (filtros.clienteId != null) {
-    parametros.set("clienteId", String(filtros.clienteId));
+    parametros.set(
+      "clienteId",
+      String(filtros.clienteId)
+    );
   }
+
   if (filtros.tecnicoId != null) {
-    parametros.set("tecnicoId", String(filtros.tecnicoId));
+    parametros.set(
+      "tecnicoId",
+      String(filtros.tecnicoId)
+    );
   }
-  if (filtros.estado) parametros.set("estado", filtros.estado);
+
+  if (filtros.estado) {
+    parametros.set("estado", filtros.estado);
+  }
 
   if (filtros.ordenCompletaID != null) {
-    parametros.set("ordenCompletaID", String(filtros.ordenCompletaID));
+    parametros.set(
+      "ordenCompletaID",
+      String(filtros.ordenCompletaID)
+    );
   }
 
   const response = await fetch(
@@ -269,6 +315,32 @@ export async function obtenerOrdenesServicio(
   );
 }
 
+// SPRINT 3: AGENDA DEL TÉCNICO
+// La API identifica al empleado mediante su sesión.
+// No se envía tecnicoId desde el frontend.
+export async function obtenerMiAgendaTecnico(
+  pagina = 1,
+  tamanoPagina = 10
+): Promise<MiAgendaTecnico> {
+  const parametros = new URLSearchParams({
+    pagina: String(pagina),
+    tamanoPagina: String(tamanoPagina),
+  });
+
+  const response = await fetch(
+    `${API_URL}/api/ordenes/mi-agenda?${parametros.toString()}`,
+    { credentials: "same-origin" }
+  );
+
+  return leerRespuesta(
+    response,
+    "No fue posible cargar sus órdenes asignadas."
+  );
+}
+
+// SPRINT 3: DETALLE DE ORDEN
+// El backend comprueba que la orden pertenezca
+// al técnico antes de devolver la información.
 export async function obtenerDetalleSeguimientoOrden(
   ordenId: number
 ): Promise<DetalleSeguimientoOrdenServicio> {
@@ -306,13 +378,16 @@ export async function asignarTecnico(
     }
   );
 
-  const datos = await response.json().catch(() => null) as
+  const datos = await response
+    .json()
+    .catch(() => null) as
     | AsignarTecnicoResponse
     | ApiErrorResponse
     | null;
 
   if (!response.ok) {
     const errorDatos = datos as ApiErrorResponse | null;
+
     throw new Error(
       errorDatos?.mensaje ??
       errorDatos?.message ??
@@ -324,8 +399,9 @@ export async function asignarTecnico(
   return datos as AsignarTecnicoResponse;
 }
 
-// RM-05-01: Obtener la lista de técnicos activos para el dropdown
-export async function obtenerTecnicosActivos(): Promise<TecnicoDisponible[]> {
+// RM-05-01: Obtener técnicos activos
+export async function obtenerTecnicosActivos():
+  Promise<TecnicoDisponible[]> {
   const response = await fetch(
     `${API_URL}/api/ordenes/tecnicos-disponibles`,
     { credentials: "same-origin" }
@@ -338,8 +414,9 @@ export async function obtenerTecnicosActivos(): Promise<TecnicoDisponible[]> {
   return response.json();
 }
 
-// Estados reales de las órdenes (Codigo BD/2-Actualizaciones/06_EstadosOrdenes.sql) para el filtro.
-export async function obtenerEstadosOrden(): Promise<string[]> {
+// Estados reales de las órdenes
+export async function obtenerEstadosOrden():
+  Promise<string[]> {
   const response = await fetch(
     `${API_URL}/api/ordenes/estados`,
     { credentials: "same-origin" }
@@ -377,7 +454,6 @@ export async function crearOrdenServicio(
     | ApiErrorResponse
     | null;
 
-
   if (!response.ok) {
     const errorDatos =
       datos as ApiErrorResponse | null;
@@ -398,25 +474,31 @@ export async function crearOrdenServicio(
     throw new Error(mensaje);
   }
 
-
   return datos as CrearOrdenServicioResponse;
 }
 
 export async function buscarOrdenServicio(
   numeroOrden: string
 ): Promise<OrdenServicioDetalle> {
-  const parametros = new URLSearchParams({ numeroOrden });
+  const parametros = new URLSearchParams({
+    numeroOrden
+  });
+
   const response = await fetch(
     `${API_URL}/api/ordenes/buscar?${parametros.toString()}`,
     { credentials: "same-origin" }
   );
-  const datos = await response.json().catch(() => null) as
+
+  const datos = await response
+    .json()
+    .catch(() => null) as
     | OrdenServicioDetalle
     | ApiErrorResponse
     | null;
 
   if (!response.ok) {
     const errorDatos = datos as ApiErrorResponse | null;
+
     throw new Error(
       errorDatos?.mensaje ??
       errorDatos?.message ??
@@ -433,6 +515,7 @@ export async function actualizarOrdenServicio(
   orden: ActualizarOrdenServicioRequest
 ): Promise<ActualizarOrdenServicioResponse> {
   const csrfToken = await getCsrfToken();
+
   const response = await fetch(
     `${API_URL}/api/ordenes/${ordenId}`,
     {
@@ -445,24 +528,33 @@ export async function actualizarOrdenServicio(
       body: JSON.stringify(orden),
     }
   );
-  const datos = await response.json().catch(() => null) as
+
+  const datos = await response
+    .json()
+    .catch(() => null) as
     | ActualizarOrdenServicioResponse
     | ApiErrorResponse
     | null;
 
   if (!response.ok) {
     const errorDatos = datos as ApiErrorResponse | null;
+
     const mensaje =
       errorDatos?.mensaje ??
       errorDatos?.message ??
       errorDatos?.detail ??
       "No fue posible actualizar la orden de servicio.";
-    const mensajeConSeguimiento = errorDatos?.trackingId
-      ? `${mensaje} (Código de seguimiento: ${errorDatos.trackingId})`
-      : mensaje;
+
+    const mensajeConSeguimiento =
+      errorDatos?.trackingId
+        ? `${mensaje} (Código de seguimiento: ${errorDatos.trackingId})`
+        : mensaje;
 
     if (errorDatos?.errores) {
-      throw new OrdenValidationError(mensajeConSeguimiento, errorDatos.errores);
+      throw new OrdenValidationError(
+        mensajeConSeguimiento,
+        errorDatos.errores
+      );
     }
 
     throw new Error(mensajeConSeguimiento);
@@ -485,10 +577,10 @@ export async function obtenerServiciosActivos():
     .catch(() => null) as
     | ServicioActivo[]
     | {
-      mensaje?: string;
-      message?: string;
-      detail?: string;
-    }
+        mensaje?: string;
+        message?: string;
+        detail?: string;
+      }
     | null;
 
   if (!response.ok) {
@@ -510,7 +602,7 @@ export async function obtenerServiciosActivos():
 }
 
 export async function obtenerOrden(
-  id: number | string,
+  id: number | string
 ): Promise<OrdenResumen> {
   const response = await fetch(
     `/api/ordenes/${id}`,
@@ -520,9 +612,13 @@ export async function obtenerOrden(
   if (response.status === 404) {
     throw new Error("La orden no existe.");
   }
+
   if (response.status === 403) {
-    throw new Error("No tiene permiso para ver esta orden.");
+    throw new Error(
+      "No tiene permiso para ver esta orden."
+    );
   }
+
   if (!response.ok) {
     throw new Error("No se pudo cargar la orden.");
   }
@@ -532,7 +628,7 @@ export async function obtenerOrden(
 
 export async function descargarPdfOrden(
   id: number | string,
-  numeroOrden: string,
+  numeroOrden: string
 ): Promise<void> {
   const response = await fetch(
     `/api/ordenes/${id}/exportar`,
@@ -540,22 +636,29 @@ export async function descargarPdfOrden(
   );
 
   if (response.status === 403) {
-    throw new Error("No tiene permiso para exportar esta orden.");
+    throw new Error(
+      "No tiene permiso para exportar esta orden."
+    );
   }
+
   if (response.status === 404) {
     throw new Error("La orden no existe.");
   }
+
   if (!response.ok) {
     throw new Error("No se pudo generar el PDF.");
   }
 
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
+
   const a = document.createElement("a");
   a.href = url;
   a.download = `orden-${numeroOrden}.pdf`;
+
   document.body.appendChild(a);
   a.click();
   a.remove();
+
   URL.revokeObjectURL(url);
 }
