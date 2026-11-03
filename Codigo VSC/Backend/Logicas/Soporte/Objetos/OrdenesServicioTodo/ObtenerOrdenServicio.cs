@@ -1,3 +1,4 @@
+
 namespace SGO.CADISA.Application.Objetos;
 
 public sealed class ObtenerOrdenServicioRequest
@@ -40,6 +41,7 @@ public class OrdenServicioDetalleResponse
     public string NumeroOrden { get; set; } = string.Empty;
     public int ClienteID { get; set; }
     public string ClienteNombre { get; set; } = string.Empty;
+    public string? TelefonoContacto { get; set; }
     public string Estado { get; set; } = string.Empty;
     public int DireccionID { get; set; }
     public List<DireccionOrdenServicioResponse> Direcciones { get; set; } = [];
@@ -105,7 +107,7 @@ public sealed class ActualizarOrdenServicioRequest
     public string Observaciones { get; set; } = string.Empty;
     public string? MotivoReprogramacion { get; set; }
 
-    // 👇 AQUÍ ESTÁ LA LÍNEA MÁGICA QUE AGREGAMOS 👇
+    // Estado de la orden
     public string? Estado { get; set; }
 
     public List<CrearOrdenServicioDetalleRequest> Servicios { get; set; } = [];

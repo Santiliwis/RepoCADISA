@@ -9,6 +9,12 @@ public interface IObtenerOrdenServicioAD
         int? empleadoId,
         CancellationToken cancellationToken = default);
 
+    Task<MiAgendaTecnicoResponse> ObtenerMiAgendaAsync(
+        int empleadoId,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default);
+
     Task<DetalleSeguimientoOrdenServicioResponse?> ObtenerDetalleAsync(
         int ordenCompletaId,
         int? empleadoId,
@@ -22,10 +28,11 @@ public interface IObtenerOrdenServicioAD
         int usuarioId,
         CancellationToken cancellationToken = default);
 
-    // RM-05-01 - Método para asignar / reasignar técnico
+    // RM-05-01: Asignar / reasignar técnico
     Task<AsignarTecnicoResponse> AsignarTecnicoAsync(
         int ordenCompletaId,
         AsignarTecnicoRequest request,
         int? usuarioId,
         CancellationToken cancellationToken = default);
 }
+

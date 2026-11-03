@@ -61,6 +61,7 @@
 
         <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\CrearOrdenServicio.cs" Link="Objetos\CrearOrdenServicio.cs" />
         <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\ObtenerOrdenServicio.cs" Link="Objetos\ObtenerOrdenServicio.cs" />
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\MiAgendaTecnico.cs" Link="Objetos\MiAgendaTecnico.cs" />
         <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\ICrearOrdenServicioAD.cs" Link="InterfazAD\ICrearOrdenServicioAD.cs" />
         <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\IObtenerOrdenServicioAD.cs" Link="InterfazAD\IObtenerOrdenServicioAD.cs" />
         <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\IActualizarOrdenServicioAD.cs" Link="InterfazAD\IActualizarOrdenServicioAD.cs" />
@@ -75,3 +76,4 @@
     </ItemGroup>
 
 </Project>
+

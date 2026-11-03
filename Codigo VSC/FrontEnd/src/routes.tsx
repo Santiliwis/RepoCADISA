@@ -1,3 +1,4 @@
+
 import {
   redirect,
   type LoaderFunctionArgs,
@@ -22,6 +23,8 @@ import { modules } from "./modules";
 
 import { ActivatePage } from "./pages/ActivatePage";
 import { AgendaPage } from "./pages/AgendaPage";
+import { MiAgendaTecnicoPage } from "./pages/MiAgendaTecnicoPage";
+import { MiOrdenTecnicoDetallePage } from "./pages/MiOrdenTecnicoDetallePage";
 import { ClientesPage } from "./pages/ClientesPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -109,11 +112,23 @@ async function requireOrderAccess() {
   return session;
 }
 
+async function requireTechnicianAccess() {
+  const session = await requireSession();
+
+  if (normalizarRol(session.role) !== "tecnico") {
+    throw redirect("/");
+  }
+
+  return session;
+}
+
 async function requireOperationsAccess() {
   const session = await requireSession();
+
   if (!["Administrador", "Operaciones"].includes(session.role)) {
     throw redirect("/");
   }
+
   return session;
 }
 
@@ -166,10 +181,7 @@ export const routes: RouteObject[] = [
     element: <ResetPasswordPage />,
   },
 
-  // ────────────────────────────────────────────────
-  // Vista de impresión: FUERA del AppLayout
-  // para que no herede sidebar / topbar.
-  // ────────────────────────────────────────────────
+  // Vista de impresión sin sidebar ni topbar.
   {
     path: "/ordenes/:id/imprimir",
     loader: requireAdmin,
@@ -192,7 +204,6 @@ export const routes: RouteObject[] = [
         path: "usuarios",
         loader: async () => {
           await requireAdmin();
-
           return listUsers();
         },
         element: <UsersPage />,
@@ -232,7 +243,6 @@ export const routes: RouteObject[] = [
         element: <OrdenesPage />,
       },
 
-      // 👇 NUEVA RUTA AGREGADA AQUÍ 👇
       {
         path: "facturacion",
         loader: requireAdmin,
@@ -243,6 +253,20 @@ export const routes: RouteObject[] = [
         path: "agenda",
         loader: requireOperationsAccess,
         element: <AgendaPage />,
+      },
+
+      // SPRINT 3: Agenda exclusiva del técnico.
+      {
+        path: "mi-agenda",
+        loader: requireTechnicianAccess,
+        element: <MiAgendaTecnicoPage />,
+      },
+
+      // SPRINT 3: Detalle móvil de una orden.
+      {
+        path: "mi-agenda/:id",
+        loader: requireTechnicianAccess,
+        element: <MiOrdenTecnicoDetallePage />,
       },
 
       {
@@ -272,3 +296,4 @@ export const routes: RouteObject[] = [
     ],
   },
 ];
+

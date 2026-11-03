@@ -1,3 +1,4 @@
+
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -18,10 +19,10 @@ public static class OrdenesEndpoints
 
     public static void MapOrdenesEndpoints(this WebApplication app)
     {
-        // Dos grupos separados: RequireAuthorization devuelve el mismo grupo, así que
-        // aplicarlo dos veces sobre uno exigiría ambas políticas y bloquearía al Técnico.
+        // Grupos separados para lectura y gestión de órdenes.
         var lectura = app.MapGroup("/api/ordenes")
             .RequireAuthorization(CadisaPolicies.OrderRead);
+
         var gestion = app.MapGroup("/api/ordenes")
             .RequireAuthorization(CadisaPolicies.OrderManagement);
 
@@ -41,13 +42,60 @@ public static class OrdenesEndpoints
                     });
                 }
 
-                var tecnico = await ResolverTecnicoAsync(principal, logica, cancellationToken);
-                if (tecnico.Prohibido) return Results.Forbid();
+                var tecnico = await ResolverTecnicoAsync(
+                    principal, logica, cancellationToken);
 
-                var resultado = await logica.ListAsync(request, tecnico.EmpleadoId, cancellationToken);
+                if (tecnico.Prohibido)
+                    return Results.Forbid();
+
+                var resultado = await logica.ListAsync(
+                    request,
+                    tecnico.EmpleadoId,
+                    cancellationToken);
+
                 return Results.Ok(resultado);
             });
 
+        // SPRINT 3 - AGENDA MÓVIL DEL TÉCNICO
+        // El EmpleadoID se obtiene del usuario autenticado.
+        // No se acepta un EmpleadoID enviado por el cliente.
+        lectura.MapGet(
+            "/mi-agenda",
+            async Task<IResult> (
+                [AsParameters] ObtenerOrdenServicioRequest request,
+                ClaimsPrincipal principal,
+                MostrarOrdenServicioLogica logica,
+                CancellationToken cancellationToken) =>
+            {
+                if (!PaginaValida(request))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "La paginación no es válida."
+                    });
+                }
+
+                var tecnico = await ResolverTecnicoAsync(
+                    principal, logica, cancellationToken);
+
+                if (tecnico.Prohibido ||
+                    !tecnico.EmpleadoId.HasValue)
+                {
+                    return Results.Forbid();
+                }
+
+                var resultado = await logica.ObtenerMiAgendaAsync(
+                    tecnico.EmpleadoId.Value,
+                    request.Pagina,
+                    request.TamanoPagina,
+                    cancellationToken);
+
+                return Results.Ok(resultado);
+            })
+            .RequireAuthorization(CadisaPolicies.TechnicianOnly);
+
+        // Detalle de una orden.
+        // Para técnicos, el acceso se filtra por EmpleadoID.
         lectura.MapGet(
             "/{ordenCompletaId:int}/detalle",
             async Task<IResult> (
@@ -56,16 +104,26 @@ public static class OrdenesEndpoints
                 MostrarOrdenServicioLogica logica,
                 CancellationToken cancellationToken) =>
             {
-                var tecnico = await ResolverTecnicoAsync(principal, logica, cancellationToken);
-                if (tecnico.Prohibido) return Results.Forbid();
+                var tecnico = await ResolverTecnicoAsync(
+                    principal, logica, cancellationToken);
 
-                var detalle = await logica.ObtenerDetalleAsync(ordenCompletaId, tecnico.EmpleadoId, cancellationToken);
+                if (tecnico.Prohibido)
+                    return Results.Forbid();
+
+                var detalle = await logica.ObtenerDetalleAsync(
+                    ordenCompletaId,
+                    tecnico.EmpleadoId,
+                    cancellationToken);
+
                 return detalle is null
-                    ? Results.NotFound(new { mensaje = "No se encontró la orden de servicio." })
+                    ? Results.NotFound(new
+                    {
+                        mensaje = "No se encontró la orden de servicio."
+                    })
                     : Results.Ok(detalle);
             });
 
-        // Estados reales de la categoría «Ordenes» para el filtro del listado (RM-04-05).
+        // Estados reales de las órdenes.
         lectura.MapGet(
             "/estados",
             async Task<IResult> (
@@ -84,6 +142,7 @@ public static class OrdenesEndpoints
                 return Results.Ok(estados);
             });
 
+        // Buscar orden por número.
         gestion.MapGet(
             "/buscar",
             async Task<IResult> (
@@ -92,15 +151,26 @@ public static class OrdenesEndpoints
                 CancellationToken cancellationToken) =>
             {
                 if (string.IsNullOrWhiteSpace(numeroOrden))
-                    return Results.BadRequest(new { mensaje = "Indique el número de orden que desea buscar." });
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "Indique el número de orden que desea buscar."
+                    });
+                }
 
-                var orden = await logica.BuscarPorNumeroAsync(numeroOrden.Trim(), cancellationToken);
+                var orden = await logica.BuscarPorNumeroAsync(
+                    numeroOrden.Trim(),
+                    cancellationToken);
+
                 return orden is null
-                    ? Results.NotFound(new { mensaje = "No se encontró la orden de servicio." })
+                    ? Results.NotFound(new
+                    {
+                        mensaje = "No se encontró la orden de servicio."
+                    })
                     : Results.Ok(orden);
             });
 
-        // RM-05-01: Obtener técnicos desde la tabla Usuario
+        // RM-05-01: Obtener técnicos disponibles.
         gestion.MapGet(
             "/tecnicos-disponibles",
             async Task<IResult> (
@@ -109,15 +179,21 @@ public static class OrdenesEndpoints
             {
                 var tecnicos = await (
                     from usuario in db.Users.AsNoTracking()
-                    join rol in db.Roles.AsNoTracking() on usuario.RoleId equals rol.Id
+                    join rol in db.Roles.AsNoTracking()
+                        on usuario.RoleId equals rol.Id
                     where usuario.EmployeeId != null
                     orderby usuario.Name
-                    select new { empleadoId = usuario.EmployeeId!.Value, nombre = usuario.Name }
+                    select new
+                    {
+                        empleadoId = usuario.EmployeeId!.Value,
+                        nombre = usuario.Name
+                    }
                 ).ToListAsync(cancellationToken);
 
                 return Results.Ok(tecnicos);
             });
 
+        // Crear orden de servicio.
         gestion.MapPost(
             "/",
             async Task<IResult> (
@@ -128,14 +204,26 @@ public static class OrdenesEndpoints
                 CancellationToken cancellationToken) =>
             {
                 if (!await antiforgery.IsRequestValidAsync(httpContext))
-                    return Results.BadRequest(new { mensaje = "El token de seguridad de la solicitud no es válido." });
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
 
-                var resultado = await logica.CrearAsync(request, cancellationToken);
-                if (!resultado.Exitoso) return Results.BadRequest(resultado);
+                var resultado = await logica.CrearAsync(
+                    request,
+                    cancellationToken);
 
-                return Results.Created($"/api/ordenes/{resultado.OrdenCompletaID}", resultado);
+                if (!resultado.Exitoso)
+                    return Results.BadRequest(resultado);
+
+                return Results.Created(
+                    $"/api/ordenes/{resultado.OrdenCompletaID}",
+                    resultado);
             });
 
+        // Modificar orden de servicio.
         gestion.MapPut(
             "/{ordenCompletaId:int}",
             async Task<IResult> (
@@ -148,23 +236,54 @@ public static class OrdenesEndpoints
                 CancellationToken cancellationToken) =>
             {
                 if (!await antiforgery.IsRequestValidAsync(httpContext))
-                    return Results.BadRequest(new { mensaje = "El token de seguridad de la solicitud no es válido." });
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
 
-                if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None, CultureInfo.InvariantCulture, out var usuarioId))
+                if (!int.TryParse(
+                    principal.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var usuarioId))
+                {
                     return Results.Forbid();
+                }
 
-                var resultado = await logica.ActualizarAsync(ordenCompletaId, request, usuarioId, cancellationToken);
+                var resultado = await logica.ActualizarAsync(
+                    ordenCompletaId,
+                    request,
+                    usuarioId,
+                    cancellationToken);
 
                 return resultado.EstadoResultado switch
                 {
-                    EstadoResultadoActualizarOrden.Actualizada => Results.Ok(resultado.Respuesta),
-                    EstadoResultadoActualizarOrden.NoEncontrada => Results.NotFound(new { mensaje = resultado.Mensaje }),
-                    EstadoResultadoActualizarOrden.NoEditable => Results.Conflict(new { mensaje = resultado.Mensaje }),
-                    _ => Results.BadRequest(new { mensaje = resultado.Mensaje, errores = resultado.Errores })
+                    EstadoResultadoActualizarOrden.Actualizada =>
+                        Results.Ok(resultado.Respuesta),
+
+                    EstadoResultadoActualizarOrden.NoEncontrada =>
+                        Results.NotFound(new
+                        {
+                            mensaje = resultado.Mensaje
+                        }),
+
+                    EstadoResultadoActualizarOrden.NoEditable =>
+                        Results.Conflict(new
+                        {
+                            mensaje = resultado.Mensaje
+                        }),
+
+                    _ => Results.BadRequest(new
+                    {
+                        mensaje = resultado.Mensaje,
+                        errores = resultado.Errores
+                    })
                 };
             });
 
-        // RM-05-01: Asignar / Reasignar técnico
+        // RM-05-01: Asignar o reasignar técnico.
         gestion.MapPost(
             "/{ordenCompletaId:int}/asignar-tecnico",
             async Task<IResult> (
@@ -177,17 +296,35 @@ public static class OrdenesEndpoints
                 CancellationToken cancellationToken) =>
             {
                 if (!await antiforgery.IsRequestValidAsync(httpContext))
-                    return Results.BadRequest(new { mensaje = "El token de seguridad de la solicitud no es válido." });
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
 
-                if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None, CultureInfo.InvariantCulture, out var usuarioId))
+                if (!int.TryParse(
+                    principal.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var usuarioId))
+                {
                     return Results.Forbid();
+                }
 
-                var resultado = await logica.AsignarTecnicoAsync(ordenCompletaId, request, usuarioId, cancellationToken);
-                if (!resultado.Exitoso) return Results.BadRequest(resultado);
+                var resultado = await logica.AsignarTecnicoAsync(
+                    ordenCompletaId,
+                    request,
+                    usuarioId,
+                    cancellationToken);
+
+                if (!resultado.Exitoso)
+                    return Results.BadRequest(resultado);
 
                 return Results.Ok(resultado);
             });
 
+        // Obtener una orden para exportación.
         lectura.MapGet(
             "/{ordenId:int}",
             async Task<IResult> (
@@ -195,13 +332,20 @@ public static class OrdenesEndpoints
                 ExportarOrdenServicioLogica logica,
                 CancellationToken cancellationToken) =>
             {
-                var orden = await logica.ObtenerAsync(ordenId, cancellationToken);
+                var orden = await logica.ObtenerAsync(
+                    ordenId,
+                    cancellationToken);
+
                 return orden is null
-                    ? Results.NotFound(new { mensaje = "La orden no existe." })
+                    ? Results.NotFound(new
+                    {
+                        mensaje = "La orden no existe."
+                    })
                     : Results.Ok(orden);
             })
             .RequireAuthorization(CadisaPolicies.AdministratorOnly);
 
+        // Exportar PDF de la orden.
         lectura.MapGet(
             "/{ordenId:int}/exportar",
             async Task<IResult> (
@@ -212,24 +356,39 @@ public static class OrdenesEndpoints
                 CadisaDbContext db,
                 CancellationToken cancellationToken) =>
             {
-                var orden = await logica.ObtenerAsync(ordenId, cancellationToken);
-                if (orden is null) return Results.NotFound(new { mensaje = "La orden no existe." });
+                var orden = await logica.ObtenerAsync(
+                    ordenId,
+                    cancellationToken);
+
+                if (orden is null)
+                    return Results.NotFound(new
+                    {
+                        mensaje = "La orden no existe."
+                    });
 
                 var pdf = pdfGenerator.Generar(orden);
 
                 db.SecurityAudits.Add(new SecurityAudit
                 {
-                    UserId = int.Parse(http.User.FindFirstValue(ClaimTypes.NameIdentifier)!, CultureInfo.InvariantCulture),
+                    UserId = int.Parse(
+                        http.User.FindFirstValue(
+                            ClaimTypes.NameIdentifier)!,
+                        CultureInfo.InvariantCulture),
+
                     Event = "OrdenExportada",
                     Detail = $"OrdenId={ordenId};Formato=PDF"
                 });
+
                 await db.SaveChangesAsync(cancellationToken);
 
-                return Results.File(pdf, contentType: "application/pdf", fileDownloadName: $"orden-{orden.Numero}.pdf");
+                return Results.File(
+                    pdf,
+                    contentType: "application/pdf",
+                    fileDownloadName: $"orden-{orden.Numero}.pdf");
             })
             .RequireAuthorization(CadisaPolicies.AdministratorOnly);
 
-        // ENDPOINT DE FACTURACIÓN (Llamada directa al AD)
+        // Generar factura.
         gestion.MapPost(
             "/{ordenCompletaId:int}/generar-factura",
             async Task<IResult> (
@@ -241,21 +400,37 @@ public static class OrdenesEndpoints
                 CancellationToken cancellationToken) =>
             {
                 if (!await antiforgery.IsRequestValidAsync(httpContext))
-                    return Results.BadRequest(new { mensaje = "El token de seguridad de la solicitud no es válido." });
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad de la solicitud no es válido."
+                    });
+                }
 
-                if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None, CultureInfo.InvariantCulture, out var usuarioId))
+                if (!int.TryParse(
+                    principal.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var usuarioId))
+                {
                     return Results.Forbid();
+                }
 
-                var res = await ad.GenerarAsync(ordenCompletaId, usuarioId, cancellationToken);
+                var res = await ad.GenerarAsync(
+                    ordenCompletaId,
+                    usuarioId,
+                    cancellationToken);
 
                 if (res.Exitoso)
                 {
-                    return Results.Created($"/api/facturas/{res.FacturaID}", new
-                    {
-                        facturaId = res.FacturaID,
-                        numeroFactura = res.NumeroFactura,
-                        mensaje = "Factura generada exitosamente."
-                    });
+                    return Results.Created(
+                        $"/api/facturas/{res.FacturaID}",
+                        new
+                        {
+                            facturaId = res.FacturaID,
+                            numeroFactura = res.NumeroFactura,
+                            mensaje = "Factura generada exitosamente."
+                        });
                 }
 
                 if (res.EsDuplicado)
@@ -265,14 +440,18 @@ public static class OrdenesEndpoints
                         mensaje = res.Mensaje,
                         facturaId = res.FacturaExistenteID,
                         numeroFactura = res.NumeroFactura,
-                        urlConsulta = $"/api/facturas/{res.FacturaExistenteID}"
+                        urlConsulta =
+                            $"/api/facturas/{res.FacturaExistenteID}"
                     });
                 }
 
-                return Results.BadRequest(new { mensaje = res.Mensaje });
+                return Results.BadRequest(new
+                {
+                    mensaje = res.Mensaje
+                });
             });
 
-        // ENDPOINT PARA CONSULTAR LA FACTURA
+        // Consultar factura.
         lectura.MapGet(
             "/facturas/{facturaId:int}",
             async Task<IResult> (
@@ -283,10 +462,17 @@ public static class OrdenesEndpoints
                 var factura = await db.Facturas
                     .Include(f => f.Detalles)
                     .AsNoTracking()
-                    .FirstOrDefaultAsync(f => f.FacturaID == facturaId, cancellationToken);
+                    .FirstOrDefaultAsync(
+                        f => f.FacturaID == facturaId,
+                        cancellationToken);
 
                 if (factura is null)
-                    return Results.NotFound(new { mensaje = "La factura no existe." });
+                {
+                    return Results.NotFound(new
+                    {
+                        mensaje = "La factura no existe."
+                    });
+                }
 
                 return Results.Ok(new
                 {
@@ -297,7 +483,8 @@ public static class OrdenesEndpoints
                     subtotal = factura.Subtotal,
                     impuestos = factura.Impuestos,
                     total = factura.Total,
-                    saldoPendiente = factura.SaldoPendiente, // 👈 AGREGADO
+                    saldoPendiente = factura.SaldoPendiente,
+
                     detalles = factura.Detalles.Select(d => new
                     {
                         descripcion = d.Descripcion,
@@ -308,7 +495,7 @@ public static class OrdenesEndpoints
                 });
             });
 
-        // 👇 NUEVO ENDPOINT PARA REGISTRAR PAGOS 👇
+        // Registrar pagos.
         gestion.MapPost(
             "/facturas/{facturaId:int}/pagos",
             async Task<IResult> (
@@ -321,36 +508,67 @@ public static class OrdenesEndpoints
                 CancellationToken cancellationToken) =>
             {
                 if (!await antiforgery.IsRequestValidAsync(httpContext))
-                    return Results.BadRequest(new { mensaje = "El token de seguridad no es válido." });
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad no es válido."
+                    });
+                }
 
-                if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
+                if (!int.TryParse(
+                    principal.FindFirstValue(ClaimTypes.NameIdentifier),
+                    out var usuarioId))
+                {
                     return Results.Forbid();
+                }
 
-                var res = await ad.RegistrarAsync(facturaId, request, usuarioId, cancellationToken);
+                var res = await ad.RegistrarAsync(
+                    facturaId,
+                    request,
+                    usuarioId,
+                    cancellationToken);
 
                 if (res.Exitoso)
                     return Results.Ok(res);
 
-                return Results.BadRequest(new { mensaje = res.Mensaje });
+                return Results.BadRequest(new
+                {
+                    mensaje = res.Mensaje
+                });
             });
     }
 
-    private static bool PaginaValida(ObtenerOrdenServicioRequest request) =>
+    // Validación de paginación.
+    private static bool PaginaValida(
+        ObtenerOrdenServicioRequest request) =>
         request.Pagina > 0
         && request.TamanoPagina is > 0 and <= TamanoPaginaMaximo
-        && (long)(request.Pagina - 1) * request.TamanoPagina <= int.MaxValue;
+        && (long)(request.Pagina - 1)
+            * request.TamanoPagina <= int.MaxValue;
 
-    private static async Task<(bool Prohibido, int? EmpleadoId)> ResolverTecnicoAsync(
-        ClaimsPrincipal principal,
-        MostrarOrdenServicioLogica logica,
-        CancellationToken cancellationToken)
+    // Identificar al técnico autenticado.
+    private static async Task<(bool Prohibido, int? EmpleadoId)>
+        ResolverTecnicoAsync(
+            ClaimsPrincipal principal,
+            MostrarOrdenServicioLogica logica,
+            CancellationToken cancellationToken)
     {
-        if (!principal.IsInRole(CadisaRoles.Tecnico)) return (false, null);
+        if (!principal.IsInRole(CadisaRoles.Tecnico))
+            return (false, null);
 
-        if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None, CultureInfo.InvariantCulture, out var usuarioId))
+        if (!int.TryParse(
+            principal.FindFirstValue(ClaimTypes.NameIdentifier),
+            NumberStyles.None,
+            CultureInfo.InvariantCulture,
+            out var usuarioId))
+        {
             return (true, null);
+        }
 
-        var empleadoId = await logica.ObtenerEmpleadoIdAsync(usuarioId, cancellationToken);
+        var empleadoId = await logica.ObtenerEmpleadoIdAsync(
+            usuarioId,
+            cancellationToken);
+
         return (empleadoId is null, empleadoId);
     }
 }

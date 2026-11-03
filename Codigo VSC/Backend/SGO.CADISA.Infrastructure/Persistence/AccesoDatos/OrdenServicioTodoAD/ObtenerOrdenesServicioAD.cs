@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.Agenda;
 using SGO.CADISA.Application.InterfazAD;
@@ -51,14 +52,16 @@ public sealed class ObtenerOrdenesServicioAD(
                 && orden.NumeroOrden == numeroOrden);
         }
 
-        // Filtro de fecha exacta (busca desde las 00:00 hasta las 23:59 de ese día)
+        // Filtro de fecha exacta.
         if (request.FechaInicio.HasValue)
         {
             var fechaInicio = request.FechaInicio.Value.Date;
             var fechaFin = fechaInicio.AddDays(1);
 
             query = query.Where(orden =>
-                orden.Fecha.HasValue && orden.Fecha.Value >= fechaInicio && orden.Fecha.Value < fechaFin);
+                orden.Fecha.HasValue
+                && orden.Fecha.Value >= fechaInicio
+                && orden.Fecha.Value < fechaFin);
         }
 
         if (request.FechaFin.HasValue)
@@ -77,8 +80,7 @@ public sealed class ObtenerOrdenesServicioAD(
         var totalRegistros = await query.CountAsync(cancellationToken);
         var skip = (request.Pagina - 1) * request.TamanoPagina;
 
-        // RQNF-005: primero se pagina solo por ID. Si la proyección con subconsultas va
-        // en la misma consulta, SQL Server la calcula para todas las filas antes de saltar.
+        // RQNF-005: paginar primero por ID.
         var idsPagina = await query
             .OrderByDescending(orden => orden.Fecha)
             .ThenByDescending(orden => orden.OrdenCompletaID)
@@ -128,10 +130,15 @@ public sealed class ObtenerOrdenesServicioAD(
             .ToListAsync(cancellationToken);
 
         var ordenes = idsPagina
-            .Join(resumenes, id => id, resumen => resumen.OrdenCompletaID, (_, resumen) => resumen)
+            .Join(
+                resumenes,
+                id => id,
+                resumen => resumen.OrdenCompletaID,
+                (_, resumen) => resumen)
             .ToList();
 
-        var totalPaginas = (int)(((long)totalRegistros + request.TamanoPagina - 1)
+        var totalPaginas = (int)(
+            ((long)totalRegistros + request.TamanoPagina - 1)
             / request.TamanoPagina);
 
         return new ObtenerOrdenServicioResponse
@@ -144,54 +151,197 @@ public sealed class ObtenerOrdenesServicioAD(
         };
     }
 
+    // Sprint 3: órdenes asignadas al técnico autenticado.
+    // La consulta se filtra en SQL por EmployeeId.
+    public async Task<MiAgendaTecnicoResponse> ObtenerMiAgendaAsync(
+        int empleadoId,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        var asignadas = dbContext.OrdenesCompletas.AsNoTracking()
+            .Where(orden => dbContext.TechnicianOrders.Any(
+                asignacion => asignacion.OrderId == orden.OrdenCompletaID
+                    && asignacion.EmployeeId == empleadoId));
+
+        var total = await asignadas.CountAsync(cancellationToken);
+
+        var ids = await asignadas
+            .OrderByDescending(orden => orden.Fecha)
+            .ThenByDescending(orden => orden.OrdenCompletaID)
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina)
+            .Select(orden => orden.OrdenCompletaID)
+            .ToListAsync(cancellationToken);
+
+        if (ids.Count == 0)
+        {
+            return new MiAgendaTecnicoResponse
+            {
+                Pagina = pagina,
+                TamanoPagina = tamanoPagina,
+                TotalRegistros = total,
+                TotalPaginas = (int)(
+                    ((long)total + tamanoPagina - 1) / tamanoPagina)
+            };
+        }
+
+        var ordenes = await dbContext.OrdenesCompletas.AsNoTracking()
+            .Where(orden => ids.Contains(orden.OrdenCompletaID))
+            .Select(orden => new MiOrdenTecnicoResponse
+            {
+                OrdenCompletaID = orden.OrdenCompletaID,
+                NumeroOrden = orden.NumeroOrden ?? string.Empty,
+                FechaServicio = orden.Fecha,
+                HoraInicio = orden.HoraInicio,
+                Observaciones = orden.Descripcion,
+
+                Estado = dbContext.Estados
+                    .Where(estado => estado.EstadoID == orden.EstadoID)
+                    .Select(estado => estado.NombreEstado)
+                    .FirstOrDefault() ?? string.Empty,
+
+                ClienteNombre = dbContext.Clientes
+                    .Where(cliente => cliente.ClienteID == orden.ClienteID)
+                    .Select(cliente => cliente.TipoClienteID == 1
+                        ? dbContext.Personas
+                            .Where(persona => persona.Cedula == cliente.Cedula)
+                            .Select(persona => persona.Nombre + " "
+                                + persona.Apellido1 + " " + persona.Apellido2)
+                            .FirstOrDefault()
+                        : dbContext.Empresas
+                            .Where(empresa => empresa.EmpresaID == cliente.EmpresaID)
+                            .Select(empresa => empresa.RazonSocial)
+                            .FirstOrDefault())
+                    .FirstOrDefault() ?? string.Empty,
+
+                TelefonoContacto = dbContext.Clientes
+                    .Where(cliente => cliente.ClienteID == orden.ClienteID)
+                    .Select(cliente => cliente.TipoClienteID == 1
+                        ? dbContext.Personas
+                            .Where(persona => persona.Cedula == cliente.Cedula)
+                            .Select(persona => persona.NumeroTelefono)
+                            .FirstOrDefault()
+                        : dbContext.Empresas
+                            .Where(empresa => empresa.EmpresaID == cliente.EmpresaID)
+                            .Select(empresa => empresa.NumeroTelefono)
+                            .FirstOrDefault())
+                    .FirstOrDefault(),
+
+                Direccion = (
+                    from direccion in dbContext.Direcciones.AsNoTracking()
+                    join distrito in dbContext.Distritos.AsNoTracking()
+                        on direccion.DistritoID equals distrito.DistritoID
+                    join canton in dbContext.Cantones.AsNoTracking()
+                        on distrito.CantonID equals canton.CantonID
+                    join provincia in dbContext.Provincias.AsNoTracking()
+                        on canton.ProvinciaID equals provincia.ProvinciaID
+                    where direccion.DireccionID == orden.DireccionID
+                    select provincia.NombreProvincia + ", "
+                        + canton.NombreCanton + ", "
+                        + distrito.NombreDistrito + " - "
+                        + (direccion.DireccionExacta ?? string.Empty)
+                ).FirstOrDefault() ?? string.Empty
+            })
+            .ToListAsync(cancellationToken);
+
+        // Recuperar los servicios en lote.
+        var servicios = await (
+            from relacion in dbContext.OrdenesMedias.AsNoTracking()
+            join detalle in dbContext.OrdenesUnitarias.AsNoTracking()
+                on relacion.OrdenUnitariaID equals detalle.OrdenUnitariaID
+            join servicio in dbContext.Servicios.AsNoTracking()
+                on detalle.ServicioID equals (int?)servicio.ServicioID
+            where ids.Contains(relacion.OrdenCompletaID)
+            select new
+            {
+                relacion.OrdenCompletaID,
+                Servicio = new ServicioOrdenResponse
+                {
+                    ServicioID = servicio.ServicioID,
+                    CodigoServicio = servicio.Codigo,
+                    NombreServicio = servicio.Nombre,
+                    Cantidad = detalle.Cantidad ?? 0,
+                    TiempoEstimado = servicio.TiempoEstimado
+                }
+            }).ToListAsync(cancellationToken);
+
+        var porOrden = servicios.ToLookup(
+            item => item.OrdenCompletaID,
+            item => item.Servicio);
+
+        var ordenesPorId = ordenes.ToDictionary(
+            orden => orden.OrdenCompletaID);
+
+        foreach (var orden in ordenes)
+        {
+            orden.Servicios = porOrden[orden.OrdenCompletaID].ToList();
+        }
+
+        return new MiAgendaTecnicoResponse
+        {
+            Ordenes = ids.Select(id => ordenesPorId[id]).ToList(),
+            Pagina = pagina,
+            TamanoPagina = tamanoPagina,
+            TotalRegistros = total,
+            TotalPaginas = (int)(
+                ((long)total + tamanoPagina - 1) / tamanoPagina)
+        };
+    }
+
     public async Task<DetalleSeguimientoOrdenServicioResponse?> ObtenerDetalleAsync(
         int ordenCompletaId,
         int? empleadoId,
         CancellationToken cancellationToken = default)
     {
-        var orden = await ObtenerOrdenBaseAsync(ordenCompletaId, empleadoId, cancellationToken);
+        var orden = await ObtenerOrdenBaseAsync(
+            ordenCompletaId,
+            empleadoId,
+            cancellationToken);
+
         if (orden is null)
         {
             return null;
         }
 
-        var asignaciones =
-            await (from asignacion in dbContext.TechnicianOrders.AsNoTracking()
-                   join empleado in dbContext.Empleados.AsNoTracking()
-                       on asignacion.EmployeeId equals empleado.EmpleadoId
-                   join persona in dbContext.Personas.AsNoTracking()
-                       on empleado.Cedula equals persona.Cedula
-                   where asignacion.OrderId == ordenCompletaId
-                   orderby asignacion.Id
-                   select new AsignacionOrdenServicioResponse
-                   {
-                       TecnicoNombre = persona.Nombre + " "
-                           + persona.Apellido1 + " " + persona.Apellido2,
-                       Estado = "Asignado",
-                       FechaAsignacion = null
-                   }).ToListAsync(cancellationToken);
+        var asignaciones = await (
+            from asignacion in dbContext.TechnicianOrders.AsNoTracking()
+            join empleado in dbContext.Empleados.AsNoTracking()
+                on asignacion.EmployeeId equals empleado.EmpleadoId
+            join persona in dbContext.Personas.AsNoTracking()
+                on empleado.Cedula equals persona.Cedula
+            where asignacion.OrderId == ordenCompletaId
+            orderby asignacion.Id
+            select new AsignacionOrdenServicioResponse
+            {
+                TecnicoNombre = persona.Nombre + " "
+                    + persona.Apellido1 + " " + persona.Apellido2,
+                Estado = "Asignado",
+                FechaAsignacion = null
+            }).ToListAsync(cancellationToken);
 
-        var historial =
-            await (from cambio in dbContext.OrderStatusHistory.AsNoTracking()
-                   join nuevoEstado in dbContext.Estados.AsNoTracking()
-                       on cambio.NewStatusId equals nuevoEstado.EstadoID
-                   join usuario in dbContext.Users.AsNoTracking()
-                       on cambio.UserId equals usuario.Id
-                   join estadoAnteriorLeft in dbContext.Estados.AsNoTracking()
-                       on cambio.PreviousStatusId equals (int?)estadoAnteriorLeft.EstadoID into estadosAnteriores
-                   from estadoAnterior in estadosAnteriores.DefaultIfEmpty()
-                   where cambio.OrderId == ordenCompletaId
-                   orderby cambio.ChangedAtUtc
-                   select new CambioEstadoOrdenServicioResponse
-                   {
-                       EstadoAnterior = estadoAnterior == null
-                           ? null
-                           : estadoAnterior.NombreEstado,
-                       EstadoNuevo = nuevoEstado.NombreEstado,
-                       FechaCambio = cambio.ChangedAtUtc,
-                       Motivo = cambio.Reason,
-                       Usuario = usuario.Name
-                   }).ToListAsync(cancellationToken);
+        var historial = await (
+            from cambio in dbContext.OrderStatusHistory.AsNoTracking()
+            join nuevoEstado in dbContext.Estados.AsNoTracking()
+                on cambio.NewStatusId equals nuevoEstado.EstadoID
+            join usuario in dbContext.Users.AsNoTracking()
+                on cambio.UserId equals usuario.Id
+            join estadoAnteriorLeft in dbContext.Estados.AsNoTracking()
+                on cambio.PreviousStatusId equals
+                    (int?)estadoAnteriorLeft.EstadoID into estadosAnteriores
+            from estadoAnterior in estadosAnteriores.DefaultIfEmpty()
+            where cambio.OrderId == ordenCompletaId
+            orderby cambio.ChangedAtUtc
+            select new CambioEstadoOrdenServicioResponse
+            {
+                EstadoAnterior = estadoAnterior == null
+                    ? null
+                    : estadoAnterior.NombreEstado,
+                EstadoNuevo = nuevoEstado.NombreEstado,
+                FechaCambio = cambio.ChangedAtUtc,
+                Motivo = cambio.Reason,
+                Usuario = usuario.Name
+            }).ToListAsync(cancellationToken);
 
         return new DetalleSeguimientoOrdenServicioResponse
         {
@@ -199,9 +349,15 @@ public sealed class ObtenerOrdenesServicioAD(
             NumeroOrden = orden.NumeroOrden,
             ClienteID = orden.ClienteID,
             ClienteNombre = orden.ClienteNombre,
+            TelefonoContacto = orden.TelefonoContacto,
             Estado = orden.Estado,
             DireccionID = orden.DireccionID,
-            Direcciones = orden.Direcciones,
+            Direcciones = empleadoId.HasValue
+                ? orden.Direcciones
+                    .Where(direccion =>
+                        direccion.DireccionID == orden.DireccionID)
+                    .ToList()
+                : orden.Direcciones,
             FechaServicio = orden.FechaServicio,
             HoraInicio = orden.HoraInicio,
             HoraFinEstimada = orden.HoraFinEstimada,
@@ -218,7 +374,11 @@ public sealed class ObtenerOrdenesServicioAD(
     public Task<OrdenServicioDetalleResponse?> BuscarPorNumeroAsync(
         string numeroOrden,
         CancellationToken cancellationToken = default) =>
-        ObtenerOrdenBaseAsync(null, null, cancellationToken, numeroOrden);
+        ObtenerOrdenBaseAsync(
+            null,
+            null,
+            cancellationToken,
+            numeroOrden);
 
     public Task<int?> ObtenerEmpleadoIdAsync(
         int usuarioId,
@@ -229,7 +389,7 @@ public sealed class ObtenerOrdenesServicioAD(
             .Select(usuario => usuario.EmployeeId)
             .FirstOrDefaultAsync(cancellationToken);
 
-    // RM-05-01 - Asignar / Reasignar técnico
+    // RM-05-01: Asignar o reasignar técnico.
     public async Task<AsignarTecnicoResponse> AsignarTecnicoAsync(
         int ordenCompletaId,
         AsignarTecnicoRequest request,
@@ -241,10 +401,12 @@ public sealed class ObtenerOrdenesServicioAD(
             OrdenCompletaID = ordenCompletaId
         };
 
-        // 1. Buscar la orden
+        // Buscar la orden.
         var orden = await dbContext.OrdenesCompletas
             .AsNoTracking()
-            .FirstOrDefaultAsync(o => o.OrdenCompletaID == ordenCompletaId, cancellationToken);
+            .FirstOrDefaultAsync(
+                o => o.OrdenCompletaID == ordenCompletaId,
+                cancellationToken);
 
         if (orden is null)
         {
@@ -255,96 +417,123 @@ public sealed class ObtenerOrdenesServicioAD(
 
         respuesta.NumeroOrden = orden.NumeroOrden ?? string.Empty;
 
-        // 2. Verificar estado actual
+        // Verificar estado actual.
         var estadoActual = await dbContext.Estados
             .AsNoTracking()
-            .FirstOrDefaultAsync(e => e.EstadoID == orden.EstadoID, cancellationToken);
+            .FirstOrDefaultAsync(
+                e => e.EstadoID == orden.EstadoID,
+                cancellationToken);
 
-        var nombreEstadoActual = estadoActual?.NombreEstado ?? string.Empty;
+        var nombreEstadoActual =
+            estadoActual?.NombreEstado ?? string.Empty;
 
         if (EstadosOrden.EsFinal(nombreEstadoActual))
         {
             respuesta.Exitoso = false;
-            respuesta.Mensaje = "La orden ya está finalizada y no se puede modificar.";
+            respuesta.Mensaje =
+                "La orden ya está finalizada y no se puede modificar.";
             respuesta.Estado = nombreEstadoActual;
             return respuesta;
         }
 
-        // 3. Verificar que el técnico exista y esté activo
-        var tecnico = await (from empleado in dbContext.Empleados.AsNoTracking()
-                             join persona in dbContext.Personas.AsNoTracking()
-                                 on empleado.Cedula equals persona.Cedula
-                             join usuario in dbContext.Users.AsNoTracking()
-                                 on empleado.EmpleadoId equals usuario.EmployeeId
-                             where empleado.EmpleadoId == request.TecnicoId
-                             select new
-                             {
-                                 empleado.EmpleadoId,
-                                 usuario.Id,
-                                 NombreCompleto = persona.Nombre + " "
-                                     + persona.Apellido1 + " " + persona.Apellido2
-                             }).FirstOrDefaultAsync(cancellationToken);
+        // Verificar que el técnico exista.
+        var tecnico = await (
+            from empleado in dbContext.Empleados.AsNoTracking()
+            join persona in dbContext.Personas.AsNoTracking()
+                on empleado.Cedula equals persona.Cedula
+            join usuario in dbContext.Users.AsNoTracking()
+                on empleado.EmpleadoId equals usuario.EmployeeId
+            where empleado.EmpleadoId == request.TecnicoId
+            select new
+            {
+                empleado.EmpleadoId,
+                usuario.Id,
+                NombreCompleto = persona.Nombre + " "
+                    + persona.Apellido1 + " " + persona.Apellido2
+            }).FirstOrDefaultAsync(cancellationToken);
 
         if (tecnico is null)
         {
             respuesta.Exitoso = false;
-            respuesta.Mensaje = "El técnico seleccionado no existe o no está activo.";
+            respuesta.Mensaje =
+                "El técnico seleccionado no existe o no está activo.";
             return respuesta;
         }
 
-        // 4. ¿Es asignación nueva o reasignación?
+        // Determinar si es una nueva asignación o reasignación.
         var asignacionActual = await dbContext.TechnicianOrders
             .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.OrderId == ordenCompletaId, cancellationToken);
+            .FirstOrDefaultAsync(
+                a => a.OrderId == ordenCompletaId,
+                cancellationToken);
 
         bool esReasignacion = asignacionActual is not null;
 
         if (esReasignacion && string.IsNullOrWhiteSpace(request.Motivo))
         {
             respuesta.Exitoso = false;
-            respuesta.Mensaje = "Debe indicar el motivo de la reasignación.";
+            respuesta.Mensaje =
+                "Debe indicar el motivo de la reasignación.";
             return respuesta;
         }
 
         if (esReasignacion)
         {
-            var anterior = await (from empleado in dbContext.Empleados.AsNoTracking()
-                                  join persona in dbContext.Personas.AsNoTracking()
-                                      on empleado.Cedula equals persona.Cedula
-                                  where empleado.EmpleadoId == asignacionActual!.EmployeeId
-                                  select persona.Nombre + " "
-                                      + persona.Apellido1 + " " + persona.Apellido2
-                                  ).FirstOrDefaultAsync(cancellationToken);
+            var anterior = await (
+                from empleado in dbContext.Empleados.AsNoTracking()
+                join persona in dbContext.Personas.AsNoTracking()
+                    on empleado.Cedula equals persona.Cedula
+                where empleado.EmpleadoId ==
+                    asignacionActual!.EmployeeId
+                select persona.Nombre + " "
+                    + persona.Apellido1 + " " + persona.Apellido2
+            ).FirstOrDefaultAsync(cancellationToken);
 
             respuesta.TecnicoAnterior = anterior ?? "Desconocido";
         }
 
-        // 5. Validar CHOQUE DE HORARIO (DEF-01): antes solo se rechazaba si la otra orden
-        //    empezaba a la misma hora exacta; ahora se compara el intervalo completo de cada
-        //    orden (hora de inicio + duración estimada de sus servicios).
+        // Validar choque de horarios.
         if (orden.Fecha.HasValue)
         {
-            var inicio = orden.Fecha.Value.Date + (orden.HoraInicio ?? TimeSpan.Zero);
-            var duracion = (await OcupacionTecnicoAD.DuracionesAsync(
-                    dbContext, [ordenCompletaId], cancellationToken))
-                .GetValueOrDefault(ordenCompletaId);
-            var ocupaciones = await OcupacionTecnicoAD.CargarAsync(
-                dbContext, request.TecnicoId, orden.Fecha.Value, ordenCompletaId, cancellationToken);
+            var inicio = orden.Fecha.Value.Date
+                + (orden.HoraInicio ?? TimeSpan.Zero);
 
-            var choque = DisponibilidadTecnicosCalculator.BuscarChoque(ocupaciones, inicio, duracion);
+            var duracion = (
+                await OcupacionTecnicoAD.DuracionesAsync(
+                    dbContext,
+                    [ordenCompletaId],
+                    cancellationToken))
+                .GetValueOrDefault(ordenCompletaId);
+
+            var ocupaciones = await OcupacionTecnicoAD.CargarAsync(
+                dbContext,
+                request.TecnicoId,
+                orden.Fecha.Value,
+                ordenCompletaId,
+                cancellationToken);
+
+            var choque =
+                DisponibilidadTecnicosCalculator.BuscarChoque(
+                    ocupaciones,
+                    inicio,
+                    duracion);
+
             if (choque is not null)
             {
                 respuesta.Exitoso = false;
-                respuesta.Mensaje = OcupacionTecnicoAD.MensajeChoque(choque);
+                respuesta.Mensaje =
+                    OcupacionTecnicoAD.MensajeChoque(choque);
                 return respuesta;
             }
         }
 
-        // 6. Registrar la asignación
+        // Registrar la asignación.
         if (esReasignacion)
         {
             var asignacion = await dbContext.TechnicianOrders
-                .FirstOrDefaultAsync(a => a.Id == asignacionActual!.Id, cancellationToken);
+                .FirstOrDefaultAsync(
+                    a => a.Id == asignacionActual!.Id,
+                    cancellationToken);
 
             if (asignacion is not null)
             {
@@ -360,36 +549,47 @@ public sealed class ObtenerOrdenesServicioAD(
             });
         }
 
-        // 7. Actualizar el estado de la orden a "Asignada"
+        // Actualizar el estado a Asignada.
         int? estadoAsignadaId = null;
-        if (!nombreEstadoActual.Equals("Asignada", StringComparison.OrdinalIgnoreCase))
+
+        if (!nombreEstadoActual.Equals(
+            "Asignada",
+            StringComparison.OrdinalIgnoreCase))
         {
             var estadoAsignada = await dbContext.Estados
                 .AsNoTracking()
-                .FirstOrDefaultAsync(e => e.NombreEstado == "Asignada", cancellationToken);
+                .FirstOrDefaultAsync(
+                    e => e.NombreEstado == "Asignada",
+                    cancellationToken);
 
             if (estadoAsignada is not null)
             {
                 estadoAsignadaId = estadoAsignada.EstadoID;
 
                 var ordenTracked = await dbContext.OrdenesCompletas
-                    .FirstAsync(o => o.OrdenCompletaID == ordenCompletaId, cancellationToken);
+                    .FirstAsync(
+                        o => o.OrdenCompletaID == ordenCompletaId,
+                        cancellationToken);
+
                 ordenTracked.EstadoID = estadoAsignada.EstadoID;
             }
         }
 
-        // 8. REGISTRAR EN LA NUEVA TABLA (HistorialTecnicoOrden)
-        dbContext.TechnicianOrderHistory.Add(new TechnicianOrderHistory
-        {
-            OrderId = ordenCompletaId,
-            PreviousEmployeeId = asignacionActual?.EmployeeId, // ID del técnico anterior (o null si es nuevo)
-            NewEmployeeId = request.TecnicoId,
-            Reason = esReasignacion ? request.Motivo!.Trim() : null,
-            UserId = usuarioId ?? 0,
-            ChangedAtUtc = DateTime.UtcNow
-        });
+        // Registrar historial de técnico.
+        dbContext.TechnicianOrderHistory.Add(
+            new TechnicianOrderHistory
+            {
+                OrderId = ordenCompletaId,
+                PreviousEmployeeId = asignacionActual?.EmployeeId,
+                NewEmployeeId = request.TecnicoId,
+                Reason = esReasignacion
+                    ? request.Motivo!.Trim()
+                    : null,
+                UserId = usuarioId ?? 0,
+                ChangedAtUtc = DateTime.UtcNow
+            });
 
-        // 9. Registrar en el historial de estados
+        // Registrar historial de estado.
         if (estadoAsignadaId.HasValue || esReasignacion)
         {
             var motivoHistorial = esReasignacion
@@ -397,25 +597,27 @@ public sealed class ObtenerOrdenesServicioAD(
                 : $"Asignación a {tecnico.NombreCompleto}";
 
             var estadoAnteriorId = orden.EstadoID ?? 0;
-            var estadoNuevoId = estadoAsignadaId ?? orden.EstadoID ?? 0;
+            var estadoNuevoId =
+                estadoAsignadaId ?? orden.EstadoID ?? 0;
 
-            dbContext.OrderStatusHistory.Add(new OrderStatusHistory
-            {
-                OrderId = ordenCompletaId,
-                PreviousStatusId = estadoAnteriorId,
-                NewStatusId = estadoNuevoId,
-                Reason = motivoHistorial,
-                UserId = usuarioId ?? 0,
-                ChangedAtUtc = DateTime.UtcNow
-            });
+            dbContext.OrderStatusHistory.Add(
+                new OrderStatusHistory
+                {
+                    OrderId = ordenCompletaId,
+                    PreviousStatusId = estadoAnteriorId,
+                    NewStatusId = estadoNuevoId,
+                    Reason = motivoHistorial,
+                    UserId = usuarioId ?? 0,
+                    ChangedAtUtc = DateTime.UtcNow
+                });
         }
 
-        // 10. Guardar cambios
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // 11. Armar respuesta
         respuesta.Exitoso = true;
-        respuesta.Estado = estadoAsignadaId.HasValue ? "Asignada" : nombreEstadoActual;
+        respuesta.Estado = estadoAsignadaId.HasValue
+            ? "Asignada"
+            : nombreEstadoActual;
         respuesta.TecnicoNombre = tecnico.NombreCompleto;
         respuesta.FechaAsignacion = DateTime.UtcNow;
         respuesta.Mensaje = esReasignacion
@@ -444,11 +646,15 @@ public sealed class ObtenerOrdenesServicioAD(
             return null;
         }
 
+        // Seguridad: bloquear el acceso a órdenes ajenas.
         if (empleadoId.HasValue
-            && !await dbContext.TechnicianOrders.AsNoTracking().AnyAsync(
-                asignacion => asignacion.OrderId == orden.OrdenCompletaID
-                    && asignacion.EmployeeId == empleadoId.Value,
-                cancellationToken))
+            && !await dbContext.TechnicianOrders
+                .AsNoTracking()
+                .AnyAsync(
+                    asignacion =>
+                        asignacion.OrderId == orden.OrdenCompletaID
+                        && asignacion.EmployeeId == empleadoId.Value,
+                    cancellationToken))
         {
             return null;
         }
@@ -456,40 +662,67 @@ public sealed class ObtenerOrdenesServicioAD(
         var clienteNombre = await ObtenerNombreClienteAsync(
             orden.ClienteID,
             cancellationToken);
+
+        var telefonoContacto = orden.ClienteID.HasValue
+            ? await dbContext.Clientes.AsNoTracking()
+                .Where(cliente =>
+                    cliente.ClienteID == orden.ClienteID.Value)
+                .Select(cliente => cliente.TipoClienteID == 1
+                    ? dbContext.Personas.AsNoTracking()
+                        .Where(persona =>
+                            persona.Cedula == cliente.Cedula)
+                        .Select(persona => persona.NumeroTelefono)
+                        .FirstOrDefault()
+                    : dbContext.Empresas.AsNoTracking()
+                        .Where(empresa =>
+                            empresa.EmpresaID == cliente.EmpresaID)
+                        .Select(empresa => empresa.NumeroTelefono)
+                        .FirstOrDefault())
+                .FirstOrDefaultAsync(cancellationToken)
+            : null;
+
         var estado = await dbContext.Estados
             .AsNoTracking()
             .Where(item => item.EstadoID == orden.EstadoID)
             .Select(item => item.NombreEstado)
-            .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? string.Empty;
+
         var direcciones = await ObtenerDireccionesAsync(
             orden.ClienteID,
             orden.EmpresaID,
             orden.DireccionID,
             cancellationToken);
-        var servicios =
-            await (from relacion in dbContext.OrdenesMedias.AsNoTracking()
-                   join detalle in dbContext.OrdenesUnitarias.AsNoTracking()
-                       on relacion.OrdenUnitariaID equals detalle.OrdenUnitariaID
-                   join servicio in dbContext.Servicios.AsNoTracking()
-                       on detalle.ServicioID equals (int?)servicio.ServicioID
-                   where relacion.OrdenCompletaID == orden.OrdenCompletaID
-                   orderby detalle.OrdenUnitariaID
-                   select new ServicioOrdenResponse
-                   {
-                       ServicioID = servicio.ServicioID,
-                       NombreServicio = servicio.Nombre,
-                       CodigoServicio = servicio.Codigo,
-                       Cantidad = detalle.Cantidad ?? 0,
-                       TiempoEstimado = servicio.TiempoEstimado
-                   }).ToListAsync(cancellationToken);
+
+        var servicios = await (
+            from relacion in dbContext.OrdenesMedias.AsNoTracking()
+            join detalle in dbContext.OrdenesUnitarias.AsNoTracking()
+                on relacion.OrdenUnitariaID equals detalle.OrdenUnitariaID
+            join servicio in dbContext.Servicios.AsNoTracking()
+                on detalle.ServicioID equals (int?)servicio.ServicioID
+            where relacion.OrdenCompletaID == orden.OrdenCompletaID
+            orderby detalle.OrdenUnitariaID
+            select new ServicioOrdenResponse
+            {
+                ServicioID = servicio.ServicioID,
+                NombreServicio = servicio.Nombre,
+                CodigoServicio = servicio.Codigo,
+                Cantidad = detalle.Cantidad ?? 0,
+                TiempoEstimado = servicio.TiempoEstimado
+            }).ToListAsync(cancellationToken);
 
         TimeSpan? horaFinEstimada = null;
-        var duracion = DisponibilidadTecnicosCalculator.CalcularDuracionOrden(
-            servicios.Select(item => (item.TiempoEstimado, item.Cantidad)).ToList());
+
+        var duracion =
+            DisponibilidadTecnicosCalculator.CalcularDuracionOrden(
+                servicios.Select(item =>
+                    (item.TiempoEstimado, item.Cantidad)).ToList());
+
         if (orden.HoraInicio.HasValue && duracion.HasValue)
         {
             horaFinEstimada = TimeSpan.FromTicks(
-                (orden.HoraInicio.Value + duracion.Value).Ticks % TimeSpan.TicksPerDay);
+                (orden.HoraInicio.Value + duracion.Value).Ticks
+                % TimeSpan.TicksPerDay);
         }
 
         return new OrdenServicioDetalleResponse
@@ -498,6 +731,7 @@ public sealed class ObtenerOrdenesServicioAD(
             NumeroOrden = orden.NumeroOrden ?? string.Empty,
             ClienteID = orden.ClienteID ?? 0,
             ClienteNombre = clienteNombre,
+            TelefonoContacto = telefonoContacto,
             Estado = estado,
             DireccionID = orden.DireccionID ?? 0,
             Direcciones = direcciones,
@@ -538,16 +772,19 @@ public sealed class ObtenerOrdenesServicioAD(
                 .Where(persona => persona.Cedula == cliente.Cedula)
                 .Select(persona => persona.Nombre + " "
                     + persona.Apellido1 + " " + persona.Apellido2)
-                .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? string.Empty;
         }
 
         if (cliente.TipoClienteID == 2 && cliente.EmpresaID.HasValue)
         {
             return await dbContext.Empresas
                 .AsNoTracking()
-                .Where(empresa => empresa.EmpresaID == cliente.EmpresaID.Value)
+                .Where(empresa =>
+                    empresa.EmpresaID == cliente.EmpresaID.Value)
                 .Select(empresa => empresa.RazonSocial)
-                .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? string.Empty;
         }
 
         return string.Empty;
@@ -562,7 +799,8 @@ public sealed class ObtenerOrdenesServicioAD(
         List<int> direccionIds = clienteId.HasValue
             ? await dbContext.CustomerAddressLinks
                 .AsNoTracking()
-                .Where(link => link.CustomerId == clienteId.Value)
+                .Where(link =>
+                    link.CustomerId == clienteId.Value)
                 .Select(link => link.AddressId)
                 .Distinct()
                 .ToListAsync(cancellationToken)
@@ -572,9 +810,11 @@ public sealed class ObtenerOrdenesServicioAD(
         {
             var direccionEmpresaId = await dbContext.Empresas
                 .AsNoTracking()
-                .Where(empresa => empresa.EmpresaID == empresaId.Value)
+                .Where(empresa =>
+                    empresa.EmpresaID == empresaId.Value)
                 .Select(empresa => empresa.DireccionID)
                 .FirstOrDefaultAsync(cancellationToken);
+
             if (direccionEmpresaId.HasValue)
             {
                 direccionIds.Add(direccionEmpresaId.Value);
@@ -587,28 +827,32 @@ public sealed class ObtenerOrdenesServicioAD(
         }
 
         direccionIds = direccionIds.Distinct().ToList();
+
         if (direccionIds.Count == 0)
         {
             return [];
         }
 
-        return await (from direccion in dbContext.Direcciones.AsNoTracking()
-                      join distrito in dbContext.Distritos.AsNoTracking()
-                          on direccion.DistritoID equals distrito.DistritoID
-                      join canton in dbContext.Cantones.AsNoTracking()
-                          on distrito.CantonID equals canton.CantonID
-                      join provincia in dbContext.Provincias.AsNoTracking()
-                          on canton.ProvinciaID equals provincia.ProvinciaID
-                      where direccionIds.Contains(direccion.DireccionID)
-                      orderby provincia.NombreProvincia, canton.NombreCanton,
-                          distrito.NombreDistrito, direccion.DireccionID
-                      select new DireccionOrdenServicioResponse
-                      {
-                          DireccionID = direccion.DireccionID,
-                          Descripcion = provincia.NombreProvincia + ", "
-                              + canton.NombreCanton + ", "
-                              + distrito.NombreDistrito + " - "
-                              + (direccion.DireccionExacta ?? string.Empty)
-                      }).ToListAsync(cancellationToken);
+        return await (
+            from direccion in dbContext.Direcciones.AsNoTracking()
+            join distrito in dbContext.Distritos.AsNoTracking()
+                on direccion.DistritoID equals distrito.DistritoID
+            join canton in dbContext.Cantones.AsNoTracking()
+                on distrito.CantonID equals canton.CantonID
+            join provincia in dbContext.Provincias.AsNoTracking()
+                on canton.ProvinciaID equals provincia.ProvinciaID
+            where direccionIds.Contains(direccion.DireccionID)
+            orderby provincia.NombreProvincia,
+                canton.NombreCanton,
+                distrito.NombreDistrito,
+                direccion.DireccionID
+            select new DireccionOrdenServicioResponse
+            {
+                DireccionID = direccion.DireccionID,
+                Descripcion = provincia.NombreProvincia + ", "
+                    + canton.NombreCanton + ", "
+                    + distrito.NombreDistrito + " - "
+                    + (direccion.DireccionExacta ?? string.Empty)
+            }).ToListAsync(cancellationToken);
     }
 }

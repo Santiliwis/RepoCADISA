@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Link,
@@ -31,6 +32,10 @@ const navItems: NavItem[] = [
   { to: "/servicios", label: "Servicios", icon: "services", roles: gestion },
   { to: "/ordenes", label: "Órdenes", icon: "orders", roles: [...gestion, "Técnico"] },
   { to: "/agenda", label: "Agenda", icon: "calendar", roles: gestion },
+
+  // SPRINT 3: Agenda exclusiva del técnico.
+  { to: "/mi-agenda", label: "Mi agenda", icon: "calendar", roles: ["Técnico"] },
+
   { to: "/empleados", label: "Empleados", icon: "users", roles: gestion },
   { to: "/facturacion", label: "Facturación", icon: "orders", roles: ["Administrador"] },
 ];
@@ -48,6 +53,7 @@ const collapsedKey = "cadisa.sidebar.collapsed";
 function subscribeCompact(onChange: () => void) {
   const query = window.matchMedia?.(compactQuery);
   query?.addEventListener("change", onChange);
+
   return () => query?.removeEventListener("change", onChange);
 }
 
@@ -99,18 +105,23 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  // En Inicio la barra lateral empieza contraída (logo de la hoja e iconos), porque
-  // las tarjetas ya muestran las áreas. Se guarda la visita (location.key) en la que
-  // el usuario la expandió: al volver a Inicio en otra navegación, empieza contraída.
-  const [barraInicioExpandidaEn, setBarraInicioExpandidaEn] = useState<string | null>(null);
+
+  // En Inicio la barra lateral empieza contraída.
+  // Se guarda la navegación en la que fue expandida.
+  const [barraInicioExpandidaEn, setBarraInicioExpandidaEn] =
+    useState<string | null>(null);
+
   const [perfilAbierto, setPerfilAbierto] = useState(false);
   const perfilRef = useRef<HTMLDivElement>(null);
 
   const drawerOpen = compact && menuOpen;
   const currentPath = decodeURIComponent(location.pathname);
   const enInicio = currentPath === "/";
+
   const railCollapsed = !compact && (
-    enInicio ? barraInicioExpandidaEn !== location.key : collapsed
+    enInicio
+      ? barraInicioExpandidaEn !== location.key
+      : collapsed
   );
 
   useEffect(() => {
@@ -140,6 +151,7 @@ export function AppLayout() {
         setPerfilAbierto(false);
       }
     };
+
     const cerrarConEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setPerfilAbierto(false);
@@ -150,8 +162,15 @@ export function AppLayout() {
     window.addEventListener("keydown", cerrarConEscape);
 
     return () => {
-      document.removeEventListener("mousedown", cerrarAlTocarFuera);
-      window.removeEventListener("keydown", cerrarConEscape);
+      document.removeEventListener(
+        "mousedown",
+        cerrarAlTocarFuera
+      );
+
+      window.removeEventListener(
+        "keydown",
+        cerrarConEscape
+      );
     };
   }, [perfilAbierto]);
 
@@ -162,7 +181,9 @@ export function AppLayout() {
     }
 
     if (enInicio) {
-      setBarraInicioExpandidaEn(railCollapsed ? location.key : null);
+      setBarraInicioExpandidaEn(
+        railCollapsed ? location.key : null
+      );
       return;
     }
 
@@ -194,16 +215,16 @@ export function AppLayout() {
       );
     }
   }
+
   function linkClass({ isActive }: { isActive: boolean }) {
     return isActive ? "nav-link active" : "nav-link";
   }
 
-  const visibleItems =
-    navItems.filter(
-      (item) =>
-        !item.roles ||
-        item.roles.includes(session.role)
-    );
+  const visibleItems = navItems.filter(
+    (item) =>
+      !item.roles ||
+      item.roles.includes(session.role)
+  );
 
   return (
     <div
@@ -225,9 +246,7 @@ export function AppLayout() {
           className="brand"
           to="/"
           aria-label="CADISA, ir al inicio"
-          onClick={() =>
-            setMenuOpen(false)
-          }
+          onClick={() => setMenuOpen(false)}
         >
           <img
             className="brand-logo"
@@ -245,9 +264,7 @@ export function AppLayout() {
         <button
           type="button"
           className="icon-button sidebar-close"
-          onClick={() =>
-            setMenuOpen(false)
-          }
+          onClick={() => setMenuOpen(false)}
           aria-label="Cerrar menú"
         >
           <Icon name="close" />
@@ -268,9 +285,7 @@ export function AppLayout() {
                   ? item.label
                   : undefined
               }
-              onClick={() =>
-                setMenuOpen(false)
-              }
+              onClick={() => setMenuOpen(false)}
             >
               <Icon name={item.icon} />
 
@@ -291,9 +306,7 @@ export function AppLayout() {
                   ? "Estado del sistema"
                   : undefined
               }
-              onClick={() =>
-                setMenuOpen(false)
-              }
+              onClick={() => setMenuOpen(false)}
             >
               <Icon name="status" />
 
@@ -313,9 +326,7 @@ export function AppLayout() {
         <button
           type="button"
           className="sidebar-backdrop"
-          onClick={() =>
-            setMenuOpen(false)
-          }
+          onClick={() => setMenuOpen(false)}
           aria-label="Cerrar menú"
           tabIndex={-1}
         />
@@ -360,9 +371,7 @@ export function AppLayout() {
             <span>SGO-CADISA</span>
 
             <strong>
-              {pageTitle(
-                location.pathname
-              )}
+              {pageTitle(location.pathname)}
             </strong>
           </div>
 
@@ -370,7 +379,9 @@ export function AppLayout() {
             <button
               type="button"
               className="account-trigger"
-              onClick={() => setPerfilAbierto((abierto) => !abierto)}
+              onClick={() =>
+                setPerfilAbierto((abierto) => !abierto)
+              }
               aria-haspopup="menu"
               aria-expanded={perfilAbierto}
               aria-controls="menu-perfil"
@@ -383,7 +394,10 @@ export function AppLayout() {
                 {initials(session.name)}
               </span>
 
-              <span className="account-text" aria-hidden="true">
+              <span
+                className="account-text"
+                aria-hidden="true"
+              >
                 <strong>
                   {session.name}
                 </strong>
@@ -393,7 +407,10 @@ export function AppLayout() {
                 </small>
               </span>
 
-              <span className="account-chevron" aria-hidden="true">
+              <span
+                className="account-chevron"
+                aria-hidden="true"
+              >
                 ▾
               </span>
             </button>
@@ -408,7 +425,9 @@ export function AppLayout() {
                 <div className="account-dropdown-header">
                   <strong>{session.name}</strong>
                   <small>{session.email}</small>
-                  <span className="account-role">{session.role}</span>
+                  <span className="account-role">
+                    {session.role}
+                  </span>
                 </div>
 
                 <Link

@@ -1,3 +1,4 @@
+
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
 
@@ -16,6 +17,17 @@ public sealed class MostrarOrdenServicioLogica(
             empleadoId,
             cancellationToken);
     }
+
+    public Task<MiAgendaTecnicoResponse> ObtenerMiAgendaAsync(
+        int empleadoId,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default) =>
+        obtenerOrdenServicioAD.ObtenerMiAgendaAsync(
+            empleadoId,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
 
     public Task<DetalleSeguimientoOrdenServicioResponse?> ObtenerDetalleAsync(
         int ordenCompletaId,
