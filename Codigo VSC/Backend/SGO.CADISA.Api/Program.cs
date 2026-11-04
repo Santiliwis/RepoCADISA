@@ -1,3 +1,4 @@
+
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Security.Claims;
@@ -32,103 +33,173 @@ builder.Services.AddScoped<ExportarOrdenServicioLogica>();
 builder.Services.AddScoped<MostrarOrdenServicioLogica>();
 builder.Services.AddScoped<ModificarOrdenServicioLogica>();
 
+// SPRINT 3 - TAREA 2
+// Registrar la lógica de cambio de estado del técnico.
+builder.Services.AddScoped<CambiarEstadoOrdenTecnicoLogica>();
+
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
+
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
     {
-        if (context.HttpContext.Items.TryGetValue("TrackingId", out var trackingId))
+        if (context.HttpContext.Items.TryGetValue(
+            "TrackingId", out var trackingId))
         {
-            context.ProblemDetails.Extensions["trackingId"] = trackingId;
+            context.ProblemDetails.Extensions["trackingId"] =
+                trackingId;
         }
     };
 });
+
 builder.Services.AddOpenApi();
+
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
-builder.Services.AddScoped<ISystemStatusService, SystemStatusService>();
+    options.SerializerOptions.Converters.Add(
+        new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+
+builder.Services.AddScoped<
+    ISystemStatusService,
+    SystemStatusService>();
+
 builder.Services.AddScoped<IUsuarioLN, ComprobarUsuario>();
 builder.Services.AddScoped<CambiarContraseña>();
+
 builder.Services.AddInfrastructure(builder.Configuration);
+
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
     options.Cookie.Name = "cadisa-csrf";
     options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-        ? CookieSecurePolicy.None : CookieSecurePolicy.Always;
+
+    options.Cookie.SecurePolicy =
+        builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.None
+            : CookieSecurePolicy.Always;
 });
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+
+builder.Services.AddAuthentication(
+    CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.Cookie.Name = "cadisa-session";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.None : CookieSecurePolicy.Always;
+
+        options.Cookie.SecurePolicy =
+            builder.Environment.IsDevelopment()
+                ? CookieSecurePolicy.None
+                : CookieSecurePolicy.Always;
+
         options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
         options.SlidingExpiration = true;
+
         options.Events.OnRedirectToLogin = context =>
         {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.Response.StatusCode =
+                StatusCodes.Status401Unauthorized;
+
             return Task.CompletedTask;
         };
+
         options.Events.OnRedirectToAccessDenied = context =>
         {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            context.Response.StatusCode =
+                StatusCodes.Status403Forbidden;
+
             return Task.CompletedTask;
         };
+
         options.Events.OnValidatePrincipal = async context =>
         {
-            var idText = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            var db = context.HttpContext.RequestServices.GetRequiredService<CadisaDbContext>();
+            var idText = context.Principal?
+                .FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var db = context.HttpContext.RequestServices
+                .GetRequiredService<CadisaDbContext>();
+
             if (!int.TryParse(idText, out var id))
             {
                 context.RejectPrincipal();
                 return;
             }
 
-            var user = await db.Users.AsNoTracking().Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.Id == id, context.HttpContext.RequestAborted);
-            if (user is null || !await AuthenticationEndpoints.IsActiveAsync(db, user, context.HttpContext.RequestAborted))
+            var user = await db.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(
+                    u => u.Id == id,
+                    context.HttpContext.RequestAborted);
+
+            if (user is null ||
+                !await AuthenticationEndpoints.IsActiveAsync(
+                    db,
+                    user,
+                    context.HttpContext.RequestAborted))
             {
                 context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+                await context.HttpContext.SignOutAsync(
+                    CookieAuthenticationDefaults
+                        .AuthenticationScheme);
+
                 return;
             }
 
-            context.ReplacePrincipal(AuthenticationEndpoints.CreatePrincipal(user));
-            context.Properties.IssuedUtc = DateTimeOffset.UtcNow;
-            context.Properties.ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(15);
+            context.ReplacePrincipal(
+                AuthenticationEndpoints.CreatePrincipal(user));
+
+            context.Properties.IssuedUtc =
+                DateTimeOffset.UtcNow;
+
+            context.Properties.ExpiresUtc =
+                DateTimeOffset.UtcNow.AddMinutes(15);
+
             context.ShouldRenew = true;
         };
     });
+
 builder.Services.AddCadisaAuthorization();
+
 builder.Services.AddRateLimiter(options =>
 {
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 5,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0
-        }));
-    options.AddPolicy("password-reset", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 5,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0
-        }));
-});
-builder.Services.AddHealthChecks()
-    .AddCheck<CadisaDatabaseHealthCheck>("database", tags: ["ready"]);
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
 
-var frontendOrigin = builder.Configuration["Frontend:Origin"] ?? "http://localhost:5173";
+    options.AddPolicy("login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?
+                .ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("password-reset", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?
+                .ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
+builder.Services.AddHealthChecks()
+    .AddCheck<CadisaDatabaseHealthCheck>(
+        "database",
+        tags: ["ready"]);
+
+var frontendOrigin =
+    builder.Configuration["Frontend:Origin"]
+    ?? "http://localhost:5173";
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -150,33 +221,53 @@ app.Use(async (context, next) =>
 {
     await next();
 
-    if (context.Response.StatusCode == StatusCodes.Status403Forbidden
-        && context.Request.Path.StartsWithSegments("/api/ordenes", out var rest)
-        && rest.Value?.EndsWith("/exportar", StringComparison.OrdinalIgnoreCase) == true)
+    if (context.Response.StatusCode ==
+            StatusCodes.Status403Forbidden
+        && context.Request.Path.StartsWithSegments(
+            "/api/ordenes", out var rest)
+        && rest.Value?.EndsWith(
+            "/exportar",
+            StringComparison.OrdinalIgnoreCase) == true)
     {
         try
         {
-            using var scope = context.RequestServices.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<CadisaDbContext>();
+            using var scope =
+                context.RequestServices.CreateScope();
+
+            var db = scope.ServiceProvider
+                .GetRequiredService<CadisaDbContext>();
 
             int? userId = int.TryParse(
-                context.User.FindFirstValue(ClaimTypes.NameIdentifier),
-                out var id) ? id : null;
+                context.User.FindFirstValue(
+                    ClaimTypes.NameIdentifier),
+                out var id)
+                    ? id
+                    : null;
 
             db.SecurityAudits.Add(new SecurityAudit
             {
                 UserId = userId,
-                AttemptedEmail = context.User.FindFirstValue(ClaimTypes.Email),
+
+                AttemptedEmail =
+                    context.User.FindFirstValue(
+                        ClaimTypes.Email),
+
                 Event = userId is null
                     ? "ExportacionDenegadaNoAutenticado"
                     : "ExportacionDenegadaPermiso",
-                Detail = $"Ruta={context.Request.Path.Value};IP={context.Connection.RemoteIpAddress}"
+
+                Detail =
+                    $"Ruta={context.Request.Path.Value};" +
+                    $"IP={context.Connection.RemoteIpAddress}"
             });
-            await db.SaveChangesAsync(context.RequestAborted);
+
+            await db.SaveChangesAsync(
+                context.RequestAborted);
         }
         catch
         {
-            // Nunca rompemos la respuesta 403 por un fallo de auditoría
+            // No alterar la respuesta 403
+            // por fallos de auditoría.
         }
     }
 });
@@ -188,14 +279,21 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
-app.MapHealthChecks("/health/live", new HealthCheckOptions
-{
-    Predicate = _ => false
-}).AllowAnonymous();
-app.MapHealthChecks("/health/ready", new HealthCheckOptions
-{
-    Predicate = registration => registration.Tags.Contains("ready")
-}).AllowAnonymous();
+app.MapHealthChecks(
+    "/health/live",
+    new HealthCheckOptions
+    {
+        Predicate = _ => false
+    }).AllowAnonymous();
+
+app.MapHealthChecks(
+    "/health/ready",
+    new HealthCheckOptions
+    {
+        Predicate = registration =>
+            registration.Tags.Contains("ready")
+    }).AllowAnonymous();
+
 app.MapSystemEndpoints();
 app.MapClientesEndpoints();
 app.MapCatalogosEndpoints();
@@ -204,14 +302,18 @@ app.MapAuthenticationEndpoints();
 app.MapServiciosEndpoints();
 app.MapOrdenesEndpoints();
 
-// Aquí dejamos todas las rutas unidas
 app.MapAgendaEndpoints();
 app.MapEmpleadosEndpoints();
 app.MapFacturacionEndpoints();
 
-await AuthenticationEndpoints.BootstrapAdminAsync(app.Services, app.Configuration, app.Environment);
+await AuthenticationEndpoints.BootstrapAdminAsync(
+    app.Services,
+    app.Configuration,
+    app.Environment);
 
-SmtpEmailService.AdvertirSiNoConfigurado(app.Configuration, app.Logger);
+SmtpEmailService.AdvertirSiNoConfigurado(
+    app.Configuration,
+    app.Logger);
 
 app.Run();
 

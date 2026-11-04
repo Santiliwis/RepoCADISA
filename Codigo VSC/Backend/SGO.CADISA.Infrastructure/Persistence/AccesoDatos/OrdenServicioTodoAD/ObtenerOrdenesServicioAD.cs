@@ -159,10 +159,26 @@ public sealed class ObtenerOrdenesServicioAD(
         int tamanoPagina,
         CancellationToken cancellationToken = default)
     {
-        var asignadas = dbContext.OrdenesCompletas.AsNoTracking()
-            .Where(orden => dbContext.TechnicianOrders.Any(
-                asignacion => asignacion.OrderId == orden.OrdenCompletaID
-                    && asignacion.EmployeeId == empleadoId));
+        
+var asignadas = dbContext.OrdenesCompletas
+    .AsNoTracking()
+    .Where(orden =>
+        // Únicamente órdenes del técnico autenticado.
+        dbContext.TechnicianOrders.Any(asignacion =>
+            asignacion.OrderId == orden.OrdenCompletaID
+            && asignacion.EmployeeId == empleadoId)
+
+        // Únicamente estados activos de trabajo.
+        && dbContext.Estados.Any(estado =>
+            estado.EstadoID == orden.EstadoID
+            && estado.CategoriaEstadoID == 4
+            && (
+                estado.NombreEstado == "Asignada"
+                || estado.NombreEstado == "En Proceso"
+            )
+        )
+    );
+
 
         var total = await asignadas.CountAsync(cancellationToken);
 

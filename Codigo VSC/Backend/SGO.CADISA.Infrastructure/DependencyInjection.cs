@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -22,7 +23,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("CadisaDb")
+        var connectionString =
+            configuration.GetConnectionString("CadisaDb")
             ?? DefaultLocalConnection;
 
         services.AddDbContext<CadisaDbContext>(
@@ -39,25 +41,50 @@ public static class DependencyInjection
         services.AddScoped<IClienteCatalogosAD, ClienteCatalogosAD>();
         services.AddScoped<IActualizarServicioAD, ActualizarServicioAD>();
         services.AddScoped<IUsuarioAD, UsuarioAD>();
-        services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+
+        services.AddScoped<
+            IPasswordHasher<Usuario>,
+            PasswordHasher<Usuario>>();
+
         services.AddScoped<IEmailService, SmtpEmailService>();
         services.AddScoped<IEstadoAD, EstadoAD>();
         services.AddScoped<ICrearOrdenServicioAD, CrearOrdenServicioAD>();
 
-        services.AddScoped<IExportarOrdenServicioAD, ExportarOrdenServicioAD>();
-        // PDF de órdenes desde la plantilla HTML; QuestPDF queda como respaldo sin navegador.
-        services.AddSingleton<QuestPdfOrdenGenerator>();
-        services.AddSingleton<IOrdenPdfGenerator, HtmlOrdenPdfGenerator>();
+        services.AddScoped<
+            IExportarOrdenServicioAD,
+            ExportarOrdenServicioAD>();
 
-        services.AddScoped<IObtenerOrdenServicioAD, ObtenerOrdenesServicioAD>();
-        services.AddScoped<IActualizarOrdenServicioAD, ActualizarOrdenServicioAD>();
-        
+        // PDF de órdenes desde la plantilla HTML;
+        // QuestPDF queda como respaldo sin navegador.
+        services.AddSingleton<QuestPdfOrdenGenerator>();
+
+        services.AddSingleton<
+            IOrdenPdfGenerator,
+            HtmlOrdenPdfGenerator>();
+
+        services.AddScoped<
+            IObtenerOrdenServicioAD,
+            ObtenerOrdenesServicioAD>();
+
+        services.AddScoped<
+            IActualizarOrdenServicioAD,
+            ActualizarOrdenServicioAD>();
+
+        // SPRINT 3 - TAREA 2
+        // Acceso a datos para actualizar el estado
+        // de las órdenes asignadas al técnico.
+        services.AddScoped<
+            ICambiarEstadoOrdenTecnicoAD,
+            CambiarEstadoOrdenTecnicoAD>();
+
         services.AddScoped<IAgendaService, AgendaService>();
 
         services.AddScoped<IGenerarFacturaAD, GenerarFacturaAD>();
         services.AddScoped<IRegistrarPagoAD, RegistrarPagoAD>();
-        
-        services.AddScoped<IConsultarFacturacionAD, ConsultarFacturacionAD>();
+
+        services.AddScoped<
+            IConsultarFacturacionAD,
+            ConsultarFacturacionAD>();
 
         return services;
     }
