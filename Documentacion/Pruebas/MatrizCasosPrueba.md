@@ -55,6 +55,12 @@ Reporte automático vigente: [Reportes/Reporte-2026-10-29.md](Reportes/Reporte-2
 | CP-CLI-04 | RM-02-01 | Cédula, teléfono o correo con formato inválido (negativo) | Auto | 400 con el campo que falla. | Auto ✔ |
 | CP-CLI-05 | RM-02-02 | Actualizar el expediente; la identificación no se puede editar | Manual | Campo deshabilitado; los cambios se guardan. | Pendiente |
 | CP-CLI-06 | RQNF-005 | Búsqueda con 10 001 clientes | Script | p95 ≤ 3 s. | Manual ✔ (2026-10-21, RQNF-005) |
+| CP-RSP-01 | HU-RespaldosBaseDatos | Respaldo completo verificado, con retención y copia mensual | Script | Archivo `.bak` verificado, fila `Correcto`, archivos vencidos eliminados. | Manual ✔ (2026-11-04, desarrollo) |
+| CP-RSP-02 | HU-RespaldosBaseDatos | Respaldo con base inexistente (negativo) | Script | Fila `Fallo`, código de salida 1, sin archivo parcial. | Manual ✔ (2026-11-04, desarrollo) |
+| CP-RSP-03 | HU-RespaldosBaseDatos | Revisión mensual y prueba de restauración en producción | Manual | `CUMPLE` cada mes; restauración trimestral exitosa. | Pendiente de servidor de producción |
+| CP-RST-01 | HU-RestauracionRpoRto | Simulacro de restauración con RPO ≤ 24 h y RTO ≤ 4 h | Script | Base restaurada, `CHECKDB` limpio, tablas iguales, tiempos en `simulacros.csv`, `CUMPLE`. | Manual ✔ (2026-11-04, desarrollo: total 1,5 s) |
+| CP-RST-02 | HU-RestauracionRpoRto | Respaldo de más de 24 h o RTO excedido (negativo) | Script | `NO CUMPLE` con el motivo. | Manual ✔ (2026-11-04, desarrollo) |
+| CP-RST-03 | HU-RestauracionRpoRto | Simulacro trimestral con respaldo real de producción | Manual | `Revisar-Simulacros.ps1` con `CUMPLE` por trimestre. | Pendiente de servidor de producción |
 
 ### Servicios (RM-03)
 
