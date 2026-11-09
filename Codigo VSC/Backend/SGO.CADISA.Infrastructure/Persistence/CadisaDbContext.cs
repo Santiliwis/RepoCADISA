@@ -36,6 +36,10 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
 
     public DbSet<TechnicianOrderHistory> TechnicianOrderHistory => Set<TechnicianOrderHistory>();
 
+    // RM-03-03: observaciones y fotografías de órdenes.
+    public DbSet<ObservacionOrden> OrderObservations => Set<ObservacionOrden>();
+    public DbSet<FotoObservacionOrden> ObservationPhotos => Set<FotoObservacionOrden>();
+
     public DbSet<Factura> Facturas => Set<Factura>();
     public DbSet<FacturaDetalle> FacturaDetalles => Set<FacturaDetalle>();
 
@@ -209,6 +213,39 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(history => history.Reason).HasColumnName("Motivo");
             entity.Property(history => history.UserId).HasColumnName("UsuarioID");
             entity.Property(history => history.ChangedAtUtc).HasColumnName("FechaCambioUtc");
+        });
+
+        // RM-03-03: observaciones del servicio.
+        modelBuilder.Entity<ObservacionOrden>(entity =>
+        {
+            entity.ToTable("ObservacionOrden");
+            entity.HasKey(o => o.Id);
+            entity.Property(o => o.Id).HasColumnName("ObservacionOrdenID");
+            entity.Property(o => o.OrdenCompletaId).HasColumnName("OrdenCompletaID");
+            entity.Property(o => o.EmpleadoId).HasColumnName("EmpleadoID");
+            entity.Property(o => o.UsuarioId).HasColumnName("UsuarioID");
+            entity.Property(o => o.Texto).HasMaxLength(3000).IsRequired();
+            entity.Property(o => o.FechaObservacion).HasColumnType("date");
+            entity.Property(o => o.FechaRegistroUtc).HasColumnType("datetime2(7)")
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+
+            entity.HasMany(o => o.Fotos)
+                .WithOne()
+                .HasForeignKey(f => f.ObservacionOrdenId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // RM-03-03: fotografías privadas almacenadas en SQL Server.
+        modelBuilder.Entity<FotoObservacionOrden>(entity =>
+        {
+            entity.ToTable("FotoObservacionOrden");
+            entity.HasKey(f => f.Id);
+            entity.Property(f => f.Id).HasColumnName("FotoObservacionOrdenID");
+            entity.Property(f => f.ObservacionOrdenId).HasColumnName("ObservacionOrdenID");
+            entity.Property(f => f.NombreArchivo).HasMaxLength(255).IsRequired();
+            entity.Property(f => f.TipoContenido).HasMaxLength(30)
+                .IsUnicode(false).IsRequired();
+            entity.Property(f => f.Contenido).HasColumnType("varbinary(max)").IsRequired();
         });
 
         modelBuilder.Entity<Factura>(entity =>

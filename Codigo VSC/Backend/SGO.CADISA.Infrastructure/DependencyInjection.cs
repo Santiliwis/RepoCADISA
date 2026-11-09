@@ -70,12 +70,13 @@ public static class DependencyInjection
             IActualizarOrdenServicioAD,
             ActualizarOrdenServicioAD>();
 
-        // SPRINT 3 - TAREA 2
-        // Acceso a datos para actualizar el estado
-        // de las órdenes asignadas al técnico.
         services.AddScoped<
             ICambiarEstadoOrdenTecnicoAD,
             CambiarEstadoOrdenTecnicoAD>();
+
+        services.AddScoped<
+            IObservacionOrdenAD,
+            ObservacionOrdenAD>();
 
         services.AddScoped<IAgendaService, AgendaService>();
 

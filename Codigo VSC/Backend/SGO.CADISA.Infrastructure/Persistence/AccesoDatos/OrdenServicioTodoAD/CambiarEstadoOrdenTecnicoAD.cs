@@ -1,4 +1,3 @@
-
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.InterfazAD;
@@ -160,6 +159,35 @@ public sealed class CambiarEstadoOrdenTecnicoAD(
             return respuesta;
         }
 
+
+        // RM-03-03: para finalizar, el técnico debe haber registrado
+        // al menos una observación con una fotografía en esta orden.
+        // Se valida en el servidor, dentro de la transacción de cambio
+        // de estado, para que no pueda omitirse desde otra interfaz.
+        if (string.Equals(
+            estadoSolicitado,
+            "Finalizada",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            bool tieneEvidencia = await dbContext.OrderObservations
+                .AsNoTracking()
+                .AnyAsync(observacion =>
+                    observacion.OrdenCompletaId == ordenCompletaId &&
+                    observacion.EmpleadoId == empleadoId.Value &&
+                    observacion.Fotos.Any(),
+                    cancellationToken);
+
+            if (!tieneEvidencia)
+            {
+                respuesta.Exitoso = false;
+                respuesta.Resultado =
+                    ResultadoCambioEstadoOrdenTecnico.Conflicto;
+                respuesta.Mensaje =
+                    "Para finalizar la orden, registre al menos una " +
+                    "observación con una fotografía.";
+                return respuesta;
+            }
+        }
 
         // Un técnico no puede tener dos órdenes En Proceso.
 

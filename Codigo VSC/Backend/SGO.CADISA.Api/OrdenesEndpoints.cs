@@ -1,5 +1,3 @@
-
-
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -200,6 +198,224 @@ public static class OrdenesEndpoints
         // ============================================
         // FIN DE LA NUEVA FUNCIONALIDAD
         // ============================================
+
+        // ============================================
+        // SPRINT 3 - RM-03-03
+        // OBSERVACIONES Y EVIDENCIAS DEL TECNICO
+        // ============================================
+
+        // Historial de observaciones de la orden asignada.
+        lectura.MapGet(
+            "/{ordenCompletaId:int}/observaciones",
+            async Task<IResult> (
+                int ordenCompletaId,
+                ClaimsPrincipal principal,
+                IObservacionOrdenAD observaciones,
+                CancellationToken cancellationToken) =>
+            {
+                if (!ObtenerUsuarioId(principal, out var usuarioId))
+                    return Results.Forbid();
+
+                var historial = await observaciones.ListarAsync(
+                    ordenCompletaId, usuarioId, cancellationToken);
+
+                return historial is null
+                    ? Results.Forbid()
+                    : Results.Ok(historial);
+            })
+            .RequireAuthorization(CadisaPolicies.TechnicianOnly);
+
+        // Guardar texto, fecha y fotografias opcionales en una sola operacion.
+        lectura.MapPost(
+            "/{ordenCompletaId:int}/observaciones",
+            async Task<IResult> (
+                int ordenCompletaId,
+                ClaimsPrincipal principal,
+                IObservacionOrdenAD observaciones,
+                HttpContext httpContext,
+                IAntiforgery antiforgery,
+                CancellationToken cancellationToken) =>
+            {
+                if (!await antiforgery.IsRequestValidAsync(httpContext))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "El token de seguridad no es válido."
+                    });
+                }
+
+                if (!ObtenerUsuarioId(principal, out var usuarioId))
+                    return Results.Forbid();
+
+                if (!httpContext.Request.HasFormContentType ||
+                    !httpContext.Request.ContentType!.StartsWith(
+                        "multipart/form-data",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "Envíe los datos como multipart/form-data."
+                    });
+                }
+
+                IFormCollection formulario;
+                try
+                {
+                    formulario = await httpContext.Request.ReadFormAsync(
+                        cancellationToken);
+                }
+                catch (InvalidDataException)
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "No se pudo procesar el formulario o los archivos adjuntos. " +
+                                  "Formatos permitidos: JPG, JPEG, PNG y WEBP; " +
+                                  "máximo 5 MB por fotografía."
+                    });
+                }
+
+                string texto = formulario["texto"].ToString().Trim();
+                string fechaTexto = formulario["fechaObservacion"].ToString();
+
+                if (texto.Length is 0 or > 3000)
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "La observación debe contener entre 1 y 3000 caracteres."
+                    });
+                }
+
+                if (!DateOnly.TryParseExact(
+                        fechaTexto,
+                        "yyyy-MM-dd",
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.None,
+                        out var fechaObservacion))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "Indique una fecha válida con formato AAAA-MM-DD."
+                    });
+                }
+
+                const long tamanoMaximo = 5L * 1024 * 1024;
+                const int maximoFotografias = 5;
+
+                if (formulario.Files.Count > maximoFotografias)
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "Se permiten hasta 5 fotografías por observación."
+                    });
+                }
+
+                var fotografias = new List<FotoObservacionOrden>();
+
+                foreach (var archivo in formulario.Files)
+                {
+                    string extension = Path.GetExtension(archivo.FileName)
+                        .ToLowerInvariant();
+                    string tipo = archivo.ContentType.ToLowerInvariant();
+
+                    bool formatoPermitido = extension switch
+                    {
+                        ".jpg" or ".jpeg" => tipo == "image/jpeg",
+                        ".png" => tipo == "image/png",
+                        ".webp" => tipo == "image/webp",
+                        _ => false
+                    };
+
+                    if (archivo.Name != "fotografias" ||
+                        !formatoPermitido ||
+                        archivo.Length is <= 0 or > tamanoMaximo ||
+                        Path.GetFileName(archivo.FileName).Length > 255)
+                    {
+                        return Results.BadRequest(new
+                        {
+                            mensaje = "Fotografía no permitida. Formatos: JPG, JPEG, " +
+                                      "PNG y WEBP; tamaño máximo: 5 MB por archivo."
+                        });
+                    }
+
+                    await using var contenido = new MemoryStream();
+                    await archivo.CopyToAsync(contenido, cancellationToken);
+
+                    fotografias.Add(new FotoObservacionOrden
+                    {
+                        NombreArchivo = archivo.FileName,
+                        TipoContenido = tipo,
+                        Contenido = contenido.ToArray()
+                    });
+                }
+
+                try
+                {
+                    // El acceso a datos comprueba que la orden está asignada
+                    // y valida las firmas reales de los archivos antes de guardar.
+                    var resultado = await observaciones.RegistrarAsync(
+                        ordenCompletaId,
+                        usuarioId,
+                        texto,
+                        fechaObservacion,
+                        fotografias,
+                        cancellationToken);
+
+                    return resultado is null
+                        ? Results.Forbid()
+                        : Results.Created(
+                            $"/api/ordenes/{ordenCompletaId}/observaciones",
+                            resultado);
+                }
+                catch (ArgumentException exception)
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = exception.Message
+                    });
+                }
+            })
+            .RequireAuthorization(CadisaPolicies.TechnicianOnly);
+
+        // Fotografias privadas; cada descarga verifica la asignacion.
+        lectura.MapGet(
+            "/{ordenCompletaId:int}/observaciones/fotos/{fotoId:int}",
+            async Task<IResult> (
+                int ordenCompletaId,
+                int fotoId,
+                ClaimsPrincipal principal,
+                IObservacionOrdenAD observaciones,
+                CancellationToken cancellationToken) =>
+            {
+                if (!ObtenerUsuarioId(principal, out var usuarioId))
+                    return Results.Forbid();
+
+                var foto = await observaciones.ObtenerFotoAsync(
+                    ordenCompletaId,
+                    fotoId,
+                    usuarioId,
+                    cancellationToken);
+
+                if (foto is null)
+                    return Results.NotFound(new
+                    {
+                        mensaje = "Fotografía no encontrada o sin acceso."
+                    });
+
+                if (foto.TipoContenido is not (
+                        "image/jpeg" or "image/png" or "image/webp"))
+                {
+                    return Results.BadRequest(new
+                    {
+                        mensaje = "La fotografía almacenada tiene un tipo no permitido."
+                    });
+                }
+
+                return Results.File(
+                    foto.Contenido,
+                    contentType: foto.TipoContenido,
+                    enableRangeProcessing: false);
+            })
+            .RequireAuthorization(CadisaPolicies.TechnicianOnly);
 
         // Estados de las órdenes.
         lectura.MapGet(
@@ -627,6 +843,15 @@ public static class OrdenesEndpoints
             });
     }
 
+    private static bool ObtenerUsuarioId(
+        ClaimsPrincipal principal,
+        out int usuarioId) =>
+        int.TryParse(
+            principal.FindFirstValue(ClaimTypes.NameIdentifier),
+            NumberStyles.None,
+            CultureInfo.InvariantCulture,
+            out usuarioId);
+
     private static bool PaginaValida(
         ObtenerOrdenServicioRequest request) =>
         request.Pagina > 0
@@ -661,3 +886,4 @@ public static class OrdenesEndpoints
         return (empleadoId is null, empleadoId);
     }
 }
+
