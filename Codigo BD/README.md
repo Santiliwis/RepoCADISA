@@ -11,6 +11,7 @@ Cómo crear y actualizar la base: sección 2 de [GUIA_INICIO.md](../GUIA_INICIO.
 | `3-Opcionales` | Reparaciones que solo se usan si aparece el problema que corrigen. | Sí. |
 | `4-Historico` | Scripts antiguos que no forman parte de la instalación. Se conservan como referencia. | No ejecutar. |
 | `Pruebas` | Datos ficticios para demostración y para las mediciones de RQNF-005 y RQNF-006. | Solo en bases de desarrollo o desechables. |
+| `Respaldos` | Respaldo diario automático, retención, revisión mensual y simulacro trimestral de restauración (RPO 24 h, RTO 4 h). Ver [HU-RespaldosBaseDatos.md](../Documentacion/Requisitos/HU-RespaldosBaseDatos.md) y [HU-RestauracionRpoRto.md](../Documentacion/Requisitos/HU-RestauracionRpoRto.md). | Respaldar: a diario por tarea programada. Revisar: cada mes. Simulacro: cada trimestre. |
 
 ## 2-Actualizaciones
 
