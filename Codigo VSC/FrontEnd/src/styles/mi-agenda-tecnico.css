@@ -1,3 +1,8 @@
+
+/* ==========================================
+   SPRINT 3 - AGENDA DEL TÉCNICO
+   ========================================== */
+
 .mi-agenda-page {
   max-width: 1140px;
 }
@@ -166,6 +171,146 @@
   margin: 0;
 }
 
+/* ==========================================
+   SPRINT 3 - TAREA 2
+   CAMBIAR ESTADO DEL TRABAJO
+   ========================================== */
+
+.tecnico-estado-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tecnico-estado-section h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.tecnico-estado-actual {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tecnico-estado-actual strong {
+  color: var(--text, inherit);
+}
+
+.tecnico-accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 360px;
+  min-height: 46px;
+  padding: 12px 18px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.tecnico-accion:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   FORMULARIO DE REPROGRAMACIÓN
+   ========================================== */
+
+.tecnico-reprogramacion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.tecnico-reprogramacion h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tecnico-reprogramacion p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tecnico-reprogramacion label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tecnico-motivo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.tecnico-motivo:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.tecnico-motivo:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.tecnico-acciones-formulario {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.tecnico-acciones-formulario button {
+  min-height: 44px;
+}
+
+.tecnico-acciones-formulario button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   MENSAJE DE CONFIRMACIÓN
+   ========================================== */
+
+.tecnico-success {
+  padding: 14px 16px;
+  border: 1px solid #86b89a;
+  border-radius: 8px;
+  background: #edf8f0;
+  color: #176239;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   DISEÑO RESPONSIVO PARA CELULARES
+   ========================================== */
+
 @media (max-width: 600px) {
   .tecnico-cards {
     grid-template-columns: 1fr;
@@ -191,5 +336,42 @@
 
   .tecnico-pagination .secondary-button {
     min-height: 44px;
+  }
+
+  /* Nuevos controles del Sprint 3 */
+
+  .tecnico-estado-section {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .tecnico-estado-section h2 {
+    font-size: 17px;
+  }
+
+  .tecnico-accion {
+    max-width: none;
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .tecnico-reprogramacion {
+    box-sizing: border-box;
+    padding: 14px;
+  }
+
+  .tecnico-motivo {
+    min-height: 120px;
+    font-size: 16px;
+  }
+
+  .tecnico-acciones-formulario {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tecnico-acciones-formulario button {
+    width: 100%;
+    min-height: 48px;
   }
 }

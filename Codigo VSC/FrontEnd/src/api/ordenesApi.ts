@@ -1,4 +1,3 @@
-
 import { getCsrfToken } from "./authApi";
 
 export type CrearOrdenServicioDetalleRequest = {
@@ -157,6 +156,9 @@ export type DocumentoOrdenServicio = {
   fechaRegistro: string;
 };
 
+// SPRINT 3 - TAREA 1
+// Agenda del técnico.
+
 export type MiOrdenTecnico = {
   ordenCompletaID: number;
   numeroOrden: string;
@@ -186,7 +188,8 @@ export type DetalleSeguimientoOrdenServicio =
     documentos: DocumentoOrdenServicio[];
   };
 
-// RM-05-01: Tipos para asignar técnico
+// RM-05-01: Asignar técnico.
+
 export type AsignarTecnicoRequest = {
   tecnicoId: number;
   motivo?: string | null;
@@ -203,11 +206,72 @@ export type AsignarTecnicoResponse = {
   tecnicoAnterior: string | null;
 };
 
-// RM-05-01: Tipo para el dropdown de técnicos
 export type TecnicoDisponible = {
   empleadoId: number;
   nombre: string;
 };
+
+// ==========================================
+// SPRINT 3 - TAREA 2
+// ACTUALIZAR ESTADO DE ORDEN DEL TÉCNICO
+// ==========================================
+
+export type EstadoOrdenTecnico =
+  | "Asignada"
+  | "En proceso"
+  | "Finalizada"
+  | "Reprogramada";
+
+export type CambiarEstadoOrdenTecnicoRequest = {
+  estado: EstadoOrdenTecnico;
+  motivo?: string | null;
+};
+
+export type ResultadoCambioEstadoOrdenTecnico =
+  | "actualizada"
+  | "ordenNoEncontrada"
+  | "transicionInvalida"
+  | "motivoRequerido"
+  | "estadoNoConfigurado"
+  | "conflicto";
+
+export type CambiarEstadoOrdenTecnicoResponse = {
+  exitoso: boolean;
+  resultado: ResultadoCambioEstadoOrdenTecnico;
+  mensaje: string;
+  ordenCompletaID: number;
+  numeroOrden: string;
+  estadoAnterior: string | null;
+  estadoNuevo: string | null;
+  fechaCambioUtc: string | null;
+  usuarioID: number | null;
+  motivo: string | null;
+  siguientesEstadosPermitidos: string[];
+  pendienteDeOperaciones: boolean;
+};
+
+// Permite mostrar los estados siguientes
+// cuando el backend rechaza una transición.
+
+export class CambioEstadoTecnicoError extends Error {
+  readonly status: number;
+  readonly detalle: CambiarEstadoOrdenTecnicoResponse | null;
+
+  constructor(
+    mensaje: string,
+    status: number,
+    detalle: CambiarEstadoOrdenTecnicoResponse | null
+  ) {
+    super(mensaje);
+    this.name = "CambioEstadoTecnicoError";
+    this.status = status;
+    this.detalle = detalle;
+  }
+}
+
+// ==========================================
+// FIN TIPOS SPRINT 3 - TAREA 2
+// ==========================================
 
 type ApiErrorResponse = {
   mensaje?: string;
@@ -253,6 +317,8 @@ async function leerRespuesta<T>(
 
   return datos as T;
 }
+
+// Obtener órdenes de servicio.
 
 export async function obtenerOrdenesServicio(
   pagina = 1,
@@ -315,9 +381,9 @@ export async function obtenerOrdenesServicio(
   );
 }
 
-// SPRINT 3: AGENDA DEL TÉCNICO
-// La API identifica al empleado mediante su sesión.
-// No se envía tecnicoId desde el frontend.
+// SPRINT 3 - TAREA 1
+// Obtener las órdenes asignadas al técnico.
+
 export async function obtenerMiAgendaTecnico(
   pagina = 1,
   tamanoPagina = 10
@@ -338,9 +404,9 @@ export async function obtenerMiAgendaTecnico(
   );
 }
 
-// SPRINT 3: DETALLE DE ORDEN
-// El backend comprueba que la orden pertenezca
-// al técnico antes de devolver la información.
+// SPRINT 3 - TAREA 1
+// Consultar el detalle de una orden.
+
 export async function obtenerDetalleSeguimientoOrden(
   ordenId: number
 ): Promise<DetalleSeguimientoOrdenServicio> {
@@ -355,7 +421,87 @@ export async function obtenerDetalleSeguimientoOrden(
   );
 }
 
-// RM-05-01: Asignar o reasignar técnico a una orden
+// ==========================================
+// SPRINT 3 - TAREA 2
+// CAMBIAR ESTADO DE LA ORDEN
+// ==========================================
+
+export async function cambiarEstadoOrdenTecnico(
+  ordenCompletaId: number,
+  request: CambiarEstadoOrdenTecnicoRequest
+): Promise<CambiarEstadoOrdenTecnicoResponse> {
+  if (!Number.isSafeInteger(ordenCompletaId) ||
+      ordenCompletaId <= 0) {
+    throw new Error("El identificador de la orden no es válido.");
+  }
+
+  // Obtener token antifalsificación.
+  const csrfToken = await getCsrfToken();
+
+  // Solicitar el cambio al servidor.
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenCompletaId}/estado-tecnico`,
+    {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({
+        estado: request.estado,
+        motivo: request.motivo?.trim() || null,
+      }),
+    }
+  );
+
+  const datos: unknown = await response
+    .json()
+    .catch(() => null);
+
+  if (!response.ok) {
+    const problema = datos as
+      | Partial<CambiarEstadoOrdenTecnicoResponse>
+      | null;
+
+    const errorGeneral = datos as ApiErrorResponse | null;
+
+    let mensaje =
+      problema?.mensaje ??
+      errorGeneral?.message ??
+      errorGeneral?.detail ??
+      "No fue posible actualizar el estado de la orden.";
+
+    // Si el servidor devuelve las transiciones
+    // permitidas, se muestran al técnico.
+    if (
+      problema?.siguientesEstadosPermitidos?.length &&
+      !mensaje.toLowerCase().includes("transiciones permitidas")
+    ) {
+      mensaje +=
+        " Estados permitidos: " +
+        problema.siguientesEstadosPermitidos.join(", ") +
+        ".";
+    }
+
+    throw new CambioEstadoTecnicoError(
+      mensaje,
+      response.status,
+      problema?.resultado
+        ? datos as CambiarEstadoOrdenTecnicoResponse
+        : null
+    );
+  }
+
+  return datos as CambiarEstadoOrdenTecnicoResponse;
+}
+
+// ==========================================
+// FIN DE LA NUEVA FUNCIONALIDAD
+// ==========================================
+
+// RM-05-01: Asignar o reasignar técnico.
+
 export async function asignarTecnico(
   ordenCompletaId: number,
   request: AsignarTecnicoRequest
@@ -399,7 +545,8 @@ export async function asignarTecnico(
   return datos as AsignarTecnicoResponse;
 }
 
-// RM-05-01: Obtener técnicos activos
+// RM-05-01: Obtener técnicos activos.
+
 export async function obtenerTecnicosActivos():
   Promise<TecnicoDisponible[]> {
   const response = await fetch(
@@ -414,7 +561,8 @@ export async function obtenerTecnicosActivos():
   return response.json();
 }
 
-// Estados reales de las órdenes
+// Consultar estados reales de las órdenes.
+
 export async function obtenerEstadosOrden():
   Promise<string[]> {
   const response = await fetch(
@@ -428,6 +576,8 @@ export async function obtenerEstadosOrden():
 
   return response.json();
 }
+
+// Crear una orden de servicio.
 
 export async function crearOrdenServicio(
   orden: CrearOrdenServicioRequest
@@ -455,8 +605,7 @@ export async function crearOrdenServicio(
     | null;
 
   if (!response.ok) {
-    const errorDatos =
-      datos as ApiErrorResponse | null;
+    const errorDatos = datos as ApiErrorResponse | null;
 
     const mensaje =
       errorDatos?.mensaje ??
@@ -476,6 +625,8 @@ export async function crearOrdenServicio(
 
   return datos as CrearOrdenServicioResponse;
 }
+
+// Buscar una orden por número.
 
 export async function buscarOrdenServicio(
   numeroOrden: string
@@ -509,6 +660,8 @@ export async function buscarOrdenServicio(
 
   return datos as OrdenServicioDetalle;
 }
+
+// Modificar orden de servicio.
 
 export async function actualizarOrdenServicio(
   ordenId: number,
@@ -563,6 +716,8 @@ export async function actualizarOrdenServicio(
   return datos as ActualizarOrdenServicioResponse;
 }
 
+// Obtener servicios activos.
+
 export async function obtenerServiciosActivos():
   Promise<ServicioActivo[]> {
   const response = await fetch(
@@ -601,6 +756,8 @@ export async function obtenerServiciosActivos():
   return datos as ServicioActivo[];
 }
 
+// Obtener una orden para exportación.
+
 export async function obtenerOrden(
   id: number | string
 ): Promise<OrdenResumen> {
@@ -625,6 +782,8 @@ export async function obtenerOrden(
 
   return response.json();
 }
+
+// Descargar PDF de la orden.
 
 export async function descargarPdfOrden(
   id: number | string,
@@ -661,4 +820,129 @@ export async function descargarPdfOrden(
   a.remove();
 
   URL.revokeObjectURL(url);
+}
+
+// ==========================================
+// SPRINT 3 - RM-03-03
+// OBSERVACIONES Y EVIDENCIAS DEL TÉCNICO
+// ==========================================
+
+export type FotoObservacionOrdenResponse = {
+  id: number;
+  nombre: string;
+  url: string;
+};
+
+export type ObservacionOrdenResponse = {
+  id: number;
+  texto: string;
+  autor: string;
+  fechaObservacion: string;
+  fechaRegistroUtc: string;
+  fotografias: FotoObservacionOrdenResponse[];
+};
+
+export type CrearObservacionOrdenRequest = {
+  texto: string;
+  fechaObservacion: string; // yyyy-MM-dd
+  fotografias: File[];
+};
+
+export const TAMANO_MAXIMO_FOTOGRAFIA = 5 * 1024 * 1024;
+export const MAXIMO_FOTOGRAFIAS_OBSERVACION = 5;
+export const FORMATOS_FOTOGRAFIA = "JPG, JPEG, PNG y WEBP";
+
+// Devuelve el problema sin alterar el texto ni los archivos seleccionados.
+export function validarFotografiasObservacion(
+  fotografias: readonly File[]
+): string | null {
+  if (fotografias.length > MAXIMO_FOTOGRAFIAS_OBSERVACION) {
+    return `Puede adjuntar hasta ${MAXIMO_FOTOGRAFIAS_OBSERVACION} fotografías.`;
+  }
+
+  for (const foto of fotografias) {
+    const extension = foto.name.split(".").pop()?.toLowerCase() ?? "";
+    const tipo = foto.type.toLowerCase();
+    const permitido =
+      ((extension === "jpg" || extension === "jpeg") && tipo === "image/jpeg") ||
+      (extension === "png" && tipo === "image/png") ||
+      (extension === "webp" && tipo === "image/webp");
+
+    if (!permitido || foto.size <= 0 || foto.size > TAMANO_MAXIMO_FOTOGRAFIA) {
+      return `Archivo no permitido: ${foto.name}. Formatos aceptados: ${FORMATOS_FOTOGRAFIA}; tamaño máximo: 5 MB por fotografía.`;
+    }
+  }
+
+  return null;
+}
+
+// Consultar el historial de observaciones de la orden asignada.
+export async function obtenerObservacionesOrden(
+  ordenCompletaId: number
+): Promise<ObservacionOrdenResponse[]> {
+  if (!Number.isSafeInteger(ordenCompletaId) || ordenCompletaId <= 0) {
+    throw new Error("El identificador de la orden no es válido.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenCompletaId}/observaciones`,
+    { credentials: "same-origin" }
+  );
+
+  return leerRespuesta<ObservacionOrdenResponse[]>(
+    response,
+    "No fue posible consultar las observaciones de la orden."
+  );
+}
+
+// Guardar observación con fotografías opcionales en una sola solicitud.
+export async function registrarObservacionOrden(
+  ordenCompletaId: number,
+  request: CrearObservacionOrdenRequest
+): Promise<ObservacionOrdenResponse> {
+  if (!Number.isSafeInteger(ordenCompletaId) || ordenCompletaId <= 0) {
+    throw new Error("El identificador de la orden no es válido.");
+  }
+
+  const texto = request.texto.trim();
+  if (texto.length < 1 || texto.length > 3000) {
+    throw new Error("La observación debe contener entre 1 y 3000 caracteres.");
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(request.fechaObservacion)) {
+    throw new Error("Debe indicar la fecha de la observación.");
+  }
+
+  const errorFoto = validarFotografiasObservacion(request.fotografias);
+  if (errorFoto) throw new Error(errorFoto);
+
+  const form = new FormData();
+  form.append("texto", texto);
+  form.append("fechaObservacion", request.fechaObservacion);
+  request.fotografias.forEach((foto) => form.append("fotografias", foto));
+
+  const csrfToken = await getCsrfToken();
+  const response = await fetch(
+    `${API_URL}/api/ordenes/${ordenCompletaId}/observaciones`,
+    {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRF-TOKEN": csrfToken },
+      // No definir Content-Type: el navegador añade el boundary multipart.
+      body: form,
+    }
+  );
+
+  return leerRespuesta<ObservacionOrdenResponse>(
+    response,
+    "No fue posible registrar la observación."
+  );
+}
+
+// La fotografía se sirve por un endpoint autenticado.
+export function obtenerUrlFotoObservacion(
+  ordenCompletaId: number,
+  fotoId: number
+): string {
+  return `${API_URL}/api/ordenes/${ordenCompletaId}/observaciones/fotos/${fotoId}`;
 }

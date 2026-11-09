@@ -1,3 +1,4 @@
+
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
@@ -73,7 +74,32 @@
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ExportarOrdenServicioLogica.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\MostrarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\MostrarOrdenServicioLogica.cs" />
         <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" Link="LogicaNegocio\Ordenes\ModificarOrdenServicioLogica.cs" />
+
+        <!--CAMBIO DE ESTADO DEL TÉCNICO -->
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\CambiarEstadoOrdenTecnico.cs" Link="Objetos\CambiarEstadoOrdenTecnico.cs" />
+        <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\ICambiarEstadoOrdenTecnicoAD.cs" Link="InterfazAD\ICambiarEstadoOrdenTecnicoAD.cs" />
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\TransicionesEstadoTecnico.cs" Link="LogicaNegocio\Ordenes\TransicionesEstadoTecnico.cs" />
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\CambiarEstadoOrdenTecnicoLogica.cs" Link="LogicaNegocio\Ordenes\CambiarEstadoOrdenTecnicoLogica.cs" />
+
+
+<!-- - OBSERVACIONES Y EVIDENCIAS -->
+
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\ObservacionOrden.cs"
+                Link="Objetos\ObservacionOrden.cs" />
+
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\CrearObservacionOrdenRequest.cs"
+                Link="Objetos\CrearObservacionOrdenRequest.cs" />
+
+        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\EvidenciaObservacion.cs"
+                Link="Objetos\EvidenciaObservacion.cs" />
+
+        <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\IObservacionOrdenAD.cs"
+                Link="InterfazAD\IObservacionOrdenAD.cs" />
+
+        <Compile Include="..\Logicas\LogicaNegocio\Ordenes\ValidadorEvidenciaObservacion.cs"
+                Link="LogicaNegocio\Ordenes\ValidadorEvidenciaObservacion.cs" />
+
+
     </ItemGroup>
 
 </Project>
-
