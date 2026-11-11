@@ -1,10 +1,10 @@
-# HU — Restauración con RPO de 24 h y RTO de 4 h
+# RQNF-011 — Restauración con RPO de 24 h y RTO de 4 h
 
 Requisito: la información deberá poder restaurarse en un ambiente controlado con un **RPO máximo de 24 horas** y un **RTO máximo de 4 horas**.
 Tipo: recuperación.
 Criterio: simulacro de restauración **trimestral** con tiempos documentados.
 
-Depende de los respaldos de [HU-RespaldosBaseDatos.md](HU-RespaldosBaseDatos.md).
+Depende de los respaldos de [RQNF-010-RespaldosBaseDatos.md](RQNF-010-RespaldosBaseDatos.md).
 
 ## Qué significan en este sistema
 
@@ -13,7 +13,7 @@ Depende de los respaldos de [HU-RespaldosBaseDatos.md](HU-RespaldosBaseDatos.md)
 | **RPO** (punto de recuperación) | Cuántos datos se pueden perder: lo trabajado desde el último respaldo. | Antigüedad del último respaldo correcto y mayor brecha entre respaldos correctos de los últimos 30 días. | ≤ 24 h |
 | **RTO** (tiempo de recuperación) | Cuánto tarda volver a tener los datos utilizables. | Cronómetro del script: restauración + `DBCC CHECKDB` + comparación con la base original. | ≤ 4 h |
 
-- El respaldo diario completo (HU de respaldos) hace que, en el peor caso, se pierdan hasta 24 h de datos. Por eso el RPO se cumple solo si el respaldo diario no falla ningún día; la revisión mensual de esa HU lo vigila.
+- El respaldo diario completo (RQNF-010) hace que, en el peor caso, se pierdan hasta 24 h de datos. Por eso el RPO se cumple solo si el respaldo diario no falla ningún día; la revisión mensual de esa HU lo vigila.
 - La brecha entre respaldos admite 30 minutos de tolerancia, porque cada respaldo dura unos segundos y la tarea corre a la misma hora.
 - El tiempo del script es la parte **técnica** del RTO. El RTO real también incluye detectar la falla, decidir, preparar el servidor y apuntar la API a la base restaurada. Para que las 4 h alcancen, el equipo debe reservar ese tiempo humano: con el procedimiento de abajo, la parte técnica de una base pequeña toma segundos o minutos, y el resto es coordinación.
 

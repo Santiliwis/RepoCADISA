@@ -20,7 +20,7 @@ type FormularioEdicion = {
   horaInicio: string;
   observaciones: string;
   motivoReprogramacion: string;
-  estado: string; // 👈 Agregamos el estado al formulario
+  estado: string;
 };
 
 type DetalleEdicion = {
@@ -145,7 +145,7 @@ export function ModificarOrdenPanel({ numeroOrdenInicial = "", onVolver }: Props
         horaInicio: obtenerHoraInput(resultado.horaInicio),
         observaciones: resultado.observaciones ?? "",
         motivoReprogramacion: "",
-        estado: resultado.estado, // 👈 Cargamos el estado actual de la orden
+        estado: resultado.estado,
       });
       setDetalles(resultado.servicios.map((detalle) => ({
         servicioID: String(detalle.servicioID),
@@ -281,7 +281,7 @@ if (formulario && orden) {
           fechaServicio: `${formulario.fechaServicio}T00:00:00`,
           horaInicio: `${formulario.horaInicio}:00`,
           observaciones: formulario.observaciones.trim(),
-          estado: formulario.estado, // 👈 ENVIAMOS EL NUEVO ESTADO AL BACKEND
+          estado: formulario.estado,
           ...(fechaFueModificada
             ? { motivoReprogramacion: formulario.motivoReprogramacion.trim() }
             : {}),
@@ -404,7 +404,7 @@ if (formulario && orden) {
                 <form className="client-form client-edit-form" onSubmit={manejarEnvio} noValidate>
                   <div className="form-section-title"><h3>Programación y dirección</h3></div>
 
-                  {/* 👇 NUEVO CAMPO PARA CAMBIAR EL ESTADO 👇 */}
+                  {/* Estado de la orden */}
                   <div className="form-field">
                     <label htmlFor="estadoOrdenEditada">Estado de la orden</label>
                     <select

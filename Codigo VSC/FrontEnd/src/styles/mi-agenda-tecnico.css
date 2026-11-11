@@ -375,3 +375,39 @@
     min-height: 48px;
   }
 }
+
+/* RM-06-03: historial de observaciones y fotografías */
+.tecnico-campo-fecha {
+  min-height: 44px;
+}
+
+.tecnico-observaciones {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tecnico-observacion {
+  align-items: stretch;
+  margin-bottom: 12px;
+}
+
+.tecnico-reprogramacion p.tecnico-observacion-texto {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tecnico-observacion-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+  .tecnico-observacion-fotos img {
+    width: 132px;
+    height: 100px;
+    border-radius: 8px;
+    object-fit: cover;
+  }

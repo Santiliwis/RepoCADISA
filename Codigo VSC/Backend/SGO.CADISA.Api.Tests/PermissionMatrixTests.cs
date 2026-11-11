@@ -14,6 +14,7 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
     private static readonly string[] AdministratorOnly = [CadisaRoles.Administrador];
     private static readonly string[] ClientManagement  = [CadisaRoles.Administrador, CadisaRoles.Operaciones];
     private static readonly string[] OrderRead         = [CadisaRoles.Administrador, CadisaRoles.Operaciones, CadisaRoles.Tecnico];
+    private static readonly string[] BillingManagement = [CadisaRoles.Administrador, CadisaRoles.Facturacion];
     private static readonly string[] AnyAuthenticated  = CadisaRoles.All;
 
     private readonly CadisaApiFactory _factory;
@@ -50,6 +51,13 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET",  "/api/agenda/opciones",                          ClientManagement },
         { "GET",  "/api/agenda/disponibilidad?fecha=2026-10-20&horaInicio=09:00&horaFin=11:00", ClientManagement },
         { "PUT",  "/api/agenda/tecnicos/1/especialidades",         ClientManagement },
+
+        { "GET",  "/api/facturacion/facturas",                     BillingManagement },
+        { "GET",  "/api/facturacion/facturas/1",                   BillingManagement },
+        { "GET",  "/api/facturacion/estado-cuenta/1",              BillingManagement },
+        { "GET",  "/api/facturacion/ordenes-por-facturar",         BillingManagement },
+        { "POST", "/api/facturacion/ordenes/1/factura",            BillingManagement },
+        { "POST", "/api/facturacion/facturas/1/pagos",             BillingManagement },
 
         { "GET",  "/api/auth/me",                                  AnyAuthenticated },
         { "POST", "/api/auth/logout",                              AnyAuthenticated },
@@ -113,6 +121,20 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         using var scope = _factory.Services.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetService<SGO.CADISA.Application.InterfazAD.IEmpleadoAD>());
         Assert.NotNull(scope.ServiceProvider.GetService<SGO.CADISA.Application.InterfazAD.IRegistroServicioAD>());
+    }
+
+    // RM-08-02, escenario 3: las rutas de /api/ordenes admiten al Técnico, así que
+    // ninguna operación de facturación puede quedar dentro de ese grupo.
+    [Fact]
+    public void FacturacionNoQuedaDentroDeOrdenes()
+    {
+        var rutas = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Select(e => e.RoutePattern.RawText ?? string.Empty);
+
+        Assert.DoesNotContain(rutas, ruta =>
+            ruta.Contains("api/ordenes", StringComparison.OrdinalIgnoreCase)
+            && ruta.Contains("factura", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

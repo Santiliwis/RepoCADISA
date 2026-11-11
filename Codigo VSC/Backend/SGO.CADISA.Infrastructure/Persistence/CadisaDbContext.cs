@@ -276,7 +276,7 @@ public sealed class CadisaDbContext(DbContextOptions<CadisaDbContext> options) :
             entity.Property(d => d.SubtotalLinea).HasPrecision(18, 2);
         });
 
-        // 👇 CONFIGURACIÓN DE LA NUEVA TABLA PAGOS 👇
+        // RM-08-01: pagos y abonos de una factura.
         modelBuilder.Entity<Pago>(entity =>
         {
             entity.ToTable("Pagos");

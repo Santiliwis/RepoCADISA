@@ -27,8 +27,10 @@ import {
 
 import { MiOrdenTecnicoDetallePage } from "./MiOrdenTecnicoDetallePage";
 
-vi.mock("../api/ordenesApi", () => ({
+vi.mock("../api/ordenesApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/ordenesApi")>()),
   obtenerDetalleSeguimientoOrden: vi.fn(),
+  obtenerObservacionesOrden: vi.fn().mockResolvedValue([]),
 }));
 
 const obtenerDetalleMock = vi.mocked(
@@ -121,8 +123,8 @@ describe("MiOrdenTecnicoDetallePage - Sprint 3", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText("Asignada")
-    ).toBeInTheDocument();
+      screen.getByText(/Estado actual/)
+    ).toHaveTextContent("Asignada");
 
     expect(
       screen.getByText("Alta")
@@ -239,7 +241,7 @@ describe("MiOrdenTecnicoDetallePage - Sprint 3", () => {
     renderizarDetalle();
 
     expect(
-      await screen.findByText(/no permite modificar/i)
+      await screen.findByText("Carlos Mora")
     ).toBeInTheDocument();
 
     expect(

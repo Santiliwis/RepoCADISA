@@ -88,7 +88,8 @@ La contraseña debe tener al menos 12 caracteres, con mayúscula, minúscula y n
 
 | Rol | Puede usar hoy |
 |---|---|
-| Administrador | Todo: órdenes (incluye imprimir y exportar), agenda, clientes, servicios, usuarios y estado del sistema |
+| Administrador | Todo: órdenes (incluye imprimir, exportar y generar factura), agenda, clientes, servicios, facturación, usuarios y estado del sistema |
 | Operaciones | Órdenes, agenda, clientes y servicios |
-| Técnico | Sus órdenes asignadas y Mi cuenta |
-| Gerente, Facturación | Solo Mi cuenta. Sus módulos llegan en sprints posteriores. |
+| Técnico | Mi agenda: sus órdenes asignadas, iniciar y finalizar el trabajo, reprogramar con motivo y registrar observaciones con fotografías |
+| Facturación | Facturación: órdenes por facturar, facturas, abonos y estados de cuenta |
+| Gerente | Solo Mi cuenta. Sus módulos llegan en sprints posteriores. |

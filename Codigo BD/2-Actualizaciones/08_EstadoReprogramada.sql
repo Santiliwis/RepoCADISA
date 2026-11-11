@@ -1,20 +1,25 @@
 USE CADISADB;
 GO
 
+-- La categoría se busca por nombre: su ID puede cambiar entre bases.
+DECLARE @CategoriaOrdenes INT = (
+    SELECT CategoriaEstadoID FROM dbo.CategoriaEstado WHERE Nombre = N'Ordenes'
+);
+
 IF NOT EXISTS (
     SELECT 1
     FROM dbo.Estado
-    WHERE NombreEstado = 'Reprogramada'
-      AND CategoriaEstadoID = 4
+    WHERE NombreEstado = N'Reprogramada'
+      AND CategoriaEstadoID = @CategoriaOrdenes
 )
 BEGIN
     INSERT INTO dbo.Estado
         (NombreEstado, CategoriaEstadoID)
     VALUES
-        ('Reprogramada', 4);
+        (N'Reprogramada', @CategoriaOrdenes);
 END;
-GO
 
 SELECT *
 FROM dbo.Estado
-WHERE CategoriaEstadoID = 4;
+WHERE CategoriaEstadoID = @CategoriaOrdenes;
+GO

@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.Agenda;
 using SGO.CADISA.Application.InterfazAD;
+using SGO.CADISA.Application.LogicaNegocio.Ordenes;
 using SGO.CADISA.Application.Objetos;
 
 namespace SGO.CADISA.Infrastructure.Persistence.AccesoDatos;
@@ -168,13 +169,16 @@ var asignadas = dbContext.OrdenesCompletas
             asignacion.OrderId == orden.OrdenCompletaID
             && asignacion.EmployeeId == empleadoId)
 
-        // Únicamente estados activos de trabajo.
+        // Únicamente estados activos de trabajo. La categoría se busca por
+        // nombre: su ID puede cambiar entre bases.
         && dbContext.Estados.Any(estado =>
             estado.EstadoID == orden.EstadoID
-            && estado.CategoriaEstadoID == 4
+            && dbContext.StateCategories.Any(categoria =>
+                categoria.Id == estado.CategoriaEstadoID
+                && categoria.Name == "Ordenes")
             && (
-                estado.NombreEstado == "Asignada"
-                || estado.NombreEstado == "En Proceso"
+                estado.NombreEstado == TransicionesEstadoTecnico.Asignada
+                || estado.NombreEstado == TransicionesEstadoTecnico.EnProceso
             )
         )
     );

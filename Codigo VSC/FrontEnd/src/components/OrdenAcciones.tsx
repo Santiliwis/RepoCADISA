@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useRouteLoaderData } from "react-router-dom";
 import { descargarPdfOrden } from "../api/ordenesApi";
+import type { Session } from "../api/authApi";
+import { puedeFacturar } from "../utils/roles";
 import BotonFactura from "./BotonFactura";
 
 interface Props {
@@ -9,6 +11,7 @@ interface Props {
 }
 
 export function OrdenAcciones({ ordenId, numeroOrden }: Props) {
+  const session = useRouteLoaderData("app") as Session | undefined;
   const [exportando, setExportando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,11 +28,11 @@ export function OrdenAcciones({ ordenId, numeroOrden }: Props) {
   };
 
   return (
-    <div className="orden-acciones no-print" style={{ display: "flex", alignItems: "center" }}>
+    <div className="orden-acciones no-print">
       <button
         type="button"
-        className="secondary-button" // Mantenemos esta clase para que se vea igual que "Imprimir"
-        onClick={() => void exportar()} // Mantenemos el void para buenas prácticas
+        className="secondary-button"
+        onClick={() => void exportar()}
         disabled={exportando}
       >
         {exportando ? "Generando PDF…" : "Exportar PDF"}
@@ -40,24 +43,18 @@ export function OrdenAcciones({ ordenId, numeroOrden }: Props) {
         to={`/ordenes/${ordenId}/imprimir`}
         target="_blank"
         rel="noreferrer"
-        style={{ marginLeft: "10px", marginRight: "15px" }} // 👈 Un poco de espacio entre PDF e Imprimir
       >
         Imprimir
       </Link>
 
-      {/* 👇 Separador visual (una línea vertical gris) 👇 */}
-      <span
-        style={{
-          borderLeft: "2px solid #dcdcdc",
-          height: "24px",
-          marginRight: "15px"
-        }}
-      />
+      {puedeFacturar(session?.role) && (
+        <>
+          <span className="orden-acciones-separador" aria-hidden="true" />
+          <BotonFactura ordenId={ordenId} />
+        </>
+      )}
 
-      {/* 👇 Botón de factura con su propio espacio 👇 */}
-      <BotonFactura ordenId={ordenId} />
-
-      {error && <p role="alert" className="error" style={{ marginLeft: "15px" }}>{error}</p>}
+      {error && <p role="alert" className="orden-acciones-aviso error">{error}</p>}
     </div>
   );
 }

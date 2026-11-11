@@ -8,7 +8,6 @@ public class Factura
     public string NumeroFactura { get; set; } = string.Empty;
     public DateTime FechaEmision { get; set; }
 
-    // 👇 NUEVA PROPIEDAD PARA EL VENCIMIENTO 👇
     public DateTime? FechaVencimiento { get; set; }
 
     public decimal Subtotal { get; set; }
@@ -36,7 +35,7 @@ public class FacturaDetalle
     public virtual Factura Factura { get; set; } = null!;
 }
 
-// 👇 NUEVA CLASE PARA LOS PAGOS 👇
+// RM-08-01: pago o abono aplicado a una factura.
 public class Pago
 {
     public int PagoID { get; set; }

@@ -1,0 +1,70 @@
+# Compila y prueba el backend y el frontend en cada PR hacia main y en cada push a main.
+# Un PR con pruebas en rojo queda marcado antes de integrarse (RQNF-012).
+name: Pruebas
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Compilar (advertencias como errores)
+        run: dotnet build SGO-CADISA.slnx -c Release
+
+      - name: Pruebas
+        run: dotnet test SGO-CADISA.slnx -c Release --no-build --logger "trx;LogFilePrefix=resultado"
+
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-backend
+          path: "**/TestResults/*.trx"
+          retention-days: 14
+
+  frontend:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Codigo VSC/FrontEnd
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Codigo VSC/FrontEnd/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos
+        run: npx tsc -b
+
+      - name: Pruebas
+        run: npx vitest run
+
+      - name: Compilar
+        run: npm run build

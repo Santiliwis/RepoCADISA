@@ -1,3 +1,13 @@
+/*
+  RM-06-03: observaciones y fotografías que el técnico agrega a una orden asignada.
+
+  ObservacionOrden guarda el texto, la fecha, el empleado y el usuario que la registró.
+  FotoObservacionOrden guarda cada fotografía (JPG, PNG o WEBP, hasta 5 MB) en la base,
+  para que solo se entregue a través de la API con los permisos de la orden.
+
+  Se puede ejecutar varias veces. Ejecutar sobre CADISADB con respaldo previo:
+    sqlcmd -S ".\SQLEXPRESS" -E -C -I -b -f 65001 -d CADISADB -i "Codigo BD\2-Actualizaciones\16_RM-06-03_ObservacionesOrden.sql"
+*/
 USE CADISADB;
 GO
 

@@ -312,7 +312,7 @@ BEGIN TRY
     VALUES
         (N'Pendiente', N'Orden creada y pendiente de asignación'),
         (N'Asignada', N'Orden asignada a un técnico'),
-        (N'En progreso', N'Trabajo en ejecución'),
+        (N'En Proceso', N'Trabajo en ejecución'),
         (N'Reprogramada', N'Fecha de trabajo reprogramada'),
         (N'Finalizada', N'Trabajo completado');
 
@@ -493,7 +493,7 @@ BEGIN TRY
     VALUES
         (1, '999990001', '999990006', N'DEMO-SERV-001', N'Pendiente', DATEADD(DAY, 2, CONVERT(DATE, GETDATE())), '08:00', N'Normal', 1, N'Orden ficticia pendiente para pruebas.'),
         (2, '999990002', '999990007', N'DEMO-SERV-002', N'Asignada', DATEADD(DAY, 3, CONVERT(DATE, GETDATE())), '09:00', N'Alta', 1, N'Orden ficticia asignada para pruebas.'),
-        (3, '999990003', '999990008', N'DEMO-SERV-003', N'En progreso', DATEADD(DAY, 1, CONVERT(DATE, GETDATE())), '10:00', N'Normal', 1, N'Orden ficticia en progreso para pruebas.'),
+        (3, '999990003', '999990008', N'DEMO-SERV-003', N'En Proceso', DATEADD(DAY, 1, CONVERT(DATE, GETDATE())), '10:00', N'Normal', 1, N'Orden ficticia en progreso para pruebas.'),
         (4, '999990004', '999990009', N'DEMO-SERV-004', N'Reprogramada', DATEADD(DAY, 4, CONVERT(DATE, GETDATE())), '11:00', N'Urgente', 1, N'Orden ficticia reprogramada para pruebas.'),
         (5, '999990005', '999990010', N'DEMO-SERV-005', N'Finalizada', DATEADD(DAY, -2, CONVERT(DATE, GETDATE())), '13:00', N'Normal', 1, N'Orden ficticia finalizada para pruebas.');
 

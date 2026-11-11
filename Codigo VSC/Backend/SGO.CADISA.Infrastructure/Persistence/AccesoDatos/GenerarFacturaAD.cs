@@ -1,18 +1,25 @@
-
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
-using SGO.CADISA.Infrastructure.Persistence;
 
 namespace SGO.CADISA.Infrastructure.Persistence.AccesoDatos;
 
 public class GenerarFacturaAD : IGenerarFacturaAD
 {
-    private readonly CadisaDbContext _dbContext;
+    private static readonly Action<ILogger, int, Exception?> LogErrorFactura =
+        LoggerMessage.Define<int>(
+            LogLevel.Error,
+            new EventId(1, nameof(GenerarFacturaAD)),
+            "No se pudo generar la factura de la orden {OrdenCompletaId}.");
 
-    public GenerarFacturaAD(CadisaDbContext dbContext)
+    private readonly CadisaDbContext _dbContext;
+    private readonly ILogger<GenerarFacturaAD> _logger;
+
+    public GenerarFacturaAD(CadisaDbContext dbContext, ILogger<GenerarFacturaAD> logger)
     {
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     public async Task<GenerarFacturaResponse> GenerarAsync(
@@ -25,17 +32,22 @@ public class GenerarFacturaAD : IGenerarFacturaAD
 
         try
         {
+            // Una sola factura a la vez: evita números repetidos y dos facturas
+            // activas para la misma orden cuando dos usuarios generan al mismo tiempo.
+            // El bloqueo se libera al terminar la transacción.
+            await _dbContext.Database.ExecuteSqlRawAsync(
+                "EXEC sp_getapplock @Resource = N'SGO-CADISA-Facturacion', " +
+                "@LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 15000;",
+                cancellationToken);
+
             var orden = await _dbContext.OrdenesCompletas
+                .AsNoTracking()
                 .FirstOrDefaultAsync(
                     o => o.OrdenCompletaID == ordenCompletaId,
                     cancellationToken);
 
             if (orden == null)
-                return new GenerarFacturaResponse
-                {
-                    Exitoso = false,
-                    Mensaje = "La orden no existe."
-                };
+                return Error("La orden no existe.");
 
             // Validar por nombre y categoría, no por ID fijo.
             var nombreEstado = await (
@@ -48,23 +60,18 @@ public class GenerarFacturaAD : IGenerarFacturaAD
             ).FirstOrDefaultAsync(cancellationToken);
 
             if (!EstadosOrden.EsFacturable(nombreEstado))
-                return new GenerarFacturaResponse
-                {
-                    Exitoso = false,
-                    Mensaje = "La orden debe estar Finalizada para facturar."
-                };
+                return Error(
+                    $"La orden está {nombreEstado ?? "sin estado"}. " +
+                    "Solo se puede facturar una orden Finalizada.");
 
-            if (orden.ClienteID == null || orden.ClienteID <= 0)
-                return new GenerarFacturaResponse
-                {
-                    Exitoso = false,
-                    Mensaje = "La orden no tiene cliente asociado."
-                };
+            if (orden.ClienteID is not > 0)
+                return Error("La orden no tiene cliente asociado.");
 
             var facturaActiva = await _dbContext.Facturas
+                .AsNoTracking()
                 .FirstOrDefaultAsync(
                     f => f.OrdenCompletaID == ordenCompletaId
-                         && f.Estado != "Anulada",
+                         && f.Estado != ReglasFacturacion.EstadoAnulada,
                     cancellationToken);
 
             if (facturaActiva != null)
@@ -79,81 +86,57 @@ public class GenerarFacturaAD : IGenerarFacturaAD
                 };
             }
 
-            // Obtener las líneas de la orden desde la base de datos.
-            var lineasDb = await (
+            var lineas = await (
                 from relacion in _dbContext.OrdenesMedias
                 join detalle in _dbContext.OrdenesUnitarias
                     on relacion.OrdenUnitariaID equals detalle.OrdenUnitariaID
                 join servicio in _dbContext.Servicios
                     on detalle.ServicioID equals servicio.ServicioID
                 where relacion.OrdenCompletaID == ordenCompletaId
-                select new
-                {
-                    Descripcion = servicio.Nombre,
-                    Cantidad = detalle.Cantidad ?? 0,
-                    PrecioUnitario = detalle.PrecioUnitarioAplicado ?? 0,
-                    Impuesto = detalle.ImpuestoAplicado ?? 0
-                }
+                orderby detalle.OrdenUnitariaID
+                select new LineaFactura(
+                    servicio.Nombre,
+                    detalle.Cantidad ?? 0,
+                    detalle.PrecioUnitarioAplicado ?? 0,
+                    detalle.ImpuestoAplicado ?? 0)
             ).ToListAsync(cancellationToken);
 
-            decimal subtotal = 0;
-            decimal impuestos = 0;
-
-            var facturaDetalles = new List<FacturaDetalle>();
-
-            foreach (var linea in lineasDb)
-            {
-                decimal subLinea = Math.Round(
-                    linea.Cantidad * linea.PrecioUnitario, 2);
-
-                decimal impLinea = Math.Round(
-                    subLinea * (linea.Impuesto / 100m), 2);
-
-                subtotal += subLinea;
-                impuestos += impLinea;
-
-                facturaDetalles.Add(new FacturaDetalle
-                {
-                    Descripcion = linea.Descripcion,
-                    Cantidad = linea.Cantidad,
-                    PrecioUnitario = linea.PrecioUnitario,
-                    SubtotalLinea = subLinea
-                });
-            }
-
-            decimal total = subtotal + impuestos;
+            var totales = ReglasFacturacion.CalcularTotales(lineas);
+            var errorDetalle = ReglasFacturacion.ValidarDetalle(totales);
+            if (errorDetalle is not null)
+                return Error(errorDetalle);
 
             var ultimoNumero = await _dbContext.Facturas
                 .OrderByDescending(f => f.FacturaID)
                 .Select(f => f.NumeroFactura)
                 .FirstOrDefaultAsync(cancellationToken);
 
-            int sig = 1;
-
-            if (!string.IsNullOrEmpty(ultimoNumero) &&
-                int.TryParse(
-                    ultimoNumero.Replace("F-", ""),
-                    out int num))
-            {
-                sig = num + 1;
-            }
-
-            string numeroFactura = $"F-{sig:D8}";
+            var numeroFactura = ReglasFacturacion.SiguienteNumero(ultimoNumero);
+            var ahora = DateTime.UtcNow;
 
             var nuevaFactura = new Factura
             {
                 OrdenCompletaID = ordenCompletaId,
                 ClienteID = orden.ClienteID.Value,
                 NumeroFactura = numeroFactura,
-                FechaEmision = DateTime.UtcNow,
-                Subtotal = subtotal,
-                Impuestos = impuestos,
-                Total = total,
-                SaldoPendiente = total,
-                Estado = "Pendiente",
+                FechaEmision = ahora,
+                FechaVencimiento = ReglasFacturacion.CalcularVencimiento(ahora),
+                Subtotal = totales.Subtotal,
+                Impuestos = totales.Impuestos,
+                Total = totales.Total,
+                SaldoPendiente = totales.Total,
+                Estado = ReglasFacturacion.EstadoPendiente,
                 CreadoPorUsuarioID = usuarioId,
-                CreadoEn = DateTime.UtcNow,
-                Detalles = facturaDetalles
+                CreadoEn = ahora,
+                Detalles = totales.Lineas
+                    .Select(linea => new FacturaDetalle
+                    {
+                        Descripcion = linea.Descripcion,
+                        Cantidad = linea.Cantidad,
+                        PrecioUnitario = linea.PrecioUnitario,
+                        SubtotalLinea = linea.SubtotalLinea
+                    })
+                    .ToList()
             };
 
             _dbContext.Facturas.Add(nuevaFactura);
@@ -169,15 +152,15 @@ public class GenerarFacturaAD : IGenerarFacturaAD
                 NumeroFactura = numeroFactura
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            await transaction.RollbackAsync(CancellationToken.None);
+            LogErrorFactura(_logger, ordenCompletaId, ex);
 
-            return new GenerarFacturaResponse
-            {
-                Exitoso = false,
-                Mensaje = $"Error interno: {ex.Message}"
-            };
+            return Error("No se pudo generar la factura. Intente de nuevo en unos segundos.");
         }
     }
+
+    private static GenerarFacturaResponse Error(string mensaje) =>
+        new() { Exitoso = false, Mensaje = mensaje };
 }

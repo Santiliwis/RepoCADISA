@@ -60,9 +60,10 @@ describe("rutas de SGO-CADISA", () => {
   });
 
   it.each([
-    ["Administrador", ["Órdenes", "Agenda", "Clientes", "Servicios", "Usuarios", "Mi cuenta"]],
+    ["Administrador", ["Órdenes", "Agenda", "Clientes", "Servicios", "Facturación", "Usuarios", "Mi cuenta"]],
     ["Operaciones", ["Órdenes", "Agenda", "Clientes", "Servicios", "Mi cuenta"]],
     ["Técnico", ["Órdenes", "Mi agenda", "Mi cuenta"]],
+    ["Facturación", ["Facturación", "Mi cuenta"]],
   ])("muestra en Inicio solo las áreas permitidas a %s", async (rol, areas) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: rol })));
     renderAt("/");
@@ -72,7 +73,7 @@ describe("rutas de SGO-CADISA", () => {
       .filter((enlace) => enlace.classList.contains("area-card"))
       .map((enlace) => enlace.querySelector("strong")?.textContent);
     expect(enlaces).toEqual(areas);
-    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent("Órdenes");
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toHaveTextContent(areas[0]);
   });
 
   it("muestra la barra lateral contraída en Inicio y permite expandirla", async () => {
@@ -189,6 +190,49 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.getByText("Estado de cuenta · Ana Prueba", { selector: "[aria-current]" })).toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/facturacion/estado-cuenta/4", expect.anything()));
     expect(await screen.findByText("Saldo total actual")).toBeInTheDocument();
+  });
+
+  it("no deja entrar a Facturación a un técnico", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Técnico" })));
+    renderAt("/facturacion");
+
+    await screen.findByRole("heading", { name: SALUDO_ANA });
+    expect(screen.queryByRole("heading", { name: "Facturación" })).not.toBeInTheDocument();
+  });
+
+  it("genera la factura desde Órdenes por facturar y abre su detalle", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string, opciones?: RequestInit) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond({ ...administrator, role: "Facturación" })
+        : url === "/api/auth/csrf"
+          ? respond({ token: "csrf" })
+          : url === "/api/facturacion/ordenes-por-facturar"
+            ? respond([{
+                ordenCompletaID: 7, numeroOrden: "ORD-000007", clienteID: 4, clienteNombre: "Ana Prueba",
+                fechaServicio: "2026-11-02T00:00:00", montoEstimado: 30000, estado: "Finalizada",
+              }])
+            : url === "/api/facturacion/ordenes/7/factura" && opciones?.method === "POST"
+              ? respond({ facturaId: 9, numeroFactura: "F-00000009", mensaje: "Factura generada exitosamente." }, 201)
+              : url === "/api/facturacion/facturas/9"
+                ? respond({
+                    facturaID: 9, numeroFactura: "F-00000009", ordenCompletaID: 7, clienteID: 4,
+                    clienteNombre: "Ana Prueba", fechaEmision: "2026-11-11T00:00:00",
+                    fechaVencimiento: "2026-12-11T00:00:00", estado: "Pendiente",
+                    subtotal: 20000, impuestos: 2600, total: 22600, saldoPendiente: 22600,
+                    detalles: [{ descripcion: "Limpieza general", cantidad: 2, precioUnitario: 10000, subtotalLinea: 20000 }],
+                  })
+                : respond([]),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/facturacion");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Órdenes por facturar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Generar factura de ORD-000007" }));
+
+    expect(await screen.findByText("Factura F-00000009 generada para la orden ORD-000007.")).toBeInTheDocument();
+    const detalle = await screen.findByRole("dialog", { name: "Factura F-00000009" });
+    expect(detalle).toHaveTextContent("Limpieza general");
+    expect(detalle).toHaveTextContent("Ana Prueba");
   });
 
   it("lista los empleados con nombre completo, filtro y estado", async () => {
@@ -397,7 +441,7 @@ describe("rutas de SGO-CADISA", () => {
     renderAt("/ordenes");
 
     fireEvent.click(await screen.findByRole("button", { name: "Crear orden" }));
-    fireEvent.click(await screen.getByRole("button", { name: "Crear orden de servicio" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Crear orden de servicio" }));
 
     expect(await screen.findByText("Revise los datos indicados antes de guardar.")).toBeInTheDocument();
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });

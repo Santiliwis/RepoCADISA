@@ -578,7 +578,7 @@ export function ListadoOrdenesPanel({
                 ? `Detalle · ${ordenSeleccionada.numeroOrden}`
                 : "Detalle de la orden"}
             </h3>
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <div className="order-detail-heading-acciones">
               {ordenSeleccionada && puedeExportar && (
                 <OrdenAcciones
                   ordenId={ordenSeleccionada.ordenCompletaID}

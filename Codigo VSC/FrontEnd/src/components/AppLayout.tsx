@@ -14,6 +14,7 @@ import {
   type Session,
 } from "../api/authApi";
 import { Icon, type IconName } from "./Icon";
+import { ROLES_FACTURACION } from "../utils/roles";
 
 interface NavItem {
   to: string;
@@ -37,7 +38,7 @@ const navItems: NavItem[] = [
   { to: "/mi-agenda", label: "Mi agenda", icon: "calendar", roles: ["Técnico"] },
 
   { to: "/empleados", label: "Empleados", icon: "users", roles: gestion },
-  { to: "/facturacion", label: "Facturación", icon: "orders", roles: ["Administrador"] },
+  { to: "/facturacion", label: "Facturación", icon: "orders", roles: ROLES_FACTURACION },
 ];
 
 const extraTitles: Record<string, string> = {

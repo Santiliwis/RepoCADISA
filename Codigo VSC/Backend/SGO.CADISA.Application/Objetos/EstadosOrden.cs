@@ -1,4 +1,3 @@
-
 namespace SGO.CADISA.Application.Objetos;
 public static class EstadosOrden
 {
@@ -12,15 +11,12 @@ public static class EstadosOrden
         "Cancelada", "Cancelado",
         "Anulada", "Anulado",
     ];
+
+    // Estados con los que una orden se puede facturar (RM-07-01).
+    public static readonly string[] Facturables = ["Finalizada", "Terminada"];
+
     public static bool EsFacturable(string? estado) =>
-        string.Equals(
-            estado?.Trim(),
-            "Finalizada",
-            StringComparison.OrdinalIgnoreCase)
-        || string.Equals(
-            estado?.Trim(),
-            "Terminada",
-            StringComparison.OrdinalIgnoreCase);
+        Facturables.Contains(estado?.Trim(), StringComparer.OrdinalIgnoreCase);
 
     public static bool EsFinal(string? estado) =>
         !string.IsNullOrWhiteSpace(estado)

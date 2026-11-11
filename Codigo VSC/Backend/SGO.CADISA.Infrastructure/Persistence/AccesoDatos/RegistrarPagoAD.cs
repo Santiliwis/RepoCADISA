@@ -1,5 +1,5 @@
-
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
 
@@ -7,11 +7,19 @@ namespace SGO.CADISA.Infrastructure.Persistence.AccesoDatos;
 
 public class RegistrarPagoAD : IRegistrarPagoAD
 {
-    private readonly CadisaDbContext _db;
+    private static readonly Action<ILogger, int, Exception?> LogErrorPago =
+        LoggerMessage.Define<int>(
+            LogLevel.Error,
+            new EventId(1, nameof(RegistrarPagoAD)),
+            "No se pudo registrar el pago de la factura {FacturaId}.");
 
-    public RegistrarPagoAD(CadisaDbContext db)
+    private readonly CadisaDbContext _db;
+    private readonly ILogger<RegistrarPagoAD> _logger;
+
+    public RegistrarPagoAD(CadisaDbContext db, ILogger<RegistrarPagoAD> logger)
     {
         _db = db;
+        _logger = logger;
     }
 
     public async Task<RegistrarPagoResponse> RegistrarAsync(
@@ -25,57 +33,42 @@ public class RegistrarPagoAD : IRegistrarPagoAD
 
         try
         {
+            // UPDLOCK: si dos personas registran un pago a la misma factura al mismo
+            // tiempo, la segunda espera y valida contra el saldo ya actualizado.
             var factura = await _db.Facturas
-                .FirstOrDefaultAsync(
-                    f => f.FacturaID == facturaId,
-                    cancellationToken);
+                .FromSqlInterpolated(
+                    $"SELECT * FROM dbo.Facturas WITH (UPDLOCK, ROWLOCK) WHERE FacturaID = {facturaId}")
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (factura == null)
-                return new RegistrarPagoResponse
-                {
-                    Exitoso = false,
-                    Mensaje = "La factura no existe."
-                };
+                return Error("La factura no existe.");
 
-            if (factura.Estado == "Pagada" ||
-                factura.SaldoPendiente <= 0)
-                return new RegistrarPagoResponse
-                {
-                    Exitoso = false,
-                    Mensaje = "Esta factura ya está pagada en su totalidad."
-                };
+            var hoy = ReglasFacturacion.FechaLocal(DateTime.UtcNow);
+            var fechaEmision = ReglasFacturacion.FechaLocal(factura.FechaEmision);
 
-            if (request.Monto <= 0)
-                return new RegistrarPagoResponse
-                {
-                    Exitoso = false,
-                    Mensaje = "El monto debe ser mayor a cero."
-                };
+            var error = ReglasFacturacion.ValidarPago(
+                factura.Estado, factura.SaldoPendiente, request, fechaEmision, hoy);
 
-            if (request.Monto > factura.SaldoPendiente)
-                return new RegistrarPagoResponse
-                {
-                    Exitoso = false,
-                    Mensaje = $"El monto excede el saldo pendiente (₡{factura.SaldoPendiente})."
-                };
+            if (error is not null)
+                return Error(error);
 
-            var nuevoPago = new Pago
+            // Un pago de un día anterior queda al inicio de ese día en Costa Rica.
+            var fechaPago = request.Fecha is { } fecha && fecha != hoy
+                ? ReglasFacturacion.InicioDelDiaUtc(fecha)
+                : DateTime.UtcNow;
+
+            _db.Pagos.Add(new Pago
             {
                 FacturaID = facturaId,
                 Monto = request.Monto,
-                MedioPago = request.MedioPago,
-                Referencia = request.Referencia,
+                MedioPago = request.MedioPago.Trim(),
+                Referencia = request.Referencia.Trim(),
                 UsuarioID = usuarioId,
-                Fecha = DateTime.UtcNow
-            };
-
-            _db.Pagos.Add(nuevoPago);
+                Fecha = fechaPago
+            });
 
             factura.SaldoPendiente -= request.Monto;
-
-            factura.Estado = factura.SaldoPendiente == 0
-                ? "Pagada"
-                : "Abonada";
+            factura.Estado = ReglasFacturacion.EstadoTrasPago(factura.SaldoPendiente);
 
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -88,15 +81,15 @@ public class RegistrarPagoAD : IRegistrarPagoAD
                 EstadoFactura = factura.Estado
             };
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            await transaction.RollbackAsync(CancellationToken.None);
+            LogErrorPago(_logger, facturaId, ex);
 
-            return new RegistrarPagoResponse
-            {
-                Exitoso = false,
-                Mensaje = "Error interno al registrar el pago."
-            };
+            return Error("No se pudo registrar el pago. El saldo no cambió; intente de nuevo.");
         }
     }
+
+    private static RegistrarPagoResponse Error(string mensaje) =>
+        new() { Exitoso = false, Mensaje = mensaje };
 }
