@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
@@ -13,24 +14,50 @@ public class RegistrarPagoAD : IRegistrarPagoAD
         _db = db;
     }
 
-    public async Task<RegistrarPagoResponse> RegistrarAsync(int facturaId, RegistrarPagoRequest request, int usuarioId, CancellationToken cancellationToken)
+    public async Task<RegistrarPagoResponse> RegistrarAsync(
+        int facturaId,
+        RegistrarPagoRequest request,
+        int usuarioId,
+        CancellationToken cancellationToken)
     {
-        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction =
+            await _db.Database.BeginTransactionAsync(cancellationToken);
+
         try
         {
-            var factura = await _db.Facturas.FirstOrDefaultAsync(f => f.FacturaID == facturaId, cancellationToken);
+            var factura = await _db.Facturas
+                .FirstOrDefaultAsync(
+                    f => f.FacturaID == facturaId,
+                    cancellationToken);
 
             if (factura == null)
-                return new RegistrarPagoResponse { Exitoso = false, Mensaje = "La factura no existe." };
+                return new RegistrarPagoResponse
+                {
+                    Exitoso = false,
+                    Mensaje = "La factura no existe."
+                };
 
-            if (factura.Estado == "Pagada" || factura.SaldoPendiente <= 0)
-                return new RegistrarPagoResponse { Exitoso = false, Mensaje = "Esta factura ya está pagada en su totalidad." };
+            if (factura.Estado == "Pagada" ||
+                factura.SaldoPendiente <= 0)
+                return new RegistrarPagoResponse
+                {
+                    Exitoso = false,
+                    Mensaje = "Esta factura ya está pagada en su totalidad."
+                };
 
             if (request.Monto <= 0)
-                return new RegistrarPagoResponse { Exitoso = false, Mensaje = "El monto debe ser mayor a cero." };
+                return new RegistrarPagoResponse
+                {
+                    Exitoso = false,
+                    Mensaje = "El monto debe ser mayor a cero."
+                };
 
             if (request.Monto > factura.SaldoPendiente)
-                return new RegistrarPagoResponse { Exitoso = false, Mensaje = $"El monto excede el saldo pendiente (₡{factura.SaldoPendiente})." };
+                return new RegistrarPagoResponse
+                {
+                    Exitoso = false,
+                    Mensaje = $"El monto excede el saldo pendiente (₡{factura.SaldoPendiente})."
+                };
 
             var nuevoPago = new Pago
             {
@@ -46,7 +73,9 @@ public class RegistrarPagoAD : IRegistrarPagoAD
 
             factura.SaldoPendiente -= request.Monto;
 
-            factura.Estado = factura.SaldoPendiente == 0 ? "Pagada" : "Abonada";
+            factura.Estado = factura.SaldoPendiente == 0
+                ? "Pagada"
+                : "Abonada";
 
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -62,7 +91,12 @@ public class RegistrarPagoAD : IRegistrarPagoAD
         catch (Exception)
         {
             await transaction.RollbackAsync(cancellationToken);
-            return new RegistrarPagoResponse { Exitoso = false, Mensaje = "Error interno al registrar el pago." };
+
+            return new RegistrarPagoResponse
+            {
+                Exitoso = false,
+                Mensaje = "Error interno al registrar el pago."
+            };
         }
     }
 }
