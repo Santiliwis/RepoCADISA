@@ -96,7 +96,12 @@ async function leerRespuesta<T>(respuesta: Response, mensajePorDefecto: string):
 
   if (!respuesta.ok) {
     const problema = datos as { mensaje?: string } | null;
-    throw new Error(problema?.mensaje ?? mensajePorDefecto);
+    if (problema?.mensaje) throw new Error(problema.mensaje);
+    // Un 404 sin mensaje es una ruta que la API no conoce: sigue corriendo una versión anterior.
+    if (respuesta.status === 404) {
+      throw new Error("La API no está actualizada. Reiníciela después de actualizar el código.");
+    }
+    throw new Error(mensajePorDefecto);
   }
 
   return datos as T;

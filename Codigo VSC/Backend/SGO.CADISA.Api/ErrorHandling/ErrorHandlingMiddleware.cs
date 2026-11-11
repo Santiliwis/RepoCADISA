@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SGO.CADISA.Infrastructure.Persistence;
 
 namespace SGO.CADISA.Api.ErrorHandling;
 
@@ -41,8 +42,13 @@ public sealed class ErrorHandlingMiddleware
                 throw;
             }
 
+            // Falta ejecutar los scripts de la base: se dice qué hacer, sin nombrar tablas.
+            var esquemaDesactualizado = EsquemaBaseDatos.EstaDesactualizada(ex);
+
             context.Response.Clear();
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.StatusCode = esquemaDesactualizado
+                ? StatusCodes.Status503ServiceUnavailable
+                : StatusCodes.Status500InternalServerError;
             context.Response.ContentType = "application/json; charset=utf-8";
 
             // Importante: re-agregar el tracking id después del Clear()
@@ -50,7 +56,9 @@ public sealed class ErrorHandlingMiddleware
 
             var body = new
             {
-                mensaje = "Ocurrió un error inesperado. Si el problema persiste, reporte el código de seguimiento al administrador.",
+                mensaje = esquemaDesactualizado
+                    ? EsquemaBaseDatos.MensajeDesactualizada
+                    : "Ocurrió un error inesperado. Si el problema persiste, reporte el código de seguimiento al administrador.",
                 trackingId
             };
 
