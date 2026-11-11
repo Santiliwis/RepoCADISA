@@ -86,7 +86,9 @@ public class RegistrarPagoAD : IRegistrarPagoAD
             await transaction.RollbackAsync(CancellationToken.None);
             LogErrorPago(_logger, facturaId, ex);
 
-            return Error("No se pudo registrar el pago. El saldo no cambió; intente de nuevo.");
+            return Error(EsquemaBaseDatos.EstaDesactualizada(ex)
+                ? EsquemaBaseDatos.MensajeDesactualizada
+                : "No se pudo registrar el pago. El saldo no cambió; intente de nuevo.");
         }
     }
 

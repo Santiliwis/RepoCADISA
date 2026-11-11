@@ -157,7 +157,9 @@ public class GenerarFacturaAD : IGenerarFacturaAD
             await transaction.RollbackAsync(CancellationToken.None);
             LogErrorFactura(_logger, ordenCompletaId, ex);
 
-            return Error("No se pudo generar la factura. Intente de nuevo en unos segundos.");
+            return Error(EsquemaBaseDatos.EstaDesactualizada(ex)
+                ? EsquemaBaseDatos.MensajeDesactualizada
+                : "No se pudo generar la factura. Intente de nuevo en unos segundos.");
         }
     }
 

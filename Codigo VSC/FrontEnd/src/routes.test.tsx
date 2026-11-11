@@ -192,6 +192,24 @@ describe("rutas de SGO-CADISA", () => {
     expect(await screen.findByText("Saldo total actual")).toBeInTheDocument();
   });
 
+  it("en Facturación avisa cuando la API o la base no están actualizadas", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url.startsWith("/api/facturacion/facturas")
+          ? respond({ mensaje: "La base de datos no está actualizada. Ejecute Codigo BD\\Actualizar-BaseDatos.ps1 y reinicie la API." }, 503)
+          : url === "/api/facturacion/ordenes-por-facturar"
+            ? respond(null, 404)
+            : respond([]),
+    )));
+    renderAt("/facturacion");
+
+    expect(await screen.findByText(/La base de datos no está actualizada/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Órdenes por facturar" }));
+    expect(await screen.findByText("La API no está actualizada. Reiníciela después de actualizar el código.")).toBeInTheDocument();
+  });
+
   it("no deja entrar a Facturación a un técnico", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond({ ...administrator, role: "Técnico" })));
     renderAt("/facturacion");
