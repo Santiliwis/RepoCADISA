@@ -15,7 +15,7 @@ import { getSystemStatus } from "./api/systemApi";
 import { AppLayout } from "./components/AppLayout";
 import { AppLoading } from "./components/AppLoading";
 
-import { normalizarRol } from "./utils/roles";
+import { normalizarRol, puedeFacturar } from "./utils/roles";
 
 import FacturacionPanel from "./components/FacturacionPanel";
 
@@ -116,6 +116,16 @@ async function requireTechnicianAccess() {
   const session = await requireSession();
 
   if (normalizarRol(session.role) !== "tecnico") {
+    throw redirect("/");
+  }
+
+  return session;
+}
+
+async function requireBillingAccess() {
+  const session = await requireSession();
+
+  if (!puedeFacturar(session.role)) {
     throw redirect("/");
   }
 
@@ -245,7 +255,7 @@ export const routes: RouteObject[] = [
 
       {
         path: "facturacion",
-        loader: requireAdmin,
+        loader: requireBillingAccess,
         element: <FacturacionPanel />,
       },
 

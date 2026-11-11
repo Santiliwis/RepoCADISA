@@ -711,8 +711,7 @@ export function MiOrdenTecnicoDetallePage() {
               <input
                 id="fecha-observacion"
                 type="date"
-                className="tecnico-motivo"
-                style={{ minHeight: 44 }}
+                className="tecnico-motivo tecnico-campo-fecha"
                 required
                 disabled={guardandoObservacion}
                 value={fechaObservacion}
@@ -804,22 +803,21 @@ export function MiOrdenTecnicoDetallePage() {
               <p className="tecnico-helper">Todavía no hay observaciones registradas.</p>
             )}
             {observaciones.length > 0 && (
-              <ul style={{ width: "100%", listStyle: "none", padding: 0, margin: 0 }}>
+              <ul className="tecnico-observaciones">
                 {observaciones.map((item) => (
                   <li
                     key={item.id}
-                    className="tecnico-reprogramacion"
-                    style={{ marginBottom: 12, alignItems: "stretch" }}
+                    className="tecnico-reprogramacion tecnico-observacion"
                   >
                     <strong>{item.autor || "Técnico"}</strong>
                     <span className="tecnico-helper">
                       {fechaAgenda(item.fechaObservacion)} · Registro: {new Date(item.fechaRegistroUtc).toLocaleString("es-CR")}
                     </span>
-                    <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>
+                    <p className="tecnico-observacion-texto">
                       {item.texto}
                     </p>
                     {item.fotografias.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                      <div className="tecnico-observacion-fotos">
                         {item.fotografias.map((foto) => {
                           const url = foto.url || obtenerUrlFotoObservacion(ordenId, foto.id);
                           return (
@@ -828,7 +826,6 @@ export function MiOrdenTecnicoDetallePage() {
                                 src={url}
                                 alt={`Evidencia: ${foto.nombre}`}
                                 loading="lazy"
-                                style={{ width: 132, height: 100, objectFit: "cover", borderRadius: 8 }}
                               />
                             </a>
                           );

@@ -10,6 +10,7 @@ import type {
 
 import { Icon, type IconName } from "../components/Icon";
 import { saludoSegunHora } from "../utils/saludo";
+import { ROLES_FACTURACION } from "../utils/roles";
 
 type AreaDeTrabajo = {
   to: string;
@@ -57,6 +58,13 @@ const areas: AreaDeTrabajo[] = [
     descripcion: "Catálogo de servicios de limpieza",
     icono: "services",
     roles: gestion,
+  },
+  {
+    to: "/facturacion",
+    titulo: "Facturación",
+    descripcion: "Facturas, abonos y estados de cuenta",
+    icono: "orders",
+    roles: ROLES_FACTURACION,
   },
   {
     to: "/usuarios",

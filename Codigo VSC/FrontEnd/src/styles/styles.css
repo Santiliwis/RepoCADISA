@@ -1730,6 +1730,12 @@ input[readonly] {
   background: #f8faf8;
 }
 
+.order-detail-heading-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .order-detail-heading {
   display: flex;
   align-items: center;
@@ -2078,6 +2084,45 @@ input[readonly] {
 .saldo-al-dia {
   color: var(--green);
 }
+
+.modal-panel-ancho {
+  width: min(640px, 100%);
+}
+
+.factura-totales {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
+}
+
+  .factura-totales > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .factura-totales dt {
+    color: var(--muted);
+  }
+
+  .factura-totales dd {
+    margin: 0;
+  }
+
+.orden-acciones-separador {
+  align-self: stretch;
+  border-left: 2px solid var(--line);
+}
+
+.orden-acciones-aviso {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+
+  .orden-acciones-aviso.error {
+    color: var(--danger);
+  }
 
 @media (max-width: 620px) {
   .filter-bar-field,

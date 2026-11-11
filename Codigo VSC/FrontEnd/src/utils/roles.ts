@@ -5,3 +5,10 @@ export function normalizarRol(rol: string): string {
     .replace(/[̀-ͯ]/g, "")
     .toLocaleLowerCase("es");
 }
+
+// Mismos roles que la política BillingManagement de la API (RM-07 y RM-08).
+export const ROLES_FACTURACION = ["Administrador", "Facturación"];
+
+export function puedeFacturar(rol: string | null | undefined): boolean {
+  return ROLES_FACTURACION.some((permitido) => normalizarRol(permitido) === normalizarRol(rol ?? ""));
+}

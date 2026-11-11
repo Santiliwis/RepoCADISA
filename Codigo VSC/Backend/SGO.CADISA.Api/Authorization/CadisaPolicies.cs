@@ -22,6 +22,10 @@ public static class CadisaPolicies
     public const string TechnicianOnly =
         "Cadisa.TechnicianOnly";
 
+    // RM-07 y RM-08: facturas, pagos y estados de cuenta.
+    public const string BillingManagement =
+        "Cadisa.BillingManagement";
+
     public static IServiceCollection AddCadisaAuthorization(
         this IServiceCollection services)
     {
@@ -42,6 +46,10 @@ public static class CadisaPolicies
                     CadisaRoles.Operaciones))
             .AddPolicy(TechnicianOnly, policy =>
                 policy.RequireRole(CadisaRoles.Tecnico))
+            .AddPolicy(BillingManagement, policy =>
+                policy.RequireRole(
+                    CadisaRoles.Administrador,
+                    CadisaRoles.Facturacion))
             .AddPolicy(OrderRead, policy =>
                 policy.RequireRole(
                     CadisaRoles.Administrador,

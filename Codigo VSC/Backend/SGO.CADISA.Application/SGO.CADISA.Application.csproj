@@ -90,9 +90,6 @@
         <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\CrearObservacionOrdenRequest.cs"
                 Link="Objetos\CrearObservacionOrdenRequest.cs" />
 
-        <Compile Include="..\Logicas\Soporte\Objetos\OrdenesServicioTodo\EvidenciaObservacion.cs"
-                Link="Objetos\EvidenciaObservacion.cs" />
-
         <Compile Include="..\Logicas\Soporte\InterfazAD\OrdenServicioAD\IObservacionOrdenAD.cs"
                 Link="InterfazAD\IObservacionOrdenAD.cs" />
 

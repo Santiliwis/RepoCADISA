@@ -1,4 +1,4 @@
-# HU — Respaldos automáticos diarios y política de retención
+# RQNF-010 — Respaldos automáticos diarios y política de retención
 
 Requisito: la base de datos deberá contar con respaldos automáticos diarios y una política documentada de retención.
 Tipo: confiabilidad.
@@ -15,7 +15,7 @@ Criterio: revisión mensual de los respaldos y evidencia de la política de rete
 - La retención solo se aplica después de un respaldo verificado. Si el respaldo de un día falla, no se borra nada y la falla queda en `respaldos.csv`.
 - Los valores (30 días, 12 meses) son los parámetros `-DiasDiarios` y `-MesesMensuales` de la tarea programada; esa tarea es la evidencia de la política configurada.
 - Con la base actual (~1 MB) el espacio es insignificante. Si crece, revisar el espacio libre del destino en la revisión mensual.
-- Los plazos (30 días y 12 meses) son una propuesta del equipo. Antes de producción deben aprobarse en conjunto con la política de conservación de la HU de protección de datos, porque una copia de seguridad también contiene datos personales y no debe conservarse más de lo necesario.
+- Los plazos (30 días y 12 meses) son una propuesta del equipo. Antes de producción deben aprobarse en conjunto con la política de conservación de [RQNF-014](RQNF-014-ProteccionDatos.md), porque una copia de seguridad también contiene datos personales y no debe conservarse más de lo necesario.
 
 ## Cómo funciona
 

@@ -1,6 +1,6 @@
 # Matriz de casos de prueba
 
-Inventario inicial del 28 de octubre de 2026 (rama `main`, después del PR #47). Cada HU nueva agrega sus casos aquí.
+Inventario inicial del 28 de octubre de 2026 (rama `main`, después del PR #47). Actualizado el 11 de noviembre de 2026 con el cierre del Sprint 3 (RM-06, RM-07 y RM-08). Cada HU nueva agrega sus casos aquí.
 
 **Estado**:
 
@@ -9,24 +9,27 @@ Inventario inicial del 28 de octubre de 2026 (rama `main`, después del PR #47).
 - **Pendiente**: definido, todavía sin ejecutar.
 - **Defecto**: falla conocida, con su ID en la tabla de defectos.
 
-Reporte automático vigente: [Reportes/Reporte-2026-10-29.md](Reportes/Reporte-2026-10-29.md) (303 de 303 correctas).
+Reporte automático vigente: [Reportes/Reporte-2026-11-11.md](Reportes/Reporte-2026-11-11.md) (410 de 410 correctas).
 
 ## 1. Pruebas automáticas existentes
 
 | Grupo | Cubre | Cantidad | Archivo |
 |---|---|---:|---|
-| Matriz de permisos | RQNF-003: cada ruta de la API rechaza a los roles sin permiso (401/403) y deja pasar a los autorizados; servicios registrados en la inyección. | 103 | `Backend/SGO.CADISA.Api.Tests/PermissionMatrixTests.cs` |
+| Matriz de permisos | RQNF-003: cada ruta de la API rechaza a los roles sin permiso (401/403) y deja pasar a los autorizados; servicios registrados en la inyección; ninguna ruta de facturación dentro de `/api/ordenes` (RM-08-02). | 122 | `Backend/SGO.CADISA.Api.Tests/PermissionMatrixTests.cs` |
 | Validación de clientes | RQNF-015 / RM-02-01: cédulas, teléfonos, correos, longitudes, campos obligatorios y casos negativos. | 46 | `RQNF015_ValidacionesClienteTests.cs` |
 | Validación de usuarios | RQNF-015 / RM-01-02: correo, contraseña segura, nombre y cédula. | 39 | `RQNF015_ValidacionesUsuarioTests.cs` |
 | Registro de clientes (integración) | RQNF-015: la API devuelve 400 con el campo que falla. | 11 | `RQNF015_RegistroIntegracionTests.cs` |
 | Manejo de errores | RQNF-016: `ProblemDetails` con `trackingId`, sin detalles internos y con registro en el log. | 13 | `RQNF016_*.cs` |
 | Disponibilidad de técnicos | RM-05-01/02: duración estimada, superposición de intervalos, servicios sin duración y choque al asignar o reprogramar (DEF-01/02). | 17 | `DisponibilidadTecnicosCalculatorTests.cs` |
-| Estados de orden | RM-04: estados cerrados y no editables. | 10 | `EstadosOrdenTests.cs` |
+| Estados de orden | RM-04: estados cerrados y no editables. | 21 | `EstadosOrdenTests.cs` |
+| Técnico en campo | RM-06-02: transiciones válidas e inválidas, mensaje con la transición siguiente y motivo al reprogramar. RM-06-03: formato, tamaño y firma real de las fotografías. | 24 | `TecnicoEnCampoTests.cs` |
+| Facturación y cobros | RM-07-01: numeración, totales con impuesto, vencimiento, orden sin detalle y solo órdenes Finalizadas. RM-08-01: abono, pago total, montos inválidos o excedentes, medio, referencia y fecha (no futura ni anterior a la emisión), y fechas en hora de Costa Rica. | 33 | `ReglasFacturacionTests.cs` |
 | PDF y correo | RM-04-04 y RM-01-04: plantilla HTML del PDF, PDF de respaldo y correo con texto escapado. | 4 | `HtmlOrdenPdfGeneratorTests.cs`, `QuestPdfOrdenGeneratorTests.cs`, `PlantillaCorreoTests.cs` |
 | Estado del sistema | Salud de la API y de la base. | 2 | `Pruebas/SGO.CADISA.Application.Tests` |
-| Rutas y pantallas | Navegación por rol, redirección sin sesión, listados, filtros, formularios y flujo de modificar orden. | 39 | `FrontEnd/src/routes.test.tsx` |
+| Rutas y pantallas | Navegación por rol (incluido Facturación), redirección sin sesión, listados, filtros, formularios, flujo de modificar orden y generar factura. | 44 | `FrontEnd/src/routes.test.tsx` |
+| Mi agenda del técnico | RM-06-01: solo sus órdenes, detalle, llamar al cliente y sin acciones de gestión. | 14 | `FrontEnd/src/pages/MiAgendaTecnicoPage.test.tsx`, `MiOrdenTecnicoDetallePage.test.tsx` |
 | Agenda | Consulta de disponibilidad y calendario por técnico. | 2 | `FrontEnd/src/pages/AgendaPage.test.tsx` |
-| Utilidades | Formatos en colones y fechas, estados y saludo. | 17 | `FrontEnd/src/utils/*.test.ts` |
+| Utilidades | Formatos en colones y fechas (incluidas las de facturas en hora de Costa Rica), estados y saludo. | 18 | `FrontEnd/src/utils/*.test.ts` |
 
 ## 2. Casos por módulo
 
@@ -55,12 +58,12 @@ Reporte automático vigente: [Reportes/Reporte-2026-10-29.md](Reportes/Reporte-2
 | CP-CLI-04 | RM-02-01 | Cédula, teléfono o correo con formato inválido (negativo) | Auto | 400 con el campo que falla. | Auto ✔ |
 | CP-CLI-05 | RM-02-02 | Actualizar el expediente; la identificación no se puede editar | Manual | Campo deshabilitado; los cambios se guardan. | Pendiente |
 | CP-CLI-06 | RQNF-005 | Búsqueda con 10 001 clientes | Script | p95 ≤ 3 s. | Manual ✔ (2026-10-21, RQNF-005) |
-| CP-RSP-01 | HU-RespaldosBaseDatos | Respaldo completo verificado, con retención y copia mensual | Script | Archivo `.bak` verificado, fila `Correcto`, archivos vencidos eliminados. | Manual ✔ (2026-11-04, desarrollo) |
-| CP-RSP-02 | HU-RespaldosBaseDatos | Respaldo con base inexistente (negativo) | Script | Fila `Fallo`, código de salida 1, sin archivo parcial. | Manual ✔ (2026-11-04, desarrollo) |
-| CP-RSP-03 | HU-RespaldosBaseDatos | Revisión mensual y prueba de restauración en producción | Manual | `CUMPLE` cada mes; restauración trimestral exitosa. | Pendiente de servidor de producción |
-| CP-RST-01 | HU-RestauracionRpoRto | Simulacro de restauración con RPO ≤ 24 h y RTO ≤ 4 h | Script | Base restaurada, `CHECKDB` limpio, tablas iguales, tiempos en `simulacros.csv`, `CUMPLE`. | Manual ✔ (2026-11-04, desarrollo: total 1,5 s) |
-| CP-RST-02 | HU-RestauracionRpoRto | Respaldo de más de 24 h o RTO excedido (negativo) | Script | `NO CUMPLE` con el motivo. | Manual ✔ (2026-11-04, desarrollo) |
-| CP-RST-03 | HU-RestauracionRpoRto | Simulacro trimestral con respaldo real de producción | Manual | `Revisar-Simulacros.ps1` con `CUMPLE` por trimestre. | Pendiente de servidor de producción |
+| CP-RSP-01 | RQNF-010 | Respaldo completo verificado, con retención y copia mensual | Script | Archivo `.bak` verificado, fila `Correcto`, archivos vencidos eliminados. | Manual ✔ (2026-11-04, desarrollo) |
+| CP-RSP-02 | RQNF-010 | Respaldo con base inexistente (negativo) | Script | Fila `Fallo`, código de salida 1, sin archivo parcial. | Manual ✔ (2026-11-04, desarrollo) |
+| CP-RSP-03 | RQNF-010 | Revisión mensual y prueba de restauración en producción | Manual | `CUMPLE` cada mes; restauración trimestral exitosa. | Pendiente de servidor de producción |
+| CP-RST-01 | RQNF-011 | Simulacro de restauración con RPO ≤ 24 h y RTO ≤ 4 h | Script | Base restaurada, `CHECKDB` limpio, tablas iguales, tiempos en `simulacros.csv`, `CUMPLE`. | Manual ✔ (2026-11-04, desarrollo: total 1,5 s) |
+| CP-RST-02 | RQNF-011 | Respaldo de más de 24 h o RTO excedido (negativo) | Script | `NO CUMPLE` con el motivo. | Manual ✔ (2026-11-04, desarrollo) |
+| CP-RST-03 | RQNF-011 | Simulacro trimestral con respaldo real de producción | Manual | `Revisar-Simulacros.ps1` con `CUMPLE` por trimestre. | Pendiente de servidor de producción |
 
 ### Servicios (RM-03)
 
@@ -97,14 +100,41 @@ Reporte automático vigente: [Reportes/Reporte-2026-10-29.md](Reportes/Reporte-2
 | CP-AGE-05 | RM-04-02 | Reprogramar a un horario donde el técnico ya está ocupado (negativo) | Auto + Manual | 400 con el error en el campo `horaInicio`; un horario libre sí se guarda. | Auto ✔ (regla de choque) · Manual ✔ (2026-10-29, API) |
 | CP-AGE-06 | RM-05-01 | Reasignar sin indicar el motivo (negativo) | Manual | Rechazada: «indique el motivo». | Pendiente |
 
+### Técnicos en campo (RM-06)
+
+| ID | HU | Caso | Tipo | Esperado | Estado |
+|---|---|---|---|---|---|
+| CP-TEC-01 | RM-06-01 | El técnico ve en su agenda solo sus órdenes, con fecha, dirección, contacto, servicios y estado | Auto | Listado y detalle de sus órdenes. | Auto ✔ · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-TEC-02 | RM-06-01 | Abrir por URL o API una orden de otro técnico (negativo) | Manual | La API la rechaza. | Manual ✔ (2026-11-11, API sobre base desechable): propia 200, ajena 404 |
+| CP-TEC-03 | RM-06-02 | Asignada → En proceso → Finalizada | Auto + Manual | Se guarda el estado con fecha y usuario; la orden pasa a «Órdenes por facturar». Para finalizar, la API exige una observación con fotografía. | Auto ✔ (reglas) · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-TEC-04 | RM-06-02 | Transición no permitida (negativo) | Auto | Rechazada, con la transición válida siguiente. | Auto ✔ · Manual ✔ (2026-11-11, API sobre base desechable): 409 |
+| CP-TEC-05 | RM-06-02 | Reprogramar sin motivo (negativo) y con motivo | Auto + Manual | Sin motivo se rechaza; con motivo queda en el historial. | Auto ✔ (regla) · pantalla pendiente |
+| CP-TEC-06 | RM-06-03 | Observación con fotografías JPG, PNG o WEBP | Manual | Se guarda con autor y aparece en el historial. | Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-TEC-07 | RM-06-03 | Fotografía de más de 5 MB, otro formato o archivo renombrado (negativo) | Auto | Rechazada, con los formatos y el tamaño aceptados. | Auto ✔ · Manual ✔ (2026-11-11, API sobre base desechable): PDF renombrado, 400 |
+| CP-TEC-08 | RM-06-03 | Guardar sin conexión (negativo) | Manual | Los datos siguen en pantalla y se puede reintentar. | Pendiente |
+
 ### Facturación (RM-07)
 
 | ID | HU | Caso | Tipo | Esperado | Estado |
 |---|---|---|---|---|---|
-| CP-FAC-01 | RM-07-01 | Listado de facturas con filtro por estado | Auto | Montos en colones; estado con color. | Auto ✔ |
-| CP-FAC-02 | RM-07-01 | Estado de cuenta desde la fila | Auto | Movimientos y saldo del cliente. | Auto ✔ |
-| CP-FAC-03 | RM-07-01 | Generar la factura de una orden no finalizada (negativo) | Manual | Rechazada. | Pendiente |
-| CP-FAC-04 | RM-07-01 | La factura muestra el nombre real del cliente | Manual | Nombre del cliente, no «Cliente N». | **Defecto DEF-03** |
+| CP-FAC-01 | RM-08-02 | Listado de facturas con filtro por estado | Auto | Montos en colones; estado con color. | Auto ✔ |
+| CP-FAC-02 | RM-08-02 | Estado de cuenta desde la fila | Auto | Movimientos y saldo del cliente. | Auto ✔ |
+| CP-FAC-03 | RM-07-01 | Generar la factura de una orden no finalizada (negativo) | Auto + Manual | Rechazada: debe estar Finalizada. | Auto ✔ (regla) · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-FAC-04 | RM-07-01 | La factura muestra el nombre real del cliente | Manual | Nombre del cliente, no «Cliente N». | Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-FAC-05 | RM-07-01 | Generar desde «Órdenes por facturar» | Auto + Manual | Número `F-NNNNNNNN`, líneas, subtotal, impuestos, total, vencimiento y estado Pendiente. | Auto ✔ (pantalla y reglas) · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-FAC-06 | RM-07-01 | Facturar dos veces la misma orden (negativo) | Manual | 409 con la factura existente, que se abre. | Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-FAC-07 | RM-07-01 | Orden sin servicios valorizados (negativo) | Auto | Rechazada. | Auto ✔ |
+
+### Cuentas por cobrar (RM-08)
+
+| ID | HU | Caso | Tipo | Esperado | Estado |
+|---|---|---|---|---|---|
+| CP-CXC-01 | RM-08-01 | Abono parcial | Auto + Manual | Saldo reducido y estado Abonada. | Auto ✔ (regla) · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-CXC-02 | RM-08-01 | Pago del saldo completo | Auto + Manual | Saldo cero y estado Pagada. | Auto ✔ (regla) · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-CXC-03 | RM-08-01 | Monto cero, negativo, mayor al saldo o con más de dos decimales; fecha futura o anterior a la emisión (negativo) | Auto + Manual | Rechazado; el saldo no cambia. | Auto ✔ (regla) · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-CXC-04 | RM-08-02 | Estado de cuenta en orden cronológico con saldo acumulado | Auto + Manual | Facturas y pagos ordenados; el saldo final coincide con lo pendiente. | Auto ✔ (pantalla) · Manual ✔ (2026-11-11, API sobre base desechable) |
+| CP-CXC-05 | RM-08-02 | Técnico u Operaciones consultan datos financieros (negativo) | Auto | 403 en la API y sin acceso en la interfaz. | Auto ✔ |
+| CP-CXC-06 | RM-08-01 | Dos abonos simultáneos a la misma factura (negativo) | Manual | El segundo valida contra el saldo actualizado; nunca queda negativo. | Manual ✔ (2026-11-11, API: dos pagos del saldo completo a la vez → 200 y 400; saldo final 0) |
 
 ### No funcionales
 
@@ -125,4 +155,8 @@ Son los casos negativos que hoy se prueban a mano y conviene llevar a xUnit o Vi
 |---|---|---|---|---|---|
 | DEF-01 | CP-AGE-04 | Al asignar un técnico, el choque de horario solo se detecta si la otra orden empieza **a la misma hora exacta**. Dos órdenes que se superponen (08:00–10:00 y 09:00–11:00) se aceptan. La Agenda sí calcula la superposición con `DisponibilidadTecnicosCalculator`. | Alta | `ObtenerOrdenesServicioAD.AsignarTecnicoAsync` («Validar CHOQUE DE HORARIO») | Corregido (2026-10-29) |
 | DEF-02 | CP-AGE-05 | Al modificar o reprogramar una orden no se valida la disponibilidad del técnico asignado, aunque la pantalla dice «La disponibilidad se confirma al guardar». | Alta | `ActualizarOrdenServicioAD` | Corregido (2026-10-29) |
-| DEF-03 | CP-FAC-04 | Las facturas muestran «Cliente N» en lugar del nombre del cliente. | Media | `ConsultarFacturacionAD.ObtenerPorEstadoAsync` | Abierto |
+| DEF-03 | CP-FAC-04 | Las facturas muestran «Cliente N» en lugar del nombre del cliente. | Media | `ConsultarFacturacionAD.ObtenerPorEstadoAsync` | Corregido (2026-11-11) |
+| DEF-04 | CP-CXC-05 | Un Técnico o un usuario de Operaciones podía leer una factura en `GET /api/ordenes/facturas/{id}`, y el rol Facturación no podía usar la facturación. | Alta | `OrdenesEndpoints` | Corregido (2026-11-11): rutas en `/api/facturacion` con la política `BillingManagement` |
+| DEF-05 | CP-FAC-05 | No existía el script SQL de `Facturas`, `FacturaDetalles` y `Pagos`; en una base nueva, facturación fallaba. | Alta | `Codigo BD` | Corregido (2026-11-11): `17_RM-07-RM-08_Facturacion.sql` |
+| DEF-06 | CP-CXC-04 | Se aceptaba un pago con fecha anterior a la emisión; el estado de cuenta quedaba con saldo acumulado negativo. | Media | `ReglasFacturacion.ValidarPago` | Corregido (2026-11-11) |
+| DEF-07 | CP-TEC-01 | `06_EstadosOrdenes.sql` pasó a «En Proceso», pero las bases existentes y el demo tenían «En progreso»: esas órdenes no aparecían en «Mi agenda» y el técnico no podía finalizarlas. «Mi agenda» además usaba la categoría con ID fijo 4. | Alta | Scripts de estados y `ObtenerOrdenesServicioAD.ObtenerMiAgendaAsync` | Corregido (2026-11-11): `18_UnificarEstadoEnProceso.sql`, demo y filtro por nombre de categoría |

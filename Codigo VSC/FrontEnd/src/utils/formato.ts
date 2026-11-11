@@ -18,6 +18,35 @@ const fechaConHora = new Intl.DateTimeFormat("es-CR", {
   timeZone: "UTC",
 });
 
+// Instantes que la API guarda en UTC (facturas y pagos): se muestran en hora de Costa Rica.
+const fechaCostaRica = new Intl.DateTimeFormat("es-CR", {
+  dateStyle: "medium",
+  timeZone: "America/Costa_Rica",
+});
+
+const isoCostaRica = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "America/Costa_Rica",
+});
+
+function instanteUtc(fecha: string): Date {
+  return new Date(/(?:[zZ]|[+-]\d{2}:\d{2})$/.test(fecha) ? fecha : `${fecha}Z`);
+}
+
+export function fechaInstanteLegible(fecha: string | null): string {
+  if (!fecha) return "—";
+  const valor = instanteUtc(fecha);
+  return Number.isNaN(valor.getTime()) ? fecha : fechaCostaRica.format(valor);
+}
+
+// Día en Costa Rica (AAAA-MM-DD) de un instante UTC de la API.
+export function diaCostaRica(fecha: string): string {
+  const valor = instanteUtc(fecha);
+  return Number.isNaN(valor.getTime()) ? "" : isoCostaRica.format(valor);
+}
+
 export function formatearColones(valor: number): string {
   return colones.format(valor);
 }

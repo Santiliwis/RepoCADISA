@@ -11,7 +11,7 @@ Cómo crear y actualizar la base: sección 2 de [GUIA_INICIO.md](../GUIA_INICIO.
 | `3-Opcionales` | Reparaciones que solo se usan si aparece el problema que corrigen. | Sí. |
 | `4-Historico` | Scripts antiguos que no forman parte de la instalación. Se conservan como referencia. | No ejecutar. |
 | `Pruebas` | Datos ficticios para demostración y para las mediciones de RQNF-005 y RQNF-006. | Solo en bases de desarrollo o desechables. |
-| `Respaldos` | Respaldo diario automático, retención, revisión mensual y simulacro trimestral de restauración (RPO 24 h, RTO 4 h). Ver [HU-RespaldosBaseDatos.md](../Documentacion/Requisitos/HU-RespaldosBaseDatos.md) y [HU-RestauracionRpoRto.md](../Documentacion/Requisitos/HU-RestauracionRpoRto.md). | Respaldar: a diario por tarea programada. Revisar: cada mes. Simulacro: cada trimestre. |
+| `Respaldos` | Respaldo diario automático, retención, revisión mensual y simulacro trimestral de restauración (RPO 24 h, RTO 4 h). Ver [RQNF-010-RespaldosBaseDatos.md](../Documentacion/Requisitos/RQNF-010-RespaldosBaseDatos.md) y [RQNF-011-RestauracionRpoRto.md](../Documentacion/Requisitos/RQNF-011-RestauracionRpoRto.md). | Respaldar: a diario por tarea programada. Revisar: cada mes. Simulacro: cada trimestre. |
 
 ## 2-Actualizaciones
 
@@ -32,13 +32,18 @@ Cómo crear y actualizar la base: sección 2 de [GUIA_INICIO.md](../GUIA_INICIO.
 | 13 | `EstadosEmpleados.sql` | Estados de empleados |
 | 14 | `RQNF005_IndicesBusquedaClientes.sql` | Índices de búsqueda de clientes (RQNF-005) |
 | 15 | `RQNF005_IndicesOrdenes.sql` | Índices de órdenes y agenda (RQNF-005) |
+| 16 | `RM-06-03_ObservacionesOrden.sql` | Observaciones y fotografías del técnico (RM-06-03) |
+| 17 | `RM-07-RM-08_Facturacion.sql` | Facturas, líneas y pagos, con número único, una factura activa por orden y saldo nunca negativo (RM-07-01, RM-08) |
+| 18 | `UnificarEstadoEnProceso.sql` | Pasa «En progreso» a «En Proceso», el estado que usan el técnico y «Modificar orden» (RM-06-02) |
 
-Se comprobó el 28 de octubre de 2026 en dos bases desechables:
+Se comprobó el 11 de noviembre de 2026 en dos bases desechables:
 
-- una nueva, creada con `CrearBaseDatos.sql`;
-- una copia de `CADISADB`.
+- una nueva, creada con `CrearBaseDatos.sql`, más los datos de `Pruebas/Demo_5Clientes_5Tecnicos_5Ordenes.sql`;
+- una copia de `CADISADB` (respaldo `COPY_ONLY`), que tenía una orden en «En progreso».
 
-En las dos se ejecutaron los 15 scripts dos veces seguidas, sin errores y sin datos duplicados.
+En las dos se ejecutaron los 18 scripts dos veces seguidas, sin errores y sin datos duplicados. En la copia, la orden quedó en «En Proceso» y el estado viejo se eliminó. Sobre la base nueva se probaron por la API la facturación, los pagos y el flujo del técnico (ver `Documentacion/Pruebas/MatrizCasosPrueba.md`).
+
+`17_RM-07-RM-08_Facturacion.sql` crea un índice filtrado. Por eso cualquier `INSERT`, `UPDATE` o `DELETE` manual sobre `Facturas` debe correr con `QUOTED_IDENTIFIER ON`: con `sqlcmd`, usar siempre `-I`, como en los ejemplos de este archivo.
 
 ### Agregar un script nuevo
 
@@ -53,6 +58,8 @@ En las dos se ejecutaron los 15 scripts dos veces seguidas, sin errores y sin da
 
    Con `-BaseDatos`, el script ignora el `USE CADISADB;` de cada archivo y trabaja sobre la base indicada.
 
-## Pendiente de revisar con Roberto
+## Estados de órdenes
 
-`07_EstadosOrdenServicio.sql` agrega «En Proceso» y «Terminada», y `06_EstadosOrdenes.sql` ya tenía «En progreso» y «Finalizada». Representan lo mismo y conviene dejar un solo nombre para cada estado. Además, `07` y `08` usan `CategoriaEstadoID = 4` fijo. Hoy funciona porque «Ordenes» queda con el ID 4, pero conviene buscar la categoría por nombre.
+El nombre del trabajo en ejecución es «En Proceso» (`06`, `07` y la constante `TransicionesEstadoTecnico.EnProceso`). `18` convierte las bases que tenían «En progreso». `07` y `08` ya buscan la categoría «Ordenes» por nombre.
+
+Sigue abierto para el equipo: «Terminada» (de `07`) y «Finalizada» significan lo mismo. Las dos se pueden facturar (`EstadosOrden.Facturables`), pero conviene dejar solo «Finalizada».

@@ -136,7 +136,7 @@ public sealed class ActualizarOrdenServicioAD(
             return subtotal + subtotal * (servicio.Impuesto / 100m);
         });
 
-        // 👇 AQUÍ FORZAMOS EL ESTADO QUE VIENE DEL FRONTEND 👇
+        // Estado elegido en «Modificar orden».
         var estadoFinalId = estadoActual.EstadoID;
         var estadoFinalNombre = estadoActual.NombreEstado;
 
