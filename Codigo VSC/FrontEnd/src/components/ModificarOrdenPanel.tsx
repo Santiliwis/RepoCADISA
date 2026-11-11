@@ -34,7 +34,8 @@ type Props = {
 };
 
 const estadosEditables = ["pendiente", "asignada", "reprogramada"];
-const ESTADOS_DISPONIBLES = ["Pendiente", "Asignada", "En Proceso", "Reprogramada", "Terminada", "Cancelada", "Finalizada"]; // 👈 Opciones para el menú
+// "Terminada" es un estado antiguo: se utiliza únicamente "Finalizada".
+const ESTADOS_DISPONIBLES = ["Pendiente", "Asignada", "En Proceso", "Reprogramada", "Cancelada", "Finalizada"];
 
 function esEditable(estado: string): boolean {
   return estadosEditables.includes(estado.trim().toLocaleLowerCase("es"));
