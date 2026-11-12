@@ -51,6 +51,32 @@ export type ResultadoImportacionClientes = {
   resumen?: ResumenImportacionClientes | null;
 };
 
+export type RegistroBitacoraAuditoria = {
+  bitacoraId: number;
+  fechaUtc: string;
+  actorUsuarioId: number | null;
+  usuario: string;
+  usuarioAfectadoId: number | null;
+  correoIntentado: string | null;
+  categoria: string;
+  entidad: string;
+  operacion: string;
+  valoresRelevantes: string;
+};
+
+export type BitacoraAuditoriaResponse = {
+  registros: RegistroBitacoraAuditoria[];
+  categoriasDisponibles: string[];
+  totalMostrado: number;
+};
+
+export type FiltroBitacoraAuditoria = {
+  categoria?: string;
+  evento?: string;
+  busqueda?: string;
+  limite?: number;
+};
+
 async function leerRespuesta<T>(respuesta: Response, mensajePorDefecto: string): Promise<T> {
   const datos: unknown = await respuesta.json().catch(() => null);
   if (!respuesta.ok) {
@@ -152,6 +178,32 @@ export function descargarReporteErroresExcel(base64: string, nombreBase = "repor
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
   guardarBlob(blob, nombreBase);
+}
+
+// RQNF-013: consulta de la bitácora de auditoría de acciones críticas.
+export async function consultarBitacoraAuditoria(
+  filtro: FiltroBitacoraAuditoria = {},
+): Promise<BitacoraAuditoriaResponse> {
+  const params = new URLSearchParams();
+  if (filtro.categoria?.trim()) params.set("categoria", filtro.categoria.trim());
+  if (filtro.evento?.trim()) params.set("evento", filtro.evento.trim());
+  if (filtro.busqueda?.trim()) params.set("busqueda", filtro.busqueda.trim());
+  if (filtro.limite) params.set("limite", String(filtro.limite));
+
+  const query = params.toString();
+  const url = query
+    ? `/api/administracion/bitacora?${query}`
+    : "/api/administracion/bitacora";
+
+  const respuesta = await fetch(url, {
+    method: "GET",
+    credentials: "same-origin",
+  });
+
+  return leerRespuesta<BitacoraAuditoriaResponse>(
+    respuesta,
+    "No se pudo consultar la bitácora de auditoría.",
+  );
 }
 
 function guardarBlob(blob: Blob, nombreArchivo: string): void {

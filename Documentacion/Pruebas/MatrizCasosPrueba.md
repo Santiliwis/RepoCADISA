@@ -15,7 +15,9 @@ Reporte automático vigente: [Reportes/Reporte-2026-11-11.md](Reportes/Reporte-2
 
 | Grupo | Cubre | Cantidad | Archivo |
 |---|---|---:|---|
-| Matriz de permisos | RQNF-003: cada ruta de la API rechaza a los roles sin permiso (401/403) y deja pasar a los autorizados; servicios registrados en la inyección; ninguna ruta de facturación dentro de `/api/ordenes` (RM-08-02). | 122 | `Backend/SGO.CADISA.Api.Tests/PermissionMatrixTests.cs` |
+| Matriz de permisos | RQNF-003: cada ruta de la API rechaza a los roles sin permiso (401/403) y deja pasar a los autorizados; servicios registrados en la inyección; ninguna ruta de facturación dentro de `/api/ordenes` (RM-08-02). | 140 | `Backend/SGO.CADISA.Api.Tests/PermissionMatrixTests.cs` |
+| Arquitectura y contratos | RQNF-012: aislamiento entre capas (`Application` sin dependencias de `Infrastructure`, `Api` ni proveedores SQL; `Infrastructure` sin referencia a `Api`), registro de los 23 contratos `I*AD` y los 18 servicios de negocio en el contenedor, y exigencia de autorización en todos los endpoints salvo la lista pública explícita. | 45 | `RQNF012_ArquitecturaTests.cs` |
+| Bitácora y auditoría | RQNF-013: clasificación de los 29 eventos críticos (más el caso no catalogado) por categoría y entidad, resolución de entidad específica en cambios de estado, truncamiento seguro a 200 caracteres, resolución de actor, validación de filtros y endpoint `/api/administracion/bitacora`. | 49 | `RQNF013_BitacoraAuditoriaTests.cs` |
 | Validación de clientes | RQNF-015 / RM-02-01: cédulas, teléfonos, correos, longitudes, campos obligatorios y casos negativos. | 46 | `RQNF015_ValidacionesClienteTests.cs` |
 | Validación de usuarios | RQNF-015 / RM-01-02: correo, contraseña segura, nombre y cédula. | 39 | `RQNF015_ValidacionesUsuarioTests.cs` |
 | Registro de clientes (integración) | RQNF-015: la API devuelve 400 con el campo que falla. | 11 | `RQNF015_RegistroIntegracionTests.cs` |
@@ -27,7 +29,7 @@ Reporte automático vigente: [Reportes/Reporte-2026-11-11.md](Reportes/Reporte-2
 | PDF y correo | RM-04-04 y RM-01-04: plantilla HTML del PDF, PDF de respaldo y correo con texto escapado. | 4 | `HtmlOrdenPdfGeneratorTests.cs`, `QuestPdfOrdenGeneratorTests.cs`, `PlantillaCorreoTests.cs` |
 | Administración (EP-10) | RM-10-01: plantilla Excel autorizada, prevalidación de filas válidas, duplicadas y con error, rechazo de columnas ausentes o archivos no válidos y reporte descargable por fila y campo. RM-10-02: validación de tipo, motivo obligatorio al desactivar, protección de cuenta propia y formato de bitácora. | 16 | `ImportacionClientesTests.cs`, `EstadoRegistroTests.cs` |
 | Estado del sistema | Salud de la API y de la base. | 2 | `Pruebas/SGO.CADISA.Application.Tests` |
-| Rutas y pantallas | Navegación por rol (incluido Facturación), redirección sin sesión, listados, filtros, formularios, buscador de clientes en órdenes, registro rápido de servicio, importación Excel (RM-10-01) y activación/desactivación de registros (RM-10-02). | 49 | `FrontEnd/src/routes.test.tsx` |
+| Rutas y pantallas | Navegación por rol (incluido Facturación), redirección sin sesión, listados, filtros, formularios, buscador de clientes en órdenes, registro rápido de servicio, importación Excel (RM-10-01), activación/desactivación de registros (RM-10-02) y consulta/filtrado de bitácora (RQNF-013). | 50 | `FrontEnd/src/routes.test.tsx` |
 | Mi agenda del técnico | RM-06-01: solo sus órdenes, detalle, llamar al cliente y sin acciones de gestión. | 14 | `FrontEnd/src/pages/MiAgendaTecnicoPage.test.tsx`, `MiOrdenTecnicoDetallePage.test.tsx` |
 | Agenda | Consulta de disponibilidad y calendario por técnico. | 2 | `FrontEnd/src/pages/AgendaPage.test.tsx` |
 | Utilidades | Formatos en colones y fechas (incluidas las de facturas en hora de Costa Rica), estados y saludo. | 18 | `FrontEnd/src/utils/*.test.ts` |
@@ -156,6 +158,8 @@ Reporte automático vigente: [Reportes/Reporte-2026-11-11.md](Reportes/Reporte-2
 | CP-RNF-02 | RQNF-006 | 30 usuarios concurrentes | `RQNF-006-UsuariosConcurrentes.md` | Manual ✔ (2026-10-28) |
 | CP-RNF-03 | RQNF-008 | Vistas críticas en escritorio y celular | `RQNF-008-MatrizCompatibilidad.md` | Parcial: faltan Edge, Android real e iOS |
 | CP-RNF-04 | RQNF-009 | 99,5 % de disponibilidad mensual | `RQNF-009-Disponibilidad.md` | Pendiente de producción |
+| CP-RNF-05 | RQNF-012 | Organización en capas, control de versiones, revisión arquitectónica automatizada y ejecución en integración continua | `Documentacion/Requisitos/RQNF-012-ArquitecturaControlVersiones.md`, `.github/workflows/pruebas.yml`, `RQNF012_ArquitecturaTests.cs` | Auto ✔ (45 pruebas arquitectónicas + suite en CI) |
+| CP-RNF-06 | RQNF-013 | Bitácora y auditoría de accesos, operaciones CRUD y financieras con usuario, fecha, entidad, operación y valores relevantes | `Documentacion/Requisitos/RQNF-013-BitacoraAuditoria.md`, `RQNF013_BitacoraAuditoriaTests.cs`, `BitacoraAuditoriaPanel.tsx` | Auto ✔ · Manual ✔ (2026-11-11, muestreo CRUD y financiero) |
 
 ## 3. Próximas pruebas para automatizar
 

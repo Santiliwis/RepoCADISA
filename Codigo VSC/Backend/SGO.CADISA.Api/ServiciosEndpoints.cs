@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
@@ -5,6 +6,7 @@ using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.LogicaNegocio.Servicios;
 using SGO.CADISA.Application.Objetos;
+using SGO.CADISA.Infrastructure.Persistence;
 
 namespace SGO.CADISA.Api;
 
@@ -83,6 +85,7 @@ public static class ServiciosEndpoints
             async (
                 RegistrarServicioRequest request,
                 [FromServices] RegistroServicioLogica registroServicioLogica,
+                [FromServices] CadisaDbContext db,
                 HttpContext http,
                 [FromServices] IAntiforgery antiforgery,
                 CancellationToken cancellationToken) =>
@@ -120,6 +123,24 @@ public static class ServiciosEndpoints
                             errores = resultado.Errores
                         });
                 }
+
+                var actorId = int.TryParse(
+                    http.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var uid) ? uid : (int?)null;
+
+                db.SecurityAudits.Add(new SecurityAudit
+                {
+                    ActorUserId = actorId,
+                    Event = "ServicioRegistrado",
+                    Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                        string.Create(
+                            CultureInfo.InvariantCulture,
+                            $"Entidad=Servicio;ServicioID={resultado.ServicioId};Codigo={resultado.Codigo};PrecioBase={request.PrecioBase:F2};Impuesto={request.Impuesto:F2}")),
+                    AtUtc = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync(cancellationToken);
 
                 return Results.Created(
                     $"/api/servicios/{resultado.ServicioId}",

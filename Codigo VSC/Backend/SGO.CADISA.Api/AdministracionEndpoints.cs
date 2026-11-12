@@ -115,6 +115,30 @@ public static class AdministracionEndpoints
             };
         });
 
+        // RQNF-013: consulta de la bitácora de auditoría de acciones críticas.
+        grupo.MapGet("/bitacora", async (
+            string? categoria,
+            string? evento,
+            string? busqueda,
+            int? limite,
+            [FromServices] IBitacoraAuditoriaAD bitacoraAD,
+            CancellationToken cancellationToken) =>
+        {
+            var filtro = new FiltroBitacoraAuditoria
+            {
+                Categoria = categoria,
+                Evento = evento,
+                Busqueda = busqueda,
+                Limite = limite ?? ReglasBitacoraAuditoria.LimitePredeterminado,
+            };
+
+            if (ReglasBitacoraAuditoria.ValidarFiltro(filtro) is { } error)
+                return Results.BadRequest(new { mensaje = error });
+
+            var respuesta = await bitacoraAD.ConsultarAsync(filtro, cancellationToken);
+            return Results.Ok(respuesta);
+        });
+
         return app;
     }
 

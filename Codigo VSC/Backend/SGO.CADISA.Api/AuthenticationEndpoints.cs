@@ -101,7 +101,11 @@ public static class AuthenticationEndpoints
         {
             UserId = user?.Id,
             AttemptedEmail = emailIngresado,
-            Event = validPassword && active ? "InicioSesion" : "AccesoRechazado"
+            Event = validPassword && active ? "InicioSesion" : "AccesoRechazado",
+            Detail = DetalleAcceso(http, validPassword && active ? null
+                : user is null ? "Usuario no existe"
+                : !validPassword ? "Contraseña incorrecta"
+                : "Cuenta no activa")
         });
         await db.SaveChangesAsync(cancellationToken);
         if (!validPassword || user is null)
@@ -119,11 +123,26 @@ public static class AuthenticationEndpoints
         return Results.Ok(ToSession(CreatePrincipal(user)));
     }
 
-    private static async Task<IResult> LogoutAsync(HttpContext http, IAntiforgery antiforgery)
+    // RQNF-013: valores relevantes de un acceso (IP de origen y motivo de rechazo, si aplica).
+    private static string DetalleAcceso(HttpContext http, string? motivo)
+    {
+        var detalle = $"IP={http.Connection.RemoteIpAddress?.ToString() ?? "desconocida"}";
+        return motivo is null ? detalle : $"{detalle};Motivo={motivo}";
+    }
+
+    private static async Task<IResult> LogoutAsync(
+        HttpContext http, IAntiforgery antiforgery, CadisaDbContext db, CancellationToken cancellationToken)
     {
         if (!await antiforgery.IsRequestValidAsync(http))
         {
             return Results.BadRequest();
+        }
+
+        // RQNF-013: el cierre de sesión también queda en la bitácora de accesos.
+        if (int.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
+        {
+            db.SecurityAudits.Add(new SecurityAudit { UserId = usuarioId, ActorUserId = usuarioId, Event = "CierreSesion", Detail = DetalleAcceso(http, null) });
+            await db.SaveChangesAsync(cancellationToken);
         }
 
         await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -461,7 +480,8 @@ public static class AuthenticationEndpoints
             {
                 UserId = user.Id,
                 ActorUserId = int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!, CultureInfo.InvariantCulture),
-                Event = "CuentaCreada"
+                Event = "CuentaCreada",
+                Detail = $"Entidad=Usuario;Correo={email};Rol={role.Name}"
             });
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -596,7 +616,8 @@ public static class AuthenticationEndpoints
         {
             UserId = id,
             ActorUserId = int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!, CultureInfo.InvariantCulture),
-            Event = "ActivacionRenovada"
+            Event = "ActivacionRenovada",
+            Detail = $"Entidad=Usuario;UsuarioID={id}"
         });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

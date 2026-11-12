@@ -245,6 +245,16 @@ public sealed class CambiarEstadoOrdenTecnicoAD(
                 ChangedAtUtc = fechaCambio
             });
 
+        dbContext.SecurityAudits.Add(
+            new SecurityAudit
+            {
+                ActorUserId = usuarioId,
+                Event = "EstadoOrdenCambiado",
+                Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                    $"Entidad=Orden;OrdenID={ordenCompletaId};Numero={orden.NumeroOrden};Anterior={estadoActual};Nuevo={nuevoEstado.NombreEstado}"),
+                AtUtc = fechaCambio
+            });
+
         // 8. Guardar estado e historial juntos.
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);

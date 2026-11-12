@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SGO.CADISA.Application.InterfazAD;
@@ -57,7 +58,7 @@ public class RegistrarPagoAD : IRegistrarPagoAD
                 ? ReglasFacturacion.InicioDelDiaUtc(fecha)
                 : DateTime.UtcNow;
 
-            _db.Pagos.Add(new Pago
+            var pago = new Pago
             {
                 FacturaID = facturaId,
                 Monto = request.Monto,
@@ -65,10 +66,25 @@ public class RegistrarPagoAD : IRegistrarPagoAD
                 Referencia = request.Referencia.Trim(),
                 UsuarioID = usuarioId,
                 Fecha = fechaPago
-            });
+            };
+
+            _db.Pagos.Add(pago);
 
             factura.SaldoPendiente -= request.Monto;
             factura.Estado = ReglasFacturacion.EstadoTrasPago(factura.SaldoPendiente);
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            _db.SecurityAudits.Add(new SecurityAudit
+            {
+                ActorUserId = usuarioId,
+                Event = "PagoRegistrado",
+                Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"Entidad=Pago;PagoID={pago.PagoID};FacturaID={facturaId};Numero={factura.NumeroFactura};Monto={request.Monto:F2};Saldo={factura.SaldoPendiente:F2};Estado={factura.Estado}")),
+                AtUtc = DateTime.UtcNow
+            });
 
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
