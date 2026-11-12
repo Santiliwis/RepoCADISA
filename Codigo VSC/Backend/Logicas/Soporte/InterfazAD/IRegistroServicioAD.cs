@@ -8,6 +8,10 @@ public interface IRegistroServicioAD
         string codigo,
         CancellationToken cancellationToken = default);
 
+    // Códigos numéricos registrados, para calcular el siguiente.
+    Task<List<string>> ObtenerCodigosAsync(
+        CancellationToken cancellationToken = default);
+
     Task<bool> ExisteCategoriaAsync(
         int categoriaServicioId,
         CancellationToken cancellationToken = default);

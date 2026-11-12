@@ -20,12 +20,21 @@ export type FacturaResumen = {
   estado: EstadoFactura;
 };
 
+export type PagoFactura = {
+  fecha: string;
+  medioPago: string;
+  referencia: string;
+  monto: number;
+};
+
 export type FacturaDetalle = {
   facturaID: number;
   numeroFactura: string;
   ordenCompletaID: number;
+  numeroOrden: string;
   clienteID: number;
   clienteNombre: string;
+  clienteIdentificacion: string;
   fechaEmision: string;
   fechaVencimiento: string | null;
   estado: EstadoFactura;
@@ -33,6 +42,8 @@ export type FacturaDetalle = {
   impuestos: number;
   total: number;
   saldoPendiente: number;
+  abonado: number;
+  pagos: PagoFactura[];
   detalles: {
     descripcion: string;
     cantidad: number;
@@ -156,4 +167,22 @@ export async function generarFactura(ordenCompletaId: number): Promise<Resultado
 export async function registrarPago(facturaId: number, pago: RegistrarPagoRequest): Promise<RegistrarPagoResponse> {
   const respuesta = await enviar(`${BASE}/facturas/${facturaId}/pagos`, pago);
   return leerRespuesta(respuesta, "No se pudo registrar el pago.");
+}
+
+export async function descargarPdfFactura(facturaId: number, numeroFactura: string): Promise<void> {
+  const respuesta = await fetch(`${BASE}/facturas/${facturaId}/pdf`, { credentials: "same-origin" });
+
+  if (!respuesta.ok) {
+    const datos = (await respuesta.json().catch(() => null)) as { mensaje?: string; title?: string } | null;
+    throw new Error(datos?.mensaje ?? datos?.title ?? "No se pudo generar el PDF de la factura.");
+  }
+
+  const url = URL.createObjectURL(await respuesta.blob());
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = `factura-${numeroFactura}.pdf`;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  URL.revokeObjectURL(url);
 }

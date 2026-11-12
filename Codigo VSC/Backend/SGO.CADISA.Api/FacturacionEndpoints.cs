@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazAD;
+using SGO.CADISA.Application.InterfazServicios;
 using SGO.CADISA.Application.Objetos;
 
 namespace SGO.CADISA.Api;
@@ -50,6 +51,32 @@ public static class FacturacionEndpoints
             return factura is null
                 ? Results.NotFound(new { mensaje = "La factura no existe." })
                 : Results.Ok(factura);
+        });
+
+        grupo.MapGet("/facturas/{facturaId:int}/pdf", async (
+            int facturaId,
+            [FromServices] IConsultarFacturacionAD ad,
+            [FromServices] IFacturaPdfGenerator pdf,
+            CancellationToken cancellationToken) =>
+        {
+            var factura = await ad.ObtenerFacturaAsync(facturaId, cancellationToken);
+            if (factura is null)
+                return Results.NotFound(new { mensaje = "La factura no existe." });
+
+            try
+            {
+                return Results.File(
+                    pdf.Generar(factura),
+                    contentType: "application/pdf",
+                    fileDownloadName: $"factura-{factura.NumeroFactura}.pdf");
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or TimeoutException
+                or System.ComponentModel.Win32Exception)
+            {
+                return Results.Problem(
+                    statusCode: StatusCodes.Status503ServiceUnavailable,
+                    title: "No se pudo generar el PDF. Use Imprimir o intente de nuevo.");
+            }
         });
 
         grupo.MapGet("/estado-cuenta/{clienteId:int}", async (

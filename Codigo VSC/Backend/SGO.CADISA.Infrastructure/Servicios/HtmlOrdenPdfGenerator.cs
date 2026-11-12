@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Configuration;
@@ -18,7 +17,6 @@ public sealed class HtmlOrdenPdfGenerator(
 {
     private static readonly CultureInfo Cultura = new("es-CR");
     private static readonly TimeSpan HoraCostaRica = TimeSpan.FromHours(-6);
-    private static readonly TimeSpan TiempoLimite = TimeSpan.FromSeconds(30);
 
     private static readonly Action<ILogger, string, Exception?> LogRespaldo =
         LoggerMessage.Define<string>(
@@ -37,7 +35,7 @@ public sealed class HtmlOrdenPdfGenerator(
 
     public byte[] Generar(OrdenExportacionDto orden)
     {
-        var navegador = BuscarNavegador();
+        var navegador = ConversorHtmlPdf.BuscarNavegador(configuration);
         if (navegador is null)
         {
             LogRespaldo(logger, "no se encontró Edge ni Chrome (configure Pdf:Navegador).", null);
@@ -46,7 +44,7 @@ public sealed class HtmlOrdenPdfGenerator(
 
         try
         {
-            return Convertir(navegador, CrearHtml(orden));
+            return ConversorHtmlPdf.Convertir(navegador, CrearHtml(orden));
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception or TimeoutException)
         {
@@ -100,111 +98,5 @@ public sealed class HtmlOrdenPdfGenerator(
             .Replace("{{TOTAL}}", E(Moneda(orden.Servicios.Sum(s => s.Total))), StringComparison.Ordinal)
             .Replace("{{OBSERVACIONES}}", observaciones, StringComparison.Ordinal)
             .Replace("{{GENERADO}}", E(DateTimeOffset.UtcNow.ToOffset(HoraCostaRica).ToString("dd/MM/yyyy HH:mm", Cultura)), StringComparison.Ordinal);
-    }
-
-    private string? BuscarNavegador()
-    {
-        var configurado = configuration["Pdf:Navegador"];
-        if (!string.IsNullOrWhiteSpace(configurado))
-            return File.Exists(configurado) ? configurado : null;
-
-        string[] candidatos =
-        [
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Microsoft\Edge\Application\msedge.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Google\Chrome\Application\chrome.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Google\Chrome\Application\chrome.exe"),
-            "/usr/bin/microsoft-edge",
-            "/usr/bin/google-chrome",
-            "/usr/bin/chromium",
-        ];
-        return candidatos.FirstOrDefault(File.Exists);
-    }
-
-    private static byte[] EsperarPdf(string ruta, DateTime limite)
-    {
-        long anterior = -1;
-        while (DateTime.UtcNow < limite)
-        {
-            if (File.Exists(ruta))
-            {
-                var tamano = new FileInfo(ruta).Length;
-                if (tamano > 0 && tamano == anterior)
-                {
-                    try
-                    {
-                        using var archivo = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.None);
-                        var bytes = new byte[archivo.Length];
-                        archivo.ReadExactly(bytes);
-                        return bytes;
-                    }
-                    catch (IOException)
-                    {
-                        // Todavía lo está escribiendo.
-                    }
-                }
-                anterior = tamano;
-            }
-            Thread.Sleep(200);
-        }
-        throw new TimeoutException("El navegador no generó el PDF a tiempo.");
-    }
-
-    private static byte[] Convertir(string navegador, string html)
-    {
-        // Carpeta propia por conversión: perfil temporal (no choca con un Edge abierto) y archivos.
-        var carpeta = Path.Combine(Path.GetTempPath(), "cadisa-pdf-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(carpeta);
-        try
-        {
-            var entrada = Path.Combine(carpeta, "orden.html");
-            var salida = Path.Combine(carpeta, "orden.pdf");
-            File.WriteAllText(entrada, html, new UTF8Encoding(false));
-
-            var inicio = new ProcessStartInfo(navegador)
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-            };
-            foreach (var argumento in new[]
-            {
-                "--headless=new",
-                "--disable-gpu",
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--disable-extensions",
-                "--no-pdf-header-footer",
-                $"--user-data-dir={Path.Combine(carpeta, "perfil")}",
-                $"--print-to-pdf={salida}",
-                new Uri(entrada).AbsoluteUri,
-            })
-            {
-                inicio.ArgumentList.Add(argumento);
-            }
-
-            using var proceso = Process.Start(inicio)
-                ?? throw new InvalidOperationException("No se pudo iniciar el navegador.");
-            // Se leen las salidas para que el proceso no se bloquee si escribe mucho.
-            var salidaError = proceso.StandardError.ReadToEndAsync();
-            var salidaNormal = proceso.StandardOutput.ReadToEndAsync();
-            if (!proceso.WaitForExit(TiempoLimite))
-            {
-                proceso.Kill(entireProcessTree: true);
-                throw new TimeoutException("El navegador no terminó el PDF a tiempo.");
-            }
-            Task.WaitAll(salidaError, salidaNormal);
-
-            // El proceso principal del navegador puede terminar antes que el proceso que
-            // escribe el archivo: se espera a que el PDF exista y deje de crecer.
-            return EsperarPdf(salida, DateTime.UtcNow + TiempoLimite);
-        }
-        finally
-        {
-            try { Directory.Delete(carpeta, recursive: true); }
-            catch (IOException) { /* El navegador puede tardar en soltar el perfil; queda en Temp. */ }
-            catch (UnauthorizedAccessException) { }
-        }
     }
 }

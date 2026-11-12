@@ -7,7 +7,6 @@ export type CategoriaServicio = {
 };
 
 export type RegistrarServicioRequest = {
-  codigo: string;
   nombre: string;
   descripcion: string;
   categoriaServicioID: number;
@@ -19,6 +18,7 @@ export type RegistrarServicioRequest = {
 
 export type RegistrarServicioResponse = {
   servicioId: number;
+  codigo: string;
   mensaje: string;
 };
 

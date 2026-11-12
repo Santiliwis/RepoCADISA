@@ -16,7 +16,6 @@ import {
 } from "../api/serviciosApi";
 
 type FormularioServicio = {
-  codigo: string;
   nombre: string;
   descripcion: string;
   categoriaServicioID: string;
@@ -36,7 +35,7 @@ type FormularioEdicionServicio = {
 };
 
 const formularioInicial: FormularioServicio = {
-  codigo: "", nombre: "", descripcion: "", categoriaServicioID: "",
+  nombre: "", descripcion: "", categoriaServicioID: "",
   unidadCobro: "", precioBase: "", impuesto: "", estado: "Activo",
 };
 
@@ -119,13 +118,6 @@ export function ServiciosPage() {
   function validarLocalmente(): Record<string, string> {
     const nuevosErrores: Record<string, string> = {};
 
-    if (!formulario.codigo.trim())
-      nuevosErrores.codigo = "El código es obligatorio.";
-    else if (!/^\d+$/.test(formulario.codigo.trim()))
-      nuevosErrores.codigo = "El código solo puede contener números.";
-    else if (formulario.codigo.trim().length > 3)
-      nuevosErrores.codigo = "El código no puede exceder 3 dígitos.";
-
     if (!formulario.nombre.trim())
       nuevosErrores.nombre = "El nombre es obligatorio.";
     else if (formulario.nombre.trim().length > 100)
@@ -182,7 +174,6 @@ export function ServiciosPage() {
       setErrores({});
 
       const respuesta = await registrarServicio({
-        codigo: formulario.codigo.trim(),
         nombre: formulario.nombre.trim(),
         descripcion: formulario.descripcion.trim(),
         categoriaServicioID: Number(formulario.categoriaServicioID),
@@ -192,9 +183,7 @@ export function ServiciosPage() {
         estado: "Activo",
       });
 
-      setMensajeExito(
-        `${respuesta.mensaje} Servicio ID: ${respuesta.servicioId}`
-      );
+      setMensajeExito(respuesta.mensaje);
 
       setFormulario(formularioInicial);
       setVersionListado((v) => v + 1);
@@ -447,21 +436,10 @@ export function ServiciosPage() {
             <input
               id="codigo"
               type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={3}
-              value={formulario.codigo}
-              onChange={(e) =>
-                actualizarCampo(
-                  "codigo",
-                  e.target.value.replace(/\D/g, "")
-                )
-              }
-              placeholder="Ej. 001"
-              aria-invalid={!!errores.codigo}
+              value="Se asigna automáticamente al guardar"
+              disabled
+              readOnly
             />
-
-            <CampoError campo="codigo" />
           </div>
 
           <div className="form-field">

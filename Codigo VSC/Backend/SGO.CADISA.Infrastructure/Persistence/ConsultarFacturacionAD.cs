@@ -129,13 +129,38 @@ public class ConsultarFacturacionAD : IConsultarFacturacionAD
 
         var nombres = await ObtenerNombresClientesAsync([factura.ClienteID], cancellationToken);
 
+        var numeroOrden = await _db.OrdenesCompletas.AsNoTracking()
+            .Where(o => o.OrdenCompletaID == factura.OrdenCompletaID)
+            .Select(o => o.NumeroOrden)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var identificacion = await _db.Clientes.AsNoTracking()
+            .Where(c => c.ClienteID == factura.ClienteID)
+            .Select(c => c.Cedula)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var pagos = await _db.Pagos.AsNoTracking()
+            .Where(p => p.FacturaID == factura.FacturaID)
+            .OrderBy(p => p.Fecha)
+            .Select(p => new PagoFacturaDto
+            {
+                Fecha = p.Fecha,
+                MedioPago = p.MedioPago,
+                Referencia = p.Referencia,
+                Monto = p.Monto
+            })
+            .ToListAsync(cancellationToken);
+
         return new FacturaDetalleDto
         {
             FacturaID = factura.FacturaID,
             NumeroFactura = factura.NumeroFactura,
             OrdenCompletaID = factura.OrdenCompletaID,
+            NumeroOrden = numeroOrden ?? string.Empty,
             ClienteID = factura.ClienteID,
             ClienteNombre = NombreOGenerico(nombres, factura.ClienteID),
+            ClienteIdentificacion = identificacion ?? string.Empty,
+            Pagos = pagos,
             FechaEmision = factura.FechaEmision,
             FechaVencimiento = factura.FechaVencimiento,
             Estado = factura.Estado,

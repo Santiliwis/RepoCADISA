@@ -126,6 +126,7 @@ public static class ServiciosEndpoints
                     new
                     {
                         servicioId = resultado.ServicioId,
+                        codigo = resultado.Codigo,
                         mensaje = resultado.Mensaje
                     });
             })

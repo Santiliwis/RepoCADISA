@@ -17,6 +17,7 @@ import {
 import { claseEstado } from "../utils/estadosOrden";
 import { diaCostaRica, dineroLegible, fechaInstanteLegible, fechaLegible, formatearColones } from "../utils/formato";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
+import { FacturaDocumento } from "./FacturaDocumento";
 import { PageHeading } from "./PageHeading";
 import { VolverAlListado } from "./VolverAlListado";
 
@@ -510,71 +511,7 @@ export default function FacturacionPanel() {
       )}
 
       {facturaAbierta && (
-        <div className="modal-backdrop" onClick={() => setFacturaAbierta(null)}>
-          <div
-            className="modal-panel modal-panel-ancho"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="titulo-factura"
-            onClick={(evento) => evento.stopPropagation()}
-            onKeyDown={(evento) => {
-              if (evento.key === "Escape") setFacturaAbierta(null);
-            }}
-          >
-            <h3 id="titulo-factura">Factura {facturaAbierta.numeroFactura}</h3>
-            <p className="modal-subtitulo">
-              {facturaAbierta.clienteNombre} ·{" "}
-              <span className={claseEstado(facturaAbierta.estado)}>{facturaAbierta.estado}</span>
-            </p>
-
-            <div className="order-detail-facts estado-cuenta-resumen">
-              <div>
-                <span>Emisión</span>
-                <strong>{fechaInstanteLegible(facturaAbierta.fechaEmision)}</strong>
-              </div>
-              <div>
-                <span>Vencimiento</span>
-                <strong>{fechaInstanteLegible(facturaAbierta.fechaVencimiento)}</strong>
-              </div>
-            </div>
-
-            <div className="data-list-scroll">
-              <table className="data-list-table">
-                <thead>
-                  <tr>
-                    <th>Descripción</th>
-                    <th>Cantidad</th>
-                    <th>Precio</th>
-                    <th>Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {facturaAbierta.detalles.map((d, i) => (
-                    <tr key={`${d.descripcion}-${i}`}>
-                      <td className="celda-principal">{d.descripcion}</td>
-                      <td data-label="Cantidad">{d.cantidad}</td>
-                      <td data-label="Precio">{formatearColones(d.precioUnitario)}</td>
-                      <td data-label="Subtotal">{formatearColones(d.subtotalLinea)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <dl className="factura-totales">
-              <div><dt>Subtotal</dt><dd>{formatearColones(facturaAbierta.subtotal)}</dd></div>
-              <div><dt>Impuestos</dt><dd>{formatearColones(facturaAbierta.impuestos)}</dd></div>
-              <div><dt>Total</dt><dd><strong>{formatearColones(facturaAbierta.total)}</strong></dd></div>
-              <div><dt>Saldo pendiente</dt><dd><strong>{formatearColones(facturaAbierta.saldoPendiente)}</strong></dd></div>
-            </dl>
-
-            <div className="modal-acciones">
-              <button type="button" className="secondary-button" onClick={() => setFacturaAbierta(null)} autoFocus>
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
+        <FacturaDocumento factura={facturaAbierta} onCerrar={() => setFacturaAbierta(null)} />
       )}
 
       {facturaParaAbono && (
