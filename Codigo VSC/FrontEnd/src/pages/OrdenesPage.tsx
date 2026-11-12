@@ -18,6 +18,7 @@ import type { Session } from "../api/authApi";
 
 import { OrdenAcciones } from "../components/OrdenAcciones";
 import { PageHeading } from "../components/PageHeading";
+import { RegistroRapidoServicio } from "../components/RegistroRapidoServicio";
 import { VolverAlListado } from "../components/VolverAlListado";
 import { formatearColones } from "../utils/formato";
 import { normalizarRol } from "../utils/roles";
@@ -81,6 +82,9 @@ export function OrdenesPage() {
   ]);
 
   const [servicios, setServicios] = useState<ServicioActivo[]>([]);
+
+  // Registro rápido de un servicio que no existe todavía.
+  const [registroRapidoAbierto, setRegistroRapidoAbierto] = useState(false);
 
   const [cargandoServicios, setCargandoServicios] = useState(true);
 
@@ -286,6 +290,31 @@ export function OrdenesPage() {
 
   function agregarServicio() {
     setDetalles((actuales) => [...actuales, { ...detalleInicial }]);
+  }
+
+  // El servicio recién registrado ocupa la primera fila vacía o una fila nueva.
+  async function servicioRegistrado(servicioId: number, mensaje: string) {
+    setRegistroRapidoAbierto(false);
+    try {
+      setServicios(await obtenerServiciosActivos());
+    } catch {
+      setMensajeGeneral("El servicio se registró, pero no se pudo recargar el listado de servicios.");
+      return;
+    }
+
+    setDetalles((actuales) => {
+      const vacia = actuales.findIndex((detalle) => !detalle.servicioID);
+      const nuevo = { ...detalleInicial, servicioID: String(servicioId) };
+      return vacia >= 0
+        ? actuales.map((detalle, posicion) => (posicion === vacia ? nuevo : detalle))
+        : [...actuales, nuevo];
+    });
+    setErrores((actuales) => {
+      const copia = { ...actuales };
+      delete copia.servicios;
+      return copia;
+    });
+    setMensajeExito(mensaje);
   }
 
   function eliminarServicio(indice: number) {
@@ -905,7 +934,22 @@ export function OrdenesPage() {
               >
                 Agregar servicio
               </button>
+
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setRegistroRapidoAbierto(true)}
+              >
+                ¿No existe? Registrar servicio nuevo
+              </button>
             </div>
+
+            {registroRapidoAbierto && (
+              <RegistroRapidoServicio
+                onRegistrado={(id, texto) => void servicioRegistrado(id, texto)}
+                onCerrar={() => setRegistroRapidoAbierto(false)}
+              />
+            )}
 
             <div className="form-section-title">
               <h3>Resumen</h3>

@@ -19,6 +19,7 @@
 
         <!-- Plantilla HTML del PDF de órdenes (HtmlOrdenPdfGenerator). -->
         <EmbeddedResource Include="Recursos\PlantillaOrden.html" LogicalName="SGO.CADISA.Infrastructure.PlantillaOrden.html" />
+        <EmbeddedResource Include="Recursos\PlantillaFactura.html" LogicalName="SGO.CADISA.Infrastructure.PlantillaFactura.html" />
     </ItemGroup>
 
 </Project>

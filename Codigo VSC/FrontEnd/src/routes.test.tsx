@@ -233,8 +233,9 @@ describe("rutas de SGO-CADISA", () => {
               ? respond({ facturaId: 9, numeroFactura: "F-00000009", mensaje: "Factura generada exitosamente." }, 201)
               : url === "/api/facturacion/facturas/9"
                 ? respond({
-                    facturaID: 9, numeroFactura: "F-00000009", ordenCompletaID: 7, clienteID: 4,
-                    clienteNombre: "Ana Prueba", fechaEmision: "2026-11-11T00:00:00",
+                    facturaID: 9, numeroFactura: "F-00000009", ordenCompletaID: 7, numeroOrden: "ORD-000007",
+                    clienteID: 4, clienteNombre: "Ana Prueba", clienteIdentificacion: "101110111",
+                    abonado: 0, pagos: [], fechaEmision: "2026-11-11T18:00:00",
                     fechaVencimiento: "2026-12-11T00:00:00", estado: "Pendiente",
                     subtotal: 20000, impuestos: 2600, total: 22600, saldoPendiente: 22600,
                     detalles: [{ descripcion: "Limpieza general", cantidad: 2, precioUnitario: 10000, subtotalLinea: 20000 }],
@@ -248,9 +249,12 @@ describe("rutas de SGO-CADISA", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Generar factura de ORD-000007" }));
 
     expect(await screen.findByText("Factura F-00000009 generada para la orden ORD-000007.")).toBeInTheDocument();
-    const detalle = await screen.findByRole("dialog", { name: "Factura F-00000009" });
+    const detalle = await screen.findByRole("dialog", { name: "F-00000009" });
     expect(detalle).toHaveTextContent("Limpieza general");
     expect(detalle).toHaveTextContent("Ana Prueba");
+    expect(detalle).toHaveTextContent("ORD-000007");
+    expect(detalle).toHaveTextContent("Todavía no hay pagos registrados.");
+    expect(screen.getByRole("button", { name: "Descargar PDF" })).toBeInTheDocument();
   });
 
   it("lista los empleados con nombre completo, filtro y estado", async () => {
@@ -442,6 +446,50 @@ describe("rutas de SGO-CADISA", () => {
       expect(screen.queryByRole("button", { name: "Exportar PDF" })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Imprimir" })).not.toBeInTheDocument();
     }
+  });
+
+  it("registra un servicio nuevo desde Crear orden y lo deja seleccionado", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    let registrado = false;
+    const fetchMock = vi.fn().mockImplementation((url: string, opciones?: RequestInit) => {
+      if (url === "/api/servicios" && opciones?.method === "POST") {
+        registrado = true;
+        return Promise.resolve(respond({ servicioId: 9, codigo: "004", mensaje: "Servicio 004 registrado correctamente y habilitado para nuevas órdenes." }, 201));
+      }
+      return Promise.resolve(
+        url === "/api/auth/me"
+          ? respond(operador)
+          : url === "/api/auth/csrf"
+            ? respond({ token: "csrf" })
+            : url.startsWith("/api/ordenes?")
+              ? respond({ ordenes: [], pagina: 1, tamanoPagina: 10, totalRegistros: 0, totalPaginas: 0 })
+              : url === "/api/servicios/categorias"
+                ? respond([{ categoriaServicioID: 2, descripcionCategoriaServicio: "Limpieza" }])
+                : url === "/api/servicios/activos"
+                  ? respond(registrado
+                    ? [{ servicioId: 9, codigo: "004", nombre: "Pulido de pisos", unidadCobro: "Servicio", precioBase: 35000, impuesto: 13 }]
+                    : [])
+                  : respond(null, 404),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Crear orden" }));
+    fireEvent.click(await screen.findByRole("button", { name: "¿No existe? Registrar servicio nuevo" }));
+
+    const dialogo = await screen.findByRole("dialog", { name: "Registrar servicio nuevo" });
+    expect(dialogo).toHaveTextContent("El código se asigna automáticamente.");
+    fireEvent.change(screen.getByLabelText("Nombre *"), { target: { value: "Pulido de pisos" } });
+    fireEvent.change(await screen.findByLabelText("Categoría *"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Precio base (₡) *"), { target: { value: "35000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Registrar y agregar" }));
+
+    expect(await screen.findByText("Servicio 004 registrado correctamente y habilitado para nuevas órdenes.")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue(/Pulido de pisos/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Registrar servicio nuevo" })).not.toBeInTheDocument();
+    const envio = fetchMock.mock.calls.find(([url, opciones]) => url === "/api/servicios" && opciones?.method === "POST");
+    expect(JSON.parse(String(envio?.[1]?.body))).not.toHaveProperty("codigo");
   });
 
   it("al intentar crear una orden sube hasta el mensaje del resultado", async () => {

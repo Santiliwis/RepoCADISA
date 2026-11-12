@@ -29,19 +29,15 @@ public sealed class RegistroServicioLogica(IRegistroServicioAD registroServicioA
                 "Revise los datos indicados antes de guardar.", errores);
         }
 
-        var codigo = NormalizarCodigo(request.Codigo);
+        // El código lo asigna el sistema: el siguiente número de tres dígitos.
+        var codigo = SiguienteCodigo(
+            await registroServicioAD.ObtenerCodigosAsync(cancellationToken));
 
-        var existeCodigo = await registroServicioAD.ExisteCodigoAsync(
-            codigo, cancellationToken);
-
-        if (existeCodigo)
+        if (await registroServicioAD.ExisteCodigoAsync(codigo, cancellationToken))
         {
             return ResultadoRegistroServicio.Conflicto(
-                "Ya existe un servicio con este código.",
-                new Dictionary<string, string>
-                {
-                    ["codigo"] = "Ya existe un servicio con este código."
-                });
+                "Otro usuario registró un servicio al mismo tiempo. Intente de nuevo.",
+                new Dictionary<string, string>());
         }
 
         var estadoActivoId = await registroServicioAD.ObtenerEstadoActivoServicioAsync(
@@ -72,17 +68,21 @@ public sealed class RegistroServicioLogica(IRegistroServicioAD registroServicioA
         var servicioId = await registroServicioAD.RegistrarAsync(
             servicio, cancellationToken);
 
-        return ResultadoRegistroServicio.Exito(servicioId);
+        return ResultadoRegistroServicio.Exito(servicioId, codigo);
     }
 
-    private static string NormalizarCodigo(string codigo)
+    // Siguiente código numérico (001, 002, ...). Los códigos con letras, como los
+    // de los datos de demostración, no cuentan.
+    public static string SiguienteCodigo(IEnumerable<string?> codigos)
     {
-        var valor = codigo.Trim();
+        var mayor = codigos
+            .Select(c => c?.Trim() ?? string.Empty)
+            .Where(c => c.Length > 0 && c.All(char.IsAsciiDigit))
+            .Select(c => int.TryParse(c, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0)
+            .DefaultIfEmpty(0)
+            .Max();
 
-        if (int.TryParse(valor, out var numero) && numero >= 0)
-            return numero.ToString("D3", CultureInfo.InvariantCulture);
-
-        return valor;
+        return (mayor + 1).ToString("D3", CultureInfo.InvariantCulture);
     }
 
     private static Dictionary<string, string> Validar(
@@ -90,13 +90,6 @@ public sealed class RegistroServicioLogica(IRegistroServicioAD registroServicioA
     {
         var errores = new Dictionary<string, string>(
             StringComparer.OrdinalIgnoreCase);
-
-        if (string.IsNullOrWhiteSpace(request.Codigo))
-            errores["codigo"] = "El código es obligatorio.";
-        else if (!request.Codigo.Trim().All(char.IsDigit))
-            errores["codigo"] = "El código solo puede contener números.";
-        else if (request.Codigo.Trim().Length > 3)
-            errores["codigo"] = "El código no puede exceder 3 dígitos.";
 
         if (string.IsNullOrWhiteSpace(request.Nombre))
             errores["nombre"] = "El nombre es obligatorio.";
@@ -131,16 +124,18 @@ public sealed class ResultadoRegistroServicio
     public bool EsExitoso { get; init; }
     public bool EsConflicto { get; init; }
     public int? ServicioId { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public string Mensaje { get; init; } = string.Empty;
     public Dictionary<string, string> Errores { get; init; } = new();
 
-    public static ResultadoRegistroServicio Exito(int servicioId)
+    public static ResultadoRegistroServicio Exito(int servicioId, string codigo)
     {
         return new ResultadoRegistroServicio
         {
             EsExitoso = true,
             ServicioId = servicioId,
-            Mensaje = "Servicio registrado correctamente y habilitado para nuevas órdenes."
+            Codigo = codigo,
+            Mensaje = $"Servicio {codigo} registrado correctamente y habilitado para nuevas órdenes."
         };
     }
 

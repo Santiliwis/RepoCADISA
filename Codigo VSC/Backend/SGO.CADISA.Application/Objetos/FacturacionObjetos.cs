@@ -51,13 +51,23 @@ public class FacturaDetalleLineaDto
     public decimal SubtotalLinea { get; set; }
 }
 
+public class PagoFacturaDto
+{
+    public DateTime Fecha { get; set; }
+    public string MedioPago { get; set; } = string.Empty;
+    public string Referencia { get; set; } = string.Empty;
+    public decimal Monto { get; set; }
+}
+
 public class FacturaDetalleDto
 {
     public int FacturaID { get; set; }
     public string NumeroFactura { get; set; } = string.Empty;
     public int OrdenCompletaID { get; set; }
+    public string NumeroOrden { get; set; } = string.Empty;
     public int ClienteID { get; set; }
     public string ClienteNombre { get; set; } = string.Empty;
+    public string ClienteIdentificacion { get; set; } = string.Empty;
     public DateTime FechaEmision { get; set; }
     public DateTime? FechaVencimiento { get; set; }
     public string Estado { get; set; } = string.Empty;
@@ -65,5 +75,7 @@ public class FacturaDetalleDto
     public decimal Impuestos { get; set; }
     public decimal Total { get; set; }
     public decimal SaldoPendiente { get; set; }
+    public decimal Abonado => Total - SaldoPendiente;
     public List<FacturaDetalleLineaDto> Detalles { get; set; } = new();
+    public List<PagoFacturaDto> Pagos { get; set; } = new();
 }

@@ -62,6 +62,11 @@ public static class DependencyInjection
             IOrdenPdfGenerator,
             HtmlOrdenPdfGenerator>();
 
+        // PDF de facturas (RM-07-01) con la misma conversión HTML.
+        services.AddSingleton<
+            IFacturaPdfGenerator,
+            HtmlFacturaPdfGenerator>();
+
         services.AddScoped<
             IObtenerOrdenServicioAD,
             ObtenerOrdenesServicioAD>();

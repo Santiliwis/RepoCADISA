@@ -54,6 +54,7 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
 
         { "GET",  "/api/facturacion/facturas",                     BillingManagement },
         { "GET",  "/api/facturacion/facturas/1",                   BillingManagement },
+        { "GET",  "/api/facturacion/facturas/1/pdf",               BillingManagement },
         { "GET",  "/api/facturacion/estado-cuenta/1",              BillingManagement },
         { "GET",  "/api/facturacion/ordenes-por-facturar",         BillingManagement },
         { "POST", "/api/facturacion/ordenes/1/factura",            BillingManagement },

@@ -18,6 +18,15 @@ public sealed class RegistroServicioAD(CadisaDbContext dbContext)
                 cancellationToken);
     }
 
+    public async Task<List<string>> ObtenerCodigosAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Servicios
+            .AsNoTracking()
+            .Select(s => s.Codigo)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> ExisteCategoriaAsync(
         int categoriaServicioId,
         CancellationToken cancellationToken = default)
