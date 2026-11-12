@@ -227,6 +227,16 @@ public sealed class RegistroClienteAD(CadisaDbContext dbContext)
             .AsNoTracking()
             .AnyAsync(d => d.DistritoID == distritoId, cancellationToken);
 
+    public async Task<int?> ObtenerEstadoActivoClienteAsync(
+        CancellationToken cancellationToken = default)
+        => await (
+            from estado in dbContext.Estados.AsNoTracking()
+            join categoria in dbContext.StateCategories.AsNoTracking()
+                on estado.CategoriaEstadoID equals categoria.Id
+            where categoria.Name == "Cliente" && estado.NombreEstado == "Activo"
+            select (int?)estado.EstadoID
+        ).FirstOrDefaultAsync(cancellationToken);
+
     public async Task<bool> ExisteTipoPagoAsync(
         int tipoPagoId,
         CancellationToken cancellationToken = default)

@@ -36,6 +36,9 @@ public sealed class RQNF015RegistroIntegracionTests
 
         public Task<bool> ExisteTipoPagoAsync(int tipoPagoId, CancellationToken ct = default)
             => Task.FromResult(tipoPagoId == 1);
+
+        public Task<int?> ObtenerEstadoActivoClienteAsync(CancellationToken ct = default)
+            => Task.FromResult<int?>(4);
     }
 
     private static RegistrarClienteRequest RequestValido() => new()

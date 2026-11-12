@@ -3,7 +3,6 @@ import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
 import { ListadoServiciosPanel } from "../components/ListadoServiciosPanel";
 import { PageHeading } from "../components/PageHeading";
-import { VolverAlListado } from "../components/VolverAlListado";
 import { normalizarRol } from "../utils/roles";
 import {
   actualizarServicio,
@@ -863,6 +862,12 @@ export function ServiciosPage() {
         etiqueta="CATÁLOGO"
         titulo="Servicios"
         descripcion="Consulte, registre y actualice los servicios de limpieza que se usan en las órdenes."
+        volver={modo !== "listado"
+          ? {
+              titulo: modo === "registrar" ? "Registrar servicio" : `Editar ${servicioEditando?.codigo ?? "servicio"}`,
+              onVolver: volverAlListado,
+            }
+          : undefined}
         acciones={
           modo === "listado" ? (
             <button type="button" className="primary-button" onClick={abrirRegistro}>
@@ -871,15 +876,6 @@ export function ServiciosPage() {
           ) : undefined
         }
       />
-
-      {modo !== "listado" && (
-        <VolverAlListado
-          titulo={modo === "registrar"
-            ? "Registrar servicio"
-            : `Editar ${servicioEditando?.codigo ?? "servicio"}`}
-          onVolver={volverAlListado}
-        />
-      )}
 
       {modo === "listado" ? (
         <ListadoServiciosPanel

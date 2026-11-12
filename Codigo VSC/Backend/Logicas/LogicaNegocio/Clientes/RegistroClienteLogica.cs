@@ -48,6 +48,14 @@ public sealed class RegistroClienteLogica(
                 "Ya existe un cliente con esta identificación.");
         }
 
+        // Un cliente nuevo queda Activo (categoría Cliente). El estado no lo decide el formulario.
+        var estadoActivoId = await registroClienteAD.ObtenerEstadoActivoClienteAsync(cancellationToken);
+        if (estadoActivoId is null)
+        {
+            return ResultadoRegistroCliente.Error(
+                "No se encontró el estado Activo de clientes. Ejecute Codigo BD\\Actualizar-BaseDatos.ps1.");
+        }
+
         var telefono = new Telefono
         {
             Numero = request.Telefono.Trim(),
@@ -69,7 +77,7 @@ public sealed class RegistroClienteLogica(
         var cliente = new Cliente
         {
             TipoClienteID = request.TipoClienteID,
-            EstadoID = request.EstadoID ?? 1,
+            EstadoID = estadoActivoId.Value,
             TipoPagoID = request.TipoPagoID
         };
 
@@ -83,7 +91,7 @@ public sealed class RegistroClienteLogica(
                 Nombre = request.Nombre.Trim(),
                 Apellido1 = request.Apellido1.Trim(),
                 Apellido2 = (request.Apellido2 ?? string.Empty).Trim(),
-                EstadoID = request.EstadoID ?? 1
+                EstadoID = estadoActivoId.Value
             };
 
             clienteId = await registroClienteAD.RegistrarPersonaFisicaAsync(
@@ -96,7 +104,7 @@ public sealed class RegistroClienteLogica(
                 Cedula = identificacion,
                 RazonSocial = request.RazonSocial.Trim(),
                 TipoClienteID = request.TipoClienteID,
-                EstadoID = request.EstadoID ?? 1
+                EstadoID = estadoActivoId.Value
             };
 
             clienteId = await registroClienteAD.RegistrarPersonaJuridicaAsync(

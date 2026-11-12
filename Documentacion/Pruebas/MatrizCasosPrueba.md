@@ -25,8 +25,9 @@ Reporte automático vigente: [Reportes/Reporte-2026-11-11.md](Reportes/Reporte-2
 | Técnico en campo | RM-06-02: transiciones válidas e inválidas, mensaje con la transición siguiente y motivo al reprogramar. RM-06-03: formato, tamaño y firma real de las fotografías. | 24 | `TecnicoEnCampoTests.cs` |
 | Facturación y cobros | RM-07-01: numeración, totales con impuesto, vencimiento, orden sin detalle y solo órdenes Finalizadas. RM-08-01: abono, pago total, montos inválidos o excedentes, medio, referencia y fecha (no futura ni anterior a la emisión), y fechas en hora de Costa Rica. | 33 | `ReglasFacturacionTests.cs` |
 | PDF y correo | RM-04-04 y RM-01-04: plantilla HTML del PDF, PDF de respaldo y correo con texto escapado. | 4 | `HtmlOrdenPdfGeneratorTests.cs`, `QuestPdfOrdenGeneratorTests.cs`, `PlantillaCorreoTests.cs` |
+| Administración (EP-10) | RM-10-01: plantilla Excel autorizada, prevalidación de filas válidas, duplicadas y con error, rechazo de columnas ausentes o archivos no válidos y reporte descargable por fila y campo. RM-10-02: validación de tipo, motivo obligatorio al desactivar, protección de cuenta propia y formato de bitácora. | 16 | `ImportacionClientesTests.cs`, `EstadoRegistroTests.cs` |
 | Estado del sistema | Salud de la API y de la base. | 2 | `Pruebas/SGO.CADISA.Application.Tests` |
-| Rutas y pantallas | Navegación por rol (incluido Facturación), redirección sin sesión, listados, filtros, formularios, flujo de modificar orden y generar factura. | 44 | `FrontEnd/src/routes.test.tsx` |
+| Rutas y pantallas | Navegación por rol (incluido Facturación), redirección sin sesión, listados, filtros, formularios, buscador de clientes en órdenes, registro rápido de servicio, importación Excel (RM-10-01) y activación/desactivación de registros (RM-10-02). | 49 | `FrontEnd/src/routes.test.tsx` |
 | Mi agenda del técnico | RM-06-01: solo sus órdenes, detalle, llamar al cliente y sin acciones de gestión. | 14 | `FrontEnd/src/pages/MiAgendaTecnicoPage.test.tsx`, `MiOrdenTecnicoDetallePage.test.tsx` |
 | Agenda | Consulta de disponibilidad y calendario por técnico. | 2 | `FrontEnd/src/pages/AgendaPage.test.tsx` |
 | Utilidades | Formatos en colones y fechas (incluidas las de facturas en hora de Costa Rica), estados y saludo. | 18 | `FrontEnd/src/utils/*.test.ts` |
@@ -136,6 +137,17 @@ Reporte automático vigente: [Reportes/Reporte-2026-11-11.md](Reportes/Reporte-2
 | CP-CXC-05 | RM-08-02 | Técnico u Operaciones consultan datos financieros (negativo) | Auto | 403 en la API y sin acceso en la interfaz. | Auto ✔ |
 | CP-CXC-06 | RM-08-01 | Dos abonos simultáneos a la misma factura (negativo) | Manual | El segundo valida contra el saldo actualizado; nunca queda negativo. | Manual ✔ (2026-11-11, API: dos pagos del saldo completo a la vez → 200 y 400; saldo final 0) |
 
+### Administración y mantenimiento de datos (RM-10)
+
+| ID | HU | Caso | Tipo | Esperado | Estado |
+|---|---|---|---|---|---|
+| CP-ADM-01 | RM-10-01 | Prevalidar un archivo Excel con la plantilla autorizada | Auto + Manual | Muestra filas válidas, duplicadas y con error sin modificar la base de datos. | Auto ✔ · Manual ✔ (2026-11-11, API sobre `CADISADB_DEMO`) |
+| CP-ADM-02 | RM-10-01 | Importar un lote válido sin errores críticos | Auto + Manual | Inserta las filas válidas en una sola transacción, omite duplicadas, registra en `BitacoraSeguridad` y devuelve resumen con usuario, fecha y cantidades. | Auto ✔ · Manual ✔ (2026-11-11, API sobre `CADISADB_DEMO`) |
+| CP-ADM-03 | RM-10-01 | Intentar importar un archivo con columnas obligatorias ausentes o formatos inválidos (negativo) | Auto + Manual | Rechaza el lote (422) sin aplicar ninguna fila y genera el reporte Excel descargable por fila y campo. | Auto ✔ · Manual ✔ (2026-11-11, API sobre `CADISADB_DEMO`) |
+| CP-ADM-04 | RM-10-02 | Desactivar un usuario, cliente o técnico activo indicando el motivo | Auto + Manual | Pide motivo obligatorio, pasa a Inactivo, impide nuevas operaciones, conserva órdenes, facturas, pagos y bitácora, y registra `RegistroDesactivado`. | Auto ✔ · Manual ✔ (2026-11-11, API sobre `CADISADB_DEMO`) |
+| CP-ADM-05 | RM-10-02 | Reactivar un registro inactivo y bloquear si existe restricción vigente (técnico inactivo) | Auto + Manual | Si el técnico está inactivo, rechaza reactivar su cuenta de usuario (409); al reactivar primero al técnico, habilita la cuenta y registra `RegistroReactivado`. | Auto ✔ · Manual ✔ (2026-11-11, API sobre `CADISADB_DEMO`) |
+| CP-ADM-06 | RM-10-02 | El administrador intenta desactivar su propia cuenta durante la sesión (negativo) | Auto + Manual | Botón deshabilitado en pantalla y bloqueo 400 en la API. | Auto ✔ · Manual ✔ (2026-11-11, API sobre `CADISADB_DEMO`) |
+
 ### No funcionales
 
 | ID | RQNF | Caso | Evidencia | Estado |
@@ -160,3 +172,4 @@ Son los casos negativos que hoy se prueban a mano y conviene llevar a xUnit o Vi
 | DEF-05 | CP-FAC-05 | No existía el script SQL de `Facturas`, `FacturaDetalles` y `Pagos`; en una base nueva, facturación fallaba. | Alta | `Codigo BD` | Corregido (2026-11-11): `17_RM-07-RM-08_Facturacion.sql` |
 | DEF-06 | CP-CXC-04 | Se aceptaba un pago con fecha anterior a la emisión; el estado de cuenta quedaba con saldo acumulado negativo. | Media | `ReglasFacturacion.ValidarPago` | Corregido (2026-11-11) |
 | DEF-07 | CP-TEC-01 | `06_EstadosOrdenes.sql` pasó a «En Proceso», pero las bases existentes y el demo tenían «En progreso»: esas órdenes no aparecían en «Mi agenda» y el técnico no podía finalizarlas. «Mi agenda» además usaba la categoría con ID fijo 4. | Alta | Scripts de estados y `ObtenerOrdenesServicioAD.ObtenerMiAgendaAsync` | Corregido (2026-11-11): `18_UnificarEstadoEnProceso.sql`, demo y filtro por nombre de categoría |
+| DEF-08 | CP-ADM-04 | El registro de clientes guardaba `EstadoID = 1` («Pendiente» de la categoría Acceso) en lugar de «Activo» de la categoría Cliente, por lo que aparecían como «Pendiente» y no podían activarse ni desactivarse. | Media | `RegistroClienteLogica`, `RegistroClienteAD` y datos previos | Corregido (2026-11-11): `ObtenerEstadoActivoClienteAsync` y `19_RM-10-02_EstadoClientes.sql` |

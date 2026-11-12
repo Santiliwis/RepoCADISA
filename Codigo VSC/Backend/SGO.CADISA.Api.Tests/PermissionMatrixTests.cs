@@ -30,6 +30,10 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "POST", "/api/clientes",                                 AdministratorOnly },
         { "PUT",  "/api/clientes/1",                               AdministratorOnly },
         { "GET",  "/api/system/status",                            AdministratorOnly },
+        { "GET",  "/api/administracion/importaciones/clientes/plantilla", AdministratorOnly },
+        { "POST", "/api/administracion/importaciones/clientes/validar",   AdministratorOnly },
+        { "POST", "/api/administracion/importaciones/clientes/importar",  AdministratorOnly },
+        { "PUT",  "/api/administracion/registros/cliente/1/estado", AdministratorOnly },
 
         { "GET", "/api/clientes/buscar?termino=ana",               ClientManagement },
         { "GET", "/api/clientes/1",                                ClientManagement },

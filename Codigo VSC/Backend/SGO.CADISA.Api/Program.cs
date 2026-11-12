@@ -305,6 +305,7 @@ app.MapOrdenesEndpoints();
 app.MapAgendaEndpoints();
 app.MapEmpleadosEndpoints();
 app.MapFacturacionEndpoints();
+app.MapAdministracionEndpoints();
 
 await AuthenticationEndpoints.BootstrapAdminAsync(
     app.Services,

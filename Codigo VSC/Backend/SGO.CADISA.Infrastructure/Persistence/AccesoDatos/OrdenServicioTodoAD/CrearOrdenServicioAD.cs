@@ -35,6 +35,33 @@ public sealed class CrearOrdenServicioAD(
             };
         }
 
+        // RM-10-02: un cliente inactivo no recibe órdenes nuevas.
+        var clienteActivo = await (
+            from estado in dbContext.Estados.AsNoTracking()
+            join categoria in dbContext.StateCategories.AsNoTracking()
+                on estado.CategoriaEstadoID equals categoria.Id
+            where estado.EstadoID == cliente.EstadoID
+                  && categoria.Name == "Cliente"
+                  && estado.NombreEstado == "Activo"
+            select estado.EstadoID
+        ).AnyAsync(cancellationToken);
+
+        if (!clienteActivo)
+        {
+            return new ResultadoCrearOrdenServicio
+            {
+                Exitoso = false,
+                Mensaje = "El cliente está inactivo y no puede recibir órdenes nuevas.",
+                Errores = new Dictionary<string, string[]>
+                {
+                    ["clienteID"] =
+                    [
+                        "El cliente está inactivo. Un administrador puede reactivarlo en Clientes."
+                    ]
+                }
+            };
+        }
+
         // 2. VALIDAR DIRECCIÓN
 
         var direccionExiste = await dbContext.Direcciones

@@ -25,6 +25,10 @@ public interface IRegistroClienteAD
         Cliente cliente,
         CancellationToken cancellationToken = default);
 
+    // Estado «Activo» de la categoría Cliente (no el 1, que es «Pendiente» de Acceso).
+    Task<int?> ObtenerEstadoActivoClienteAsync(
+        CancellationToken cancellationToken = default);
+
     Task<bool> ExisteDistritoAsync(
         int distritoId,
         CancellationToken cancellationToken = default);

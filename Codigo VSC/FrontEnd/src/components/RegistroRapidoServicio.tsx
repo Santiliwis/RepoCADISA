@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   obtenerCategoriasServicio,
   registrarServicio,
@@ -15,6 +16,7 @@ const IMPUESTOS = [13, 4, 2, 1, 0];
 
 // Registro rápido de un servicio que todavía no existe, sin salir de «Crear orden».
 // Usa la misma API que la pantalla de Servicios; el código lo asigna el sistema.
+// Se dibuja en document.body: un formulario dentro del de la orden enviaría la orden.
 export function RegistroRapidoServicio({ onRegistrado, onCerrar }: Props) {
   const [categorias, setCategorias] = useState<CategoriaServicio[]>([]);
   const [nombre, setNombre] = useState("");
@@ -41,6 +43,8 @@ export function RegistroRapidoServicio({ onRegistrado, onCerrar }: Props) {
 
   const guardar = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
+    // En React el envío sigue subiendo por el árbol hasta el formulario de la orden.
+    evento.stopPropagation();
     if (guardando) return;
 
     const locales: Record<string, string> = {};
@@ -80,7 +84,7 @@ export function RegistroRapidoServicio({ onRegistrado, onCerrar }: Props) {
   const error = (campo: string) =>
     errores[campo] ? <span className="field-error">{errores[campo]}</span> : null;
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onClick={cerrar}>
       <div
         className="modal-panel"
@@ -185,6 +189,7 @@ export function RegistroRapidoServicio({ onRegistrado, onCerrar }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

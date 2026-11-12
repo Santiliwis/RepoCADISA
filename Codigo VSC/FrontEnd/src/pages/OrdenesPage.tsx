@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
-import {
-  buscarClientes,
-  type ClienteBusquedaResultado,
-} from "../api/clientesApi";
+import type { ClienteBusquedaResultado } from "../api/clientesApi";
 
 import {
   obtenerServiciosActivos,
@@ -17,9 +14,9 @@ import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
 
 import { OrdenAcciones } from "../components/OrdenAcciones";
+import { BuscadorCliente } from "../components/BuscadorCliente";
 import { PageHeading } from "../components/PageHeading";
 import { RegistroRapidoServicio } from "../components/RegistroRapidoServicio";
-import { VolverAlListado } from "../components/VolverAlListado";
 import { formatearColones } from "../utils/formato";
 import { normalizarRol } from "../utils/roles";
 
@@ -92,16 +89,8 @@ export function OrdenesPage() {
   // BÚSQUEDA DE CLIENTES
   // =========================================================
 
-  const [terminoCliente, setTerminoCliente] = useState("");
-
-  const [clientesEncontrados, setClientesEncontrados] = useState<
-    ClienteBusquedaResultado[]
-  >([]);
-
   const [clienteSeleccionado, setClienteSeleccionado] =
     useState<ClienteBusquedaResultado | null>(null);
-
-  const [buscandoCliente, setBuscandoCliente] = useState(false);
 
   // =========================================================
   // MENSAJES
@@ -177,45 +166,8 @@ export function OrdenesPage() {
   }
 
   // =========================================================
-  // BUSCAR CLIENTES
+  // SELECCIONAR CLIENTE (la búsqueda está en BuscadorCliente)
   // =========================================================
-
-  async function manejarBusquedaCliente(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setMensajeGeneral("");
-    setMensajeExito("");
-    setOrdenCreadaId(null);
-
-    if (!terminoCliente.trim()) {
-      setMensajeGeneral(
-        "Ingrese un nombre, identificación, teléfono o correo para buscar al cliente.",
-      );
-      return;
-    }
-
-    try {
-      setBuscandoCliente(true);
-
-      const resultado = await buscarClientes(terminoCliente.trim(), 1, 10);
-
-      setClientesEncontrados(resultado.clientes);
-
-      if (resultado.clientes.length === 0) {
-        setMensajeGeneral("No se encontraron clientes con ese criterio.");
-      }
-    } catch (error) {
-      setClientesEncontrados([]);
-
-      setMensajeGeneral(
-        error instanceof Error
-          ? error.message
-          : "No fue posible buscar clientes.",
-      );
-    } finally {
-      setBuscandoCliente(false);
-    }
-  }
 
   function seleccionarCliente(cliente: ClienteBusquedaResultado) {
     setClienteSeleccionado(cliente);
@@ -228,8 +180,6 @@ export function OrdenesPage() {
           ? String(cliente.direcciones[0].direccionID)
           : "",
     }));
-
-    setClientesEncontrados([]);
 
     setErrores((actuales) => {
       const copia = { ...actuales };
@@ -253,9 +203,6 @@ export function OrdenesPage() {
       clienteID: "",
       direccionID: "",
     }));
-
-    setTerminoCliente("");
-    setClientesEncontrados([]);
   }
 
   // =========================================================
@@ -490,8 +437,6 @@ export function OrdenesPage() {
       setFormulario(formularioInicial);
       setDetalles([{ ...detalleInicial }]);
       setClienteSeleccionado(null);
-      setTerminoCliente("");
-      setClientesEncontrados([]);
       subirAlInicio();
     } catch (error) {
       if (error instanceof OrdenValidationError) {
@@ -534,6 +479,9 @@ export function OrdenesPage() {
         etiqueta="OPERACIONES · SEGUIMIENTO"
         titulo="Órdenes de servicio"
         descripcion="Consulte el avance de los trabajos, revise su detalle y dé seguimiento a cada orden."
+        volver={modo !== "listado"
+          ? { titulo: modo === "crear" ? "Crear orden" : `Modificar ${numeroOrdenEditar}`, onVolver: () => setModo("listado") }
+          : undefined}
         acciones={
           modo === "listado" && puedeGestionar ? (
             <button
@@ -546,13 +494,6 @@ export function OrdenesPage() {
           ) : undefined
         }
       />
-
-      {modo !== "listado" && (
-        <VolverAlListado
-          titulo={modo === "crear" ? "Crear orden" : `Modificar ${numeroOrdenEditar}`}
-          onVolver={() => setModo("listado")}
-        />
-      )}
 
       {modo === "listado" ? (
         <ListadoOrdenesPanel
@@ -606,74 +547,10 @@ export function OrdenesPage() {
           </div>
 
           {!clienteSeleccionado ? (
-            <>
-              <form
-                className="client-search-form"
-                onSubmit={manejarBusquedaCliente}
-                noValidate
-              >
-                <div className="form-field search-field">
-                  <label htmlFor="buscarCliente">Buscar cliente</label>
-
-                  <input
-                    id="buscarCliente"
-                    type="text"
-                    value={terminoCliente}
-                    onChange={(e) => setTerminoCliente(e.target.value)}
-                    placeholder="Nombre, identificación, teléfono o correo"
-                  />
-
-                  <CampoError campo="clienteID" />
-                </div>
-
-                <div className="search-actions">
-                  <button
-                    type="submit"
-                    className="primary-button"
-                    disabled={buscandoCliente}
-                  >
-                    {buscandoCliente ? "Buscando..." : "Buscar cliente"}
-                  </button>
-                </div>
-              </form>
-
-              {clientesEncontrados.length > 0 && (
-                <div className="client-results-wrapper">
-                  <table className="client-results-table">
-                    <thead>
-                      <tr>
-                        <th>Identificación</th>
-                        <th>Cliente</th>
-                        <th>Teléfono</th>
-                        <th>Correo</th>
-                        <th>Acción</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {clientesEncontrados.map((cliente) => (
-                        <tr key={cliente.clienteID}>
-                          <td>{cliente.identificacion}</td>
-                          <td>{cliente.nombre}</td>
-                          <td>{cliente.telefono}</td>
-                          <td>{cliente.correo}</td>
-
-                          <td>
-                            <button
-                              type="button"
-                              className="secondary-button"
-                              onClick={() => seleccionarCliente(cliente)}
-                            >
-                              Seleccionar
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </>
+            <BuscadorCliente
+              onSeleccionar={seleccionarCliente}
+              error={errores.clienteID}
+            />
           ) : (
             <div className="client-file-grid">
               <div>
