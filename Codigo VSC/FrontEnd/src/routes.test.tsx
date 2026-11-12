@@ -448,6 +448,44 @@ describe("rutas de SGO-CADISA", () => {
     }
   });
 
+  it("en Crear orden busca el cliente mientras se escribe y lo elige con Enter", async () => {
+    const operador = { ...administrator, role: "Operaciones" };
+    const cliente = {
+      clienteID: 2, tipoClienteID: 1, tipoCliente: "Persona física", identificacion: "999990002",
+      nombre: "Luis Prueba", telefono: "88880002", correo: "luis@example.test", estadoID: 1, estado: "Activo",
+      tipoPagoID: 1, tipoPago: "Contado",
+      direcciones: [{ direccionID: 7, provincia: "San José", canton: "San José", distrito: "Merced", direccionExacta: "Calle 1" }],
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(operador)
+        : url.startsWith("/api/ordenes?")
+          ? respond({ ordenes: [], pagina: 1, tamanoPagina: 10, totalRegistros: 0, totalPaginas: 0 })
+          : url === "/api/servicios/activos"
+            ? respond([])
+            : url.startsWith("/api/clientes/buscar?")
+              ? respond({ clientes: [cliente], pagina: 1, tamanoPagina: 8, totalRegistros: 1, totalPaginas: 1, coincidenciaExacta: false })
+              : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/ordenes");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Crear orden" }));
+    const buscador = await screen.findByRole("combobox", { name: "Cliente" });
+    fireEvent.change(buscador, { target: { value: "Lu" } });
+
+    expect(await screen.findByRole("option", { name: /Luis Prueba/ })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/clientes/buscar?termino=Lu"), expect.anything());
+    expect(screen.queryByRole("button", { name: "Buscar cliente" })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(buscador, { key: "Enter" });
+
+    expect(await screen.findByText("Luis Prueba")).toBeInTheDocument();
+    // Una sola dirección: queda elegida.
+    expect(screen.getByLabelText("Dirección del servicio")).toHaveValue("7");
+    expect(screen.getByRole("button", { name: "Cambiar cliente" })).toBeInTheDocument();
+  });
+
   it("registra un servicio nuevo desde Crear orden y lo deja seleccionado", async () => {
     const operador = { ...administrator, role: "Operaciones" };
     let registrado = false;
@@ -490,6 +528,10 @@ describe("rutas de SGO-CADISA", () => {
     expect(screen.queryByRole("dialog", { name: "Registrar servicio nuevo" })).not.toBeInTheDocument();
     const envio = fetchMock.mock.calls.find(([url, opciones]) => url === "/api/servicios" && opciones?.method === "POST");
     expect(JSON.parse(String(envio?.[1]?.body))).not.toHaveProperty("codigo");
+    // Registrar el servicio no envía la orden ni saca al usuario del formulario.
+    expect(fetchMock.mock.calls.some(([url, opciones]) => url === "/api/ordenes" && opciones?.method === "POST")).toBe(false);
+    expect(screen.queryByText("Revise los datos indicados antes de guardar.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Crear orden de servicio" })).toBeInTheDocument();
   });
 
   it("al intentar crear una orden sube hasta el mensaje del resultado", async () => {
@@ -718,5 +760,133 @@ describe("rutas de SGO-CADISA", () => {
     expect(await screen.findByText("Base de datos")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Volver a comprobar" }));
     await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/api/system/status")).toHaveLength(2));
+  });
+
+  it("RM-10-01: prevalida un archivo Excel en Clientes y muestra el resumen al importar", async () => {
+    const prevalidacion = {
+      nombreArchivo: "lote.xlsx",
+      totalFilas: 2,
+      filasValidas: 1,
+      filasDuplicadas: 1,
+      filasConError: 0,
+      columnasFaltantes: [],
+      tieneErroresCriticos: false,
+      puedeImportar: true,
+      mensaje: "Prevalidación lista: 1 fila(s) válida(s) y 1 duplicada(s).",
+      filas: [
+        {
+          fila: 2,
+          estado: "valida",
+          tipoCliente: "Persona física",
+          identificacion: "105550666",
+          nombre: "Elena Mora Solís",
+          telefono: "88112233",
+          correo: "elena@ejemplo.cr",
+          ubicacion: "San José, Central, Carmen",
+          condicionPago: "Contado",
+          detalle: "Lista para importar.",
+        },
+        {
+          fila: 3,
+          estado: "duplicada",
+          tipoCliente: "Persona jurídica",
+          identificacion: "3101555666",
+          nombre: "Inversiones del Valle S. A.",
+          telefono: "22334455",
+          correo: "contacto@valle.cr",
+          ubicacion: "Heredia, Central, Heredia",
+          condicionPago: "Crédito",
+          detalle: "Ya existe un cliente con esta identificación en el sistema.",
+        },
+      ],
+      errores: [],
+      reporteErroresBase64: "UEs=",
+      resumen: null,
+    };
+
+    const importado = {
+      ...prevalidacion,
+      puedeImportar: false,
+      mensaje: "Importación completada: se registraron 1 cliente(s) en una sola transacción y se omitieron 1 duplicado(s).",
+      resumen: {
+        usuario: "Ana Solís",
+        fecha: "2026-11-11T18:30:00Z",
+        totalFilas: 2,
+        importadas: 1,
+        duplicadasOmitidas: 1,
+        conError: 0,
+      },
+    };
+
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url === "/api/auth/csrf"
+          ? respond({ token: "csrf-excel" })
+          : url.startsWith("/api/clientes/buscar")
+            ? respond({ clientes: [], pagina: 1, tamanoPagina: 10, totalRegistros: 0, totalPaginas: 0 })
+            : url === "/api/catalogos/provincias" || url === "/api/catalogos/tipos-pago"
+              ? respond([])
+              : url === "/api/administracion/importaciones/clientes/validar"
+                ? respond(prevalidacion)
+                : url === "/api/administracion/importaciones/clientes/importar"
+                  ? respond(importado)
+                  : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/clientes");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Importar desde Excel" }));
+    const inputArchivo = await screen.findByLabelText("Archivo Excel (.xlsx)");
+    const archivo = new File(["contenido-xlsx"], "lote.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    fireEvent.change(inputArchivo, { target: { files: [archivo] } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Validar archivo" }));
+    expect(await screen.findByText("Elena Mora Solís")).toBeInTheDocument();
+    expect(screen.getByText("Válida")).toBeInTheDocument();
+    expect(screen.getByText("Duplicada")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar e importar (1)" }));
+    expect(await screen.findByText(/Importación completada/)).toBeInTheDocument();
+    expect(screen.getByText("Ana Solís")).toBeInTheDocument();
+  });
+
+  it("RM-10-02: exige motivo al desactivar un usuario y protege la cuenta propia del administrador", async () => {
+    const usuarios = [
+      { id: 1, name: "Ana Solís", email: "admin@cadisa.test", role: "Administrador", status: "Activo" },
+      { id: 2, name: "Luis Mora", email: "luis@cadisa.test", role: "Operaciones", status: "Activo" },
+    ];
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url === "/api/users"
+          ? respond(usuarios)
+          : url === "/api/auth/csrf"
+            ? respond({ token: "csrf-estado" })
+            : url === "/api/administracion/registros/usuario/2/estado"
+              ? respond({ mensaje: "El usuario quedó desactivado. No se podrá usar en operaciones nuevas; su historial se conserva." })
+              : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/usuarios");
+
+    await screen.findByText("Luis Mora");
+    expect(screen.getByRole("button", { name: "Desactivar a Ana Solís" })).toBeDisabled();
+    const botonLuis = screen.getByRole("button", { name: "Desactivar a Luis Mora" });
+    expect(botonLuis).toBeEnabled();
+
+    fireEvent.click(botonLuis);
+    expect(await screen.findByRole("dialog", { name: "Desactivar usuario" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Desactivar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Indique el motivo");
+
+    fireEvent.change(screen.getByLabelText("Motivo *"), {
+      target: { value: "Salida de la empresa" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Desactivar" }));
+
+    expect(await screen.findByText(/El usuario quedó desactivado/)).toBeInTheDocument();
   });
 });

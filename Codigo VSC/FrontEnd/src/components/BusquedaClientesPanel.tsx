@@ -18,6 +18,7 @@ import {
     } from "../api/clientesApi";
 import { claseEstado } from "../utils/estadosOrden";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
+import { CambiarEstadoRegistro } from "./CambiarEstadoRegistro";
 import { Paginacion } from "./Paginacion";
 
     export function BusquedaClientesPanel({
@@ -32,6 +33,9 @@ import { Paginacion } from "./Paginacion";
         useState<ResultadoBusquedaClientes | null>(null);
     const [buscando, setBuscando] = useState(false);
     const [error, setError] = useState("");
+    // RM-10-02: cliente al que el administrador le cambia el estado.
+    const [cambioEstado, setCambioEstado] = useState<ClienteBusquedaResultado | null>(null);
+    const [avisoEstado, setAvisoEstado] = useState("");
 
     //RM-02-02 - EXPEDIENTE Y EDICIÓN
     const [expediente, setExpediente] =
@@ -384,6 +388,12 @@ import { Paginacion } from "./Paginacion";
 
         {buscando && <p className="data-loading" role="status">Buscando clientes...</p>}
 
+        {avisoEstado && (
+            <div className="inline-success separado" role="status">
+                {avisoEstado}
+            </div>
+        )}
+
         {error && (
             <div className="inline-error separado" role="alert">
                 {error}
@@ -463,6 +473,16 @@ import { Paginacion } from "./Paginacion";
                                             >
                                                 Ver expediente
                                             </button>
+                                            {canRegister && (cliente.estado === "Activo" || cliente.estado === "Inactivo") && (
+                                                <button
+                                                    type="button"
+                                                    className="secondary-button"
+                                                    onClick={() => setCambioEstado(cliente)}
+                                                    aria-label={`${cliente.estado === "Activo" ? "Desactivar" : "Reactivar"} a ${cliente.nombre}`}
+                                                >
+                                                    {cliente.estado === "Activo" ? "Desactivar" : "Reactivar"}
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 );
@@ -917,6 +937,21 @@ import { Paginacion } from "./Paginacion";
                 </form>
             )}
             </div>
+        )}
+
+        {cambioEstado && (
+            <CambiarEstadoRegistro
+                tipo="cliente"
+                id={cambioEstado.clienteID}
+                nombre={cambioEstado.nombre}
+                activo={cambioEstado.estado === "Activo"}
+                onCerrar={() => setCambioEstado(null)}
+                onHecho={(mensaje) => {
+                    setCambioEstado(null);
+                    setAvisoEstado(mensaje);
+                    void ejecutarBusqueda(resultado?.pagina ?? 1);
+                }}
+            />
         )}
         </section>
     );

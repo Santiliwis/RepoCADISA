@@ -475,7 +475,12 @@ public static class OrdenesEndpoints
                     from usuario in db.Users.AsNoTracking()
                     join rol in db.Roles.AsNoTracking()
                         on usuario.RoleId equals rol.Id
-                    where usuario.EmployeeId != null
+                    join empleado in db.Empleados.AsNoTracking()
+                        on usuario.EmployeeId equals (int?)empleado.EmpleadoId
+                    join estado in db.Estados.AsNoTracking()
+                        on empleado.EstadoId equals estado.EstadoID
+                    // RM-10-02: solo técnicos activos se pueden asignar.
+                    where usuario.EmployeeId != null && estado.NombreEstado == "Activo"
                     orderby usuario.Name
                     select new
                     {

@@ -3,18 +3,20 @@ import { useState, type FormEvent } from "react";
 import {
   useLoaderData,
   useRevalidator,
+  useRouteLoaderData,
 } from "react-router-dom";
 
 import {
   assignRole,
   createUser,
   renewActivation,
+  type Session,
   type UserSummary,
   type RegistrarUsuario,
 } from "../api/authApi";
+import { CambiarEstadoRegistro } from "../components/CambiarEstadoRegistro";
 import { BarraFiltros, CampoFiltro } from "../components/BarraFiltros";
 import { PageHeading } from "../components/PageHeading";
-import { VolverAlListado } from "../components/VolverAlListado";
 import { claseEstado } from "../utils/estadosOrden";
 
 const roles = [
@@ -40,6 +42,9 @@ export function UsersPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
+  // RM-10-02: usuario al que se le cambia el estado.
+  const [cambioEstado, setCambioEstado] = useState<UserSummary | null>(null);
+  const session = useRouteLoaderData("app") as Session | undefined;
   const [copiado, setCopiado] = useState(false);
   const [modo, setModo] = useState<"listado" | "registrar">("listado");
   const [filtros, setFiltros] = useState<FiltrosUsuarios>(filtrosVacios);
@@ -251,6 +256,7 @@ export function UsersPage() {
         etiqueta="ADMINISTRACIÓN"
         titulo="Usuarios"
         descripcion="Consulte las cuentas, cambie su rol y registre usuarios nuevos."
+        volver={modo === "registrar" ? { titulo: "Registrar usuario", onVolver: () => setModo("listado") } : undefined}
         acciones={
           modo === "listado" ? (
             <button type="button" className="primary-button" onClick={() => setModo("registrar")}>
@@ -304,7 +310,6 @@ export function UsersPage() {
 
       {modo === "registrar" ? (
         <>
-          <VolverAlListado titulo="Registrar usuario" onVolver={() => setModo("listado")} />
         <section className="client-panel">
 
           <form
@@ -474,6 +479,17 @@ export function UsersPage() {
                           >
                             Nuevo código
                           </button>
+                        ) : user.status === "Activo" || user.status === "Inactivo" ? (
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            disabled={busy || (user.status === "Activo" && user.id === session?.id)}
+                            title={user.status === "Activo" && user.id === session?.id ? "No puede desactivar su propia cuenta" : undefined}
+                            aria-label={`${user.status === "Activo" ? "Desactivar" : "Reactivar"} a ${user.name}`}
+                            onClick={() => setCambioEstado(user)}
+                          >
+                            {user.status === "Activo" ? "Desactivar" : "Reactivar"}
+                          </button>
                         ) : (
                           <span className="data-list-sin-acciones">—</span>
                         )}
@@ -485,6 +501,22 @@ export function UsersPage() {
             </div>
           )}
         </section>
+      )}
+
+      {cambioEstado && (
+        <CambiarEstadoRegistro
+          tipo="usuario"
+          id={cambioEstado.id}
+          nombre={cambioEstado.name}
+          activo={cambioEstado.status === "Activo"}
+          onCerrar={() => setCambioEstado(null)}
+          onHecho={(mensaje) => {
+            setCambioEstado(null);
+            setError("");
+            setAviso(mensaje);
+            revalidator.revalidate();
+          }}
+        />
       )}
     </div>
   );

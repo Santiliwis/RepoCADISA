@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { useRouteLoaderData } from "react-router-dom";
+import type { Session } from "../api/authApi";
 import { claseEstado } from "../utils/estadosOrden";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
+import { CambiarEstadoRegistro } from "./CambiarEstadoRegistro";
 import { PageHeading } from "./PageHeading";
 
 interface Empleado {
@@ -26,6 +29,12 @@ export default function EmpleadosPanel() {
   const [error, setError] = useState("");
   const [texto, setTexto] = useState("");
   const [estado, setEstado] = useState("");
+  // RM-10-02: solo el Administrador activa o desactiva técnicos.
+  const session = useRouteLoaderData("app") as Session | undefined;
+  const esAdministrador = session?.role === "Administrador";
+  const [cambioEstado, setCambioEstado] = useState<Empleado | null>(null);
+  const [aviso, setAviso] = useState("");
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,7 +70,7 @@ export default function EmpleadosPanel() {
     cargarEmpleados();
 
     return () => controller.abort();
-  }, []);
+  }, [version]);
 
   const busqueda = normalizar(texto.trim());
   const filtrados = empleados.filter((e) =>
@@ -112,6 +121,7 @@ export default function EmpleadosPanel() {
           </CampoFiltro>
         </BarraFiltros>
 
+        {aviso && <div className="inline-success separado" role="status">{aviso}</div>}
         {error && <div className="inline-error separado" role="alert">{error}</div>}
 
         {cargando && <p className="data-loading" role="status">Cargando empleados...</p>}
@@ -141,6 +151,7 @@ export default function EmpleadosPanel() {
                       <th>Cédula</th>
                       <th>Correo</th>
                       <th>Estado</th>
+                      {esAdministrador && <th>Acciones</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -155,6 +166,22 @@ export default function EmpleadosPanel() {
                             {empleado.estadoNombre ?? "Sin estado"}
                           </span>
                         </td>
+                        {esAdministrador && (
+                          <td className="data-list-actions">
+                            {empleado.estadoNombre === "Activo" || empleado.estadoNombre === "Inactivo" ? (
+                              <button
+                                type="button"
+                                className="secondary-button"
+                                onClick={() => setCambioEstado(empleado)}
+                                aria-label={`${empleado.estadoNombre === "Activo" ? "Desactivar" : "Reactivar"} a ${nombreCompleto(empleado)}`}
+                              >
+                                {empleado.estadoNombre === "Activo" ? "Desactivar" : "Reactivar"}
+                              </button>
+                            ) : (
+                              <span className="data-list-sin-acciones">—</span>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -164,6 +191,21 @@ export default function EmpleadosPanel() {
           </>
         )}
       </section>
+
+      {cambioEstado && (
+        <CambiarEstadoRegistro
+          tipo="tecnico"
+          id={cambioEstado.empleadoId}
+          nombre={nombreCompleto(cambioEstado)}
+          activo={cambioEstado.estadoNombre === "Activo"}
+          onCerrar={() => setCambioEstado(null)}
+          onHecho={(mensaje) => {
+            setCambioEstado(null);
+            setAviso(mensaje);
+            setVersion((actual) => actual + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

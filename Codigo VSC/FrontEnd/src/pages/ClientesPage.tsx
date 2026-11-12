@@ -18,10 +18,10 @@ import {
 } from "../api/clientesApi";
 
 import { BusquedaClientesPanel } from "../components/BusquedaClientesPanel";
+import { ImportarClientesPanel } from "../components/ImportarClientesPanel";
 import { useRouteLoaderData } from "react-router-dom";
 import type { Session } from "../api/authApi";
 import { PageHeading } from "../components/PageHeading";
-import { VolverAlListado } from "../components/VolverAlListado";
 
 type TipoCliente = "fisica" | "juridica";
 
@@ -81,10 +81,15 @@ const mapaErroresBackend: Record<string, keyof FormularioCliente> = {
 export function ClientesPage() {
   const session = useRouteLoaderData("app") as Session;
   const canRegister = session.role === "Administrador";
-  const [modo, setModo] = useState<"listado" | "registrar">("listado");
+  const [modo, setModo] = useState<"listado" | "registrar" | "importar">("listado");
 
   function abrirRegistro() {
     setModo("registrar");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function abrirImportacion() {
+    setModo("importar");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -243,7 +248,7 @@ export function ClientesPage() {
       setGuardando(true);
       setErrores({});
 
-      const respuesta = await registrarCliente({
+      await registrarCliente({
         tipoClienteID: formulario.tipoCliente === "fisica" ? 1 : 2,
         cedula: formulario.identificacion.trim(),
         nombre:
@@ -268,9 +273,11 @@ export function ClientesPage() {
         estadoID: 1,
       });
 
-      setMensajeExito(
-        `${respuesta.mensaje} Cliente ID: ${respuesta.clienteId}`
-      );
+      // El mensaje nombra al cliente; el ID interno no le dice nada al usuario.
+      const nombreCliente = formulario.tipoCliente === "fisica"
+        ? [formulario.nombre, formulario.apellido1, formulario.apellido2].map((parte) => parte.trim()).filter(Boolean).join(" ")
+        : formulario.razonSocial.trim();
+      setMensajeExito(`Cliente ${nombreCliente} registrado correctamente.`);
       setFormulario(formularioInicial);
       setCantones([]);
       setDistritos([]);
@@ -311,18 +318,30 @@ export function ClientesPage() {
         etiqueta="GESTIÓN DE CLIENTES"
         titulo="Clientes"
         descripcion="Busque, registre y actualice los expedientes de personas físicas y jurídicas."
+        volver={modo !== "listado" && canRegister
+          ? {
+              titulo: modo === "registrar" ? "Registrar cliente" : "Importar desde Excel",
+              onVolver: () => setModo("listado"),
+            }
+          : undefined}
         acciones={
           canRegister && modo === "listado" ? (
-            <button type="button" className="primary-button" onClick={abrirRegistro}>
-              Registrar cliente
-            </button>
+            <div className="search-actions">
+              <button type="button" className="secondary-button" onClick={abrirImportacion}>
+                Importar desde Excel
+              </button>
+              <button type="button" className="primary-button" onClick={abrirRegistro}>
+                Registrar cliente
+              </button>
+            </div>
           ) : undefined
         }
       />
 
-      {modo === "registrar" && canRegister ? (
+      {modo === "importar" && canRegister ? (
+        <ImportarClientesPanel />
+      ) : modo === "registrar" && canRegister ? (
         <>
-          <VolverAlListado titulo="Registrar cliente" onVolver={() => setModo("listado")} />
     <section id="registro-cliente" className="client-panel">
 
       {mensajeGeneral && (

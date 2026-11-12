@@ -19,7 +19,6 @@ import { diaCostaRica, dineroLegible, fechaInstanteLegible, fechaLegible, format
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 import { FacturaDocumento } from "./FacturaDocumento";
 import { PageHeading } from "./PageHeading";
-import { VolverAlListado } from "./VolverAlListado";
 
 type Modo = "listado" | "porFacturar" | "estadoCuenta";
 
@@ -482,6 +481,11 @@ export default function FacturacionPanel() {
         etiqueta="FACTURACIÓN"
         titulo="Facturación"
         descripcion="Genere facturas de órdenes finalizadas, registre abonos y consulte el estado de cuenta de cada cliente."
+        volver={modo === "porFacturar"
+          ? { titulo: "Órdenes por facturar", onVolver: () => irA("listado") }
+          : modo === "estadoCuenta"
+            ? { titulo: `Estado de cuenta · ${clienteSeleccionado}`, onVolver: () => irA("listado") }
+            : undefined}
         acciones={
           modo === "listado" ? (
             <button type="button" className="primary-button" onClick={() => irA("porFacturar")}>
@@ -495,17 +499,12 @@ export default function FacturacionPanel() {
 
       {modo === "porFacturar" && (
         <>
-          <VolverAlListado titulo="Órdenes por facturar" onVolver={() => irA("listado")} />
           {ordenesPorFacturar}
         </>
       )}
 
       {modo === "estadoCuenta" && (
         <>
-          <VolverAlListado
-            titulo={`Estado de cuenta · ${clienteSeleccionado}`}
-            onVolver={() => irA("listado")}
-          />
           {estadoDeCuenta}
         </>
       )}

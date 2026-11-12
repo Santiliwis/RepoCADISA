@@ -35,6 +35,7 @@ Cómo crear y actualizar la base: sección 2 de [GUIA_INICIO.md](../GUIA_INICIO.
 | 16 | `RM-06-03_ObservacionesOrden.sql` | Observaciones y fotografías del técnico (RM-06-03) |
 | 17 | `RM-07-RM-08_Facturacion.sql` | Facturas, líneas y pagos, con número único, una factura activa por orden y saldo nunca negativo (RM-07-01, RM-08) |
 | 18 | `UnificarEstadoEnProceso.sql` | Pasa «En progreso» a «En Proceso», el estado que usan el técnico y «Modificar orden» (RM-06-02) |
+| 19 | `RM-10-02_EstadoClientes.sql` | Corrige el estado de los clientes registrados con `EstadoID = 1` («Pendiente» de Acceso) a «Activo» de la categoría Cliente (RM-10-02) |
 
 Se comprobó el 11 de noviembre de 2026 en dos bases desechables:
 

@@ -456,14 +456,17 @@ var asignadas = dbContext.OrdenesCompletas
             return respuesta;
         }
 
-        // Verificar que el técnico exista.
+        // Verificar que el técnico exista y esté activo (RM-10-02).
         var tecnico = await (
             from empleado in dbContext.Empleados.AsNoTracking()
             join persona in dbContext.Personas.AsNoTracking()
                 on empleado.Cedula equals persona.Cedula
             join usuario in dbContext.Users.AsNoTracking()
                 on empleado.EmpleadoId equals usuario.EmployeeId
+            join estadoEmpleado in dbContext.Estados.AsNoTracking()
+                on empleado.EstadoId equals estadoEmpleado.EstadoID
             where empleado.EmpleadoId == request.TecnicoId
+                  && estadoEmpleado.NombreEstado == "Activo"
             select new
             {
                 empleado.EmpleadoId,
