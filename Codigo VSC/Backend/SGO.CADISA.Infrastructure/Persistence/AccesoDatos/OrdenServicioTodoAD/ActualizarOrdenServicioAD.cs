@@ -251,6 +251,17 @@ public sealed class ActualizarOrdenServicioAD(
             });
         }
 
+        dbContext.SecurityAudits.Add(new SecurityAudit
+        {
+            ActorUserId = usuarioId,
+            Event = "OrdenActualizada",
+            Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Entidad=Orden;OrdenID={ordenCompletaId};Numero={orden.NumeroOrden};Estado={estadoFinalNombre};Monto={montoEstimado:F2}")),
+            AtUtc = DateTime.UtcNow
+        });
+
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

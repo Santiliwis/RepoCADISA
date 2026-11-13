@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.LogicaNegocio.Clientes;
 using SGO.CADISA.Application.Logicas;
 using SGO.CADISA.Application.Objetos;
+using SGO.CADISA.Infrastructure.Persistence;
 
 namespace SGO.CADISA.Api;
 
@@ -16,6 +18,7 @@ public static class ClientesEndpoints
         app.MapPost("/api/clientes", async (
             RegistrarClienteRequest request,
             RegistroClienteLogica registroClienteLogica,
+            CadisaDbContext db,
             HttpContext http,
             IAntiforgery antiforgery,
             CancellationToken cancellationToken) =>
@@ -54,6 +57,21 @@ public static class ClientesEndpoints
             }
 
             var clienteId = resultado.ClienteId!.Value;
+            var actorId = int.TryParse(
+                http.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var uid) ? uid : (int?)null;
+
+            db.SecurityAudits.Add(new SecurityAudit
+            {
+                ActorUserId = actorId,
+                Event = "ClienteRegistrado",
+                Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                    $"Entidad=Cliente;ClienteID={clienteId};Tipo={request.TipoClienteID};Identificacion={request.Cedula?.Trim()}"),
+                AtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(cancellationToken);
 
             return Results.Created(
                 $"/api/clientes/{clienteId}",

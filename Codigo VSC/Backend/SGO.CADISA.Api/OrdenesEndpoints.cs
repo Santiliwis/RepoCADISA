@@ -498,6 +498,7 @@ public static class OrdenesEndpoints
             async Task<IResult> (
                 CrearOrdenServicioRequest request,
                 CrearOrdenServicioLogica logica,
+                CadisaDbContext db,
                 HttpContext httpContext,
                 IAntiforgery antiforgery,
                 CancellationToken cancellationToken) =>
@@ -517,6 +518,24 @@ public static class OrdenesEndpoints
 
                 if (!resultado.Exitoso)
                     return Results.BadRequest(resultado);
+
+                var actorId = int.TryParse(
+                    httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var uid) ? uid : (int?)null;
+
+                db.SecurityAudits.Add(new SecurityAudit
+                {
+                    ActorUserId = actorId,
+                    Event = "OrdenCreada",
+                    Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                        string.Create(
+                            CultureInfo.InvariantCulture,
+                            $"Entidad=Orden;OrdenID={resultado.OrdenCompletaID};Numero={resultado.NumeroOrden};ClienteID={request.ClienteID};Monto={resultado.MontoEstimado:F2}")),
+                    AtUtc = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync(cancellationToken);
 
                 return Results.Created(
                     $"/api/ordenes/{resultado.OrdenCompletaID}",

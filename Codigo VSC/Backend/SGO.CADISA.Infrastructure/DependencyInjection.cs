@@ -62,9 +62,10 @@ public static class DependencyInjection
             IOrdenPdfGenerator,
             HtmlOrdenPdfGenerator>();
 
-        // RM-10-01 y RM-10-02: importación desde Excel y activación/desactivación.
+        // RM-10-01, RM-10-02 y RQNF-013: importación desde Excel, activación/desactivación y consulta de bitácora.
         services.AddScoped<IImportacionClientesAD, ImportacionClientesAD>();
         services.AddScoped<IEstadoRegistroAD, EstadoRegistroAD>();
+        services.AddScoped<IBitacoraAuditoriaAD, BitacoraAuditoriaAD>();
 
         // PDF de facturas (RM-07-01) con la misma conversión HTML.
         services.AddSingleton<

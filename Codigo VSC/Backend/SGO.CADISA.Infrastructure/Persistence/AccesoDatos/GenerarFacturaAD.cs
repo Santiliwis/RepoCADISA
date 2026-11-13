@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SGO.CADISA.Application.InterfazAD;
@@ -140,6 +141,19 @@ public class GenerarFacturaAD : IGenerarFacturaAD
             };
 
             _dbContext.Facturas.Add(nuevaFactura);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            _dbContext.SecurityAudits.Add(new SecurityAudit
+            {
+                ActorUserId = usuarioId,
+                Event = "FacturaGenerada",
+                Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"Entidad=Factura;FacturaID={nuevaFactura.FacturaID};Numero={numeroFactura};OrdenID={ordenCompletaId};Total={totales.Total:F2}")),
+                AtUtc = ahora
+            });
 
             await _dbContext.SaveChangesAsync(cancellationToken);
 

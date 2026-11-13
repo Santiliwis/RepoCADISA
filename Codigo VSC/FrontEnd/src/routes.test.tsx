@@ -889,4 +889,75 @@ describe("rutas de SGO-CADISA", () => {
 
     expect(await screen.findByText(/El usuario quedó desactivado/)).toBeInTheDocument();
   });
+
+  it("RQNF-013: muestra y filtra la bitácora de acciones críticas en Estado del sistema", async () => {
+    const bitacoraInicial = {
+      registros: [
+        {
+          bitacoraId: 101,
+          fechaUtc: "2026-11-11T19:00:00Z",
+          actorUsuarioId: 1,
+          usuario: "Ana Solís (admin@cadisa.test)",
+          usuarioAfectadoId: null,
+          correoIntentado: null,
+          categoria: "Facturación y pagos",
+          entidad: "Factura",
+          operacion: "FacturaGenerada",
+          valoresRelevantes: "Entidad=Factura;FacturaID=12;Numero=F-00000012;OrdenID=34;Total=45200.00",
+        },
+        {
+          bitacoraId: 102,
+          fechaUtc: "2026-11-11T19:05:00Z",
+          actorUsuarioId: 1,
+          usuario: "Ana Solís (admin@cadisa.test)",
+          usuarioAfectadoId: null,
+          correoIntentado: null,
+          categoria: "Clientes",
+          entidad: "Cliente",
+          operacion: "ClienteActualizado",
+          valoresRelevantes: "ClienteID=5; Campo=Teléfono; Anterior=88881111; Nuevo=88882222",
+        },
+      ],
+      categoriasDisponibles: [
+        "Acceso y seguridad",
+        "Clientes",
+        "Servicios",
+        "Órdenes",
+        "Facturación y pagos",
+        "Administración",
+      ],
+      totalMostrado: 2,
+    };
+
+    const bitacoraFiltrada = {
+      ...bitacoraInicial,
+      registros: [bitacoraInicial.registros[0]],
+      totalMostrado: 1,
+    };
+
+    const fetchMock = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === "/api/auth/me"
+        ? respond(administrator)
+        : url === "/api/system/status"
+          ? respond({ api: "available", database: "available", checkedAtUtc: "2026-11-11T19:10:00Z" })
+          : url.startsWith("/api/administracion/bitacora") && url.includes("categoria=")
+            ? respond(bitacoraFiltrada)
+            : url.startsWith("/api/administracion/bitacora")
+              ? respond(bitacoraInicial)
+              : respond(null, 404),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/estado");
+
+    expect(await screen.findByText("FacturaGenerada")).toBeInTheDocument();
+    expect(screen.getByText("ClienteActualizado")).toBeInTheDocument();
+    expect(screen.getByText(/Numero=F-00000012/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Categoría de auditoría"), {
+      target: { value: "Facturación y pagos" },
+    });
+
+    await waitFor(() => expect(screen.queryByText("ClienteActualizado")).not.toBeInTheDocument());
+    expect(screen.getByText("FacturaGenerada")).toBeInTheDocument();
+  });
 });

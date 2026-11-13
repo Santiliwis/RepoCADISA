@@ -1,4 +1,5 @@
 
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SGO.CADISA.Application.Agenda;
 using SGO.CADISA.Application.InterfazAD;
@@ -634,6 +635,17 @@ var asignadas = dbContext.OrdenesCompletas
                     ChangedAtUtc = DateTime.UtcNow
                 });
         }
+
+        dbContext.SecurityAudits.Add(new SecurityAudit
+        {
+            ActorUserId = usuarioId,
+            Event = esReasignacion ? "TecnicoReasignado" : "TecnicoAsignado",
+            Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Entidad=Orden;OrdenID={ordenCompletaId};Numero={orden.NumeroOrden};TecnicoID={request.TecnicoId};AnteriorID={asignacionActual?.EmployeeId.ToString(CultureInfo.InvariantCulture) ?? "N/A"}")),
+            AtUtc = DateTime.UtcNow
+        });
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
