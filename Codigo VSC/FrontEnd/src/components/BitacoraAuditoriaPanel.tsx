@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   consultarBitacoraAuditoria,
   type RegistroBitacoraAuditoria,
 } from "../api/administracionApi";
+import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 
 const CATEGORIAS_POR_DEFECTO = [
   "Acceso y seguridad",
@@ -50,11 +51,6 @@ export function BitacoraAuditoriaPanel() {
     void cargar("", "", 50);
   }, [cargar]);
 
-  function manejarSubmit(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    void cargar(categoria, busqueda, limite);
-  }
-
   return (
     <section className="status-section" aria-labelledby="bitacora-auditoria-titulo">
       <div className="section-heading">
@@ -72,10 +68,29 @@ export function BitacoraAuditoriaPanel() {
         </button>
       </div>
 
-      <form className="filters-bar" onSubmit={manejarSubmit}>
-        <label className="field">
-          <span>Categoría</span>
+      <BarraFiltros
+        etiqueta="Filtrar bitácora"
+        onBuscar={() => void cargar(categoria, busqueda, limite)}
+        onLimpiar={() => {
+          setCategoria("");
+          setBusqueda("");
+          void cargar("", "", limite);
+        }}
+        puedeLimpiar={Boolean(categoria || busqueda)}
+      >
+        <CampoFiltro id="bitacoraBusqueda" etiqueta="Buscar" ancho="largo">
+          <input
+            id="bitacoraBusqueda"
+            type="search"
+            aria-label="Buscar en bitácora"
+            placeholder="Usuario, operación, entidad o valor…"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+        </CampoFiltro>
+        <CampoFiltro id="bitacoraCategoria" etiqueta="Categoría">
           <select
+            id="bitacoraCategoria"
             aria-label="Categoría de auditoría"
             value={categoria}
             onChange={(e) => {
@@ -91,22 +106,10 @@ export function BitacoraAuditoriaPanel() {
               </option>
             ))}
           </select>
-        </label>
-
-        <label className="field">
-          <span>Buscar en bitácora</span>
-          <input
-            type="search"
-            aria-label="Buscar en bitácora"
-            placeholder="Usuario, operación, entidad o valor…"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Límite</span>
+        </CampoFiltro>
+        <CampoFiltro id="bitacoraLimite" etiqueta="Mostrar" ancho="corto">
           <select
+            id="bitacoraLimite"
             aria-label="Límite de registros"
             value={limite}
             onChange={(e) => {
@@ -119,12 +122,8 @@ export function BitacoraAuditoriaPanel() {
             <option value={50}>50 registros</option>
             <option value={100}>100 registros</option>
           </select>
-        </label>
-
-        <button className="primary-button" type="submit" disabled={cargando}>
-          Filtrar
-        </button>
-      </form>
+        </CampoFiltro>
+      </BarraFiltros>
 
       {error && (
         <div className="notice error" role="alert">
@@ -132,44 +131,46 @@ export function BitacoraAuditoriaPanel() {
         </div>
       )}
 
-      <div className="table-wrap">
-        <table className="data-table" aria-label="Registros de bitácora de auditoría">
-          <thead>
-            <tr>
-              <th>Fecha (UTC / local)</th>
-              <th>Usuario</th>
-              <th>Categoría</th>
-              <th>Entidad</th>
-              <th>Operación</th>
-              <th>Valores relevantes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {registros.length === 0 ? (
+      {registros.length === 0 ? (
+        <div className="list-empty-state">
+          <p>
+            {cargando
+              ? "Cargando registros de auditoría…"
+              : "No se encontraron registros para el filtro seleccionado."}
+          </p>
+        </div>
+      ) : (
+        <div className="data-list-scroll">
+          <table className="data-list-table bitacora-tabla" aria-label="Registros de bitácora de auditoría">
+            <thead>
               <tr>
-                <td colSpan={6} className="empty-cell">
-                  {cargando
-                    ? "Cargando registros de auditoría…"
-                    : "No se encontraron registros para el filtro seleccionado."}
-                </td>
+                <th>Fecha</th>
+                <th>Usuario</th>
+                <th>Categoría</th>
+                <th>Entidad</th>
+                <th>Operación</th>
+                <th>Valores relevantes</th>
               </tr>
-            ) : (
-              registros.map((item) => (
+            </thead>
+            <tbody>
+              {registros.map((item) => (
                 <tr key={item.bitacoraId}>
-                  <td>{new Date(item.fechaUtc).toLocaleString("es-CR")}</td>
-                  <td>{item.usuario}</td>
-                  <td>{item.categoria}</td>
-                  <td>{item.entidad}</td>
-                  <td>
+                  <td data-label="Fecha">{new Date(item.fechaUtc).toLocaleString("es-CR")}</td>
+                  <td className="celda-principal">{item.usuario}</td>
+                  <td data-label="Categoría">{item.categoria}</td>
+                  <td data-label="Entidad">{item.entidad}</td>
+                  <td data-label="Operación">
                     <strong>{item.operacion}</strong>
                   </td>
-                  <td>{item.valoresRelevantes || "—"}</td>
+                  <td data-label="Valores" className="bitacora-valores">
+                    {item.valoresRelevantes || "—"}
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
