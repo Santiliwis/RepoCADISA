@@ -2717,3 +2717,11 @@ input[readonly] {
     animation: none !important;
   }
 }
+
+/* RQNF-013: los valores relevantes son cadenas largas sin espacios (Clave=Valor;...). */
+.bitacora-tabla .bitacora-valores {
+  min-width: 260px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 13px;
+}
