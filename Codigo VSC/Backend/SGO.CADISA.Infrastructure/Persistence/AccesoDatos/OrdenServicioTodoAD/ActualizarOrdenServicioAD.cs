@@ -191,6 +191,8 @@ public sealed class ActualizarOrdenServicioAD(
         var direccionAnterior = orden.DireccionID;
         var fechaAnterior = orden.Fecha;
         var horaAnterior = orden.HoraInicio;
+        var descripcionAnterior = orden.Descripcion;
+        var montoAnterior = orden.MontoEstimado;
 
         orden.DireccionID = request.DireccionID;
         orden.Fecha = request.FechaServicio.Date;
@@ -251,16 +253,58 @@ public sealed class ActualizarOrdenServicioAD(
             });
         }
 
-        dbContext.SecurityAudits.Add(new SecurityAudit
+        // RQNF-013: registrar valores anteriores y nuevos de cada campo que cambió.
+        // La bitácora permite 200 caracteres por registro: los valores extensos
+        // se dividen en partes numeradas para evitar pérdidas por truncamiento.
+        var cambiosAuditoria = new List<(string Campo, string Anterior, string Nuevo)>();
+        AgregarCambioAuditoria(cambiosAuditoria, "Estado", estadoActual.NombreEstado, estadoFinalNombre);
+        AgregarCambioAuditoria(cambiosAuditoria, "DireccionID",
+            direccionAnterior?.ToString(CultureInfo.InvariantCulture),
+            request.DireccionID.ToString(CultureInfo.InvariantCulture));
+        AgregarCambioAuditoria(cambiosAuditoria, "Fecha",
+            fechaAnterior?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            request.FechaServicio.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        AgregarCambioAuditoria(cambiosAuditoria, "HoraInicio",
+            horaAnterior?.ToString("c", CultureInfo.InvariantCulture),
+            request.HoraInicio.ToString("c", CultureInfo.InvariantCulture));
+        AgregarCambioAuditoria(cambiosAuditoria, "Descripcion",
+            descripcionAnterior, request.Observaciones.Trim());
+        AgregarCambioAuditoria(cambiosAuditoria, "Monto",
+            montoAnterior?.ToString("F2", CultureInfo.InvariantCulture),
+            montoEstimado.ToString("F2", CultureInfo.InvariantCulture));
+        AgregarCambioAuditoria(cambiosAuditoria, "Servicios",
+            FormatearServicios(detallesAnteriores.Select(d => (d.ServicioID, d.Cantidad ?? 0m))),
+            FormatearServicios(request.Servicios.Select(d => ((int?)d.ServicioID, d.Cantidad))));
+
+        var fechaAuditoriaUtc = DateTime.UtcNow;
+        if (cambiosAuditoria.Count == 0)
         {
-            ActorUserId = usuarioId,
-            Event = "OrdenActualizada",
-            Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Entidad=Orden;OrdenID={ordenCompletaId};Numero={orden.NumeroOrden};Estado={estadoFinalNombre};Monto={montoEstimado:F2}")),
-            AtUtc = DateTime.UtcNow
-        });
+            dbContext.SecurityAudits.Add(new SecurityAudit
+            {
+                ActorUserId = usuarioId,
+                Event = "OrdenActualizada",
+                Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                    $"Entidad=Orden;OrdenID={ordenCompletaId};Numero={orden.NumeroOrden};SinCambios"),
+                AtUtc = fechaAuditoriaUtc
+            });
+        }
+        else
+        {
+            foreach (var cambio in cambiosAuditoria)
+            {
+                foreach (var detalle in DetallesAuditoriaCambio(
+                    ordenCompletaId, orden.NumeroOrden, cambio.Campo, cambio.Anterior, cambio.Nuevo))
+                {
+                    dbContext.SecurityAudits.Add(new SecurityAudit
+                    {
+                        ActorUserId = usuarioId,
+                        Event = "OrdenActualizada",
+                        Detail = detalle,
+                        AtUtc = fechaAuditoriaUtc
+                    });
+                }
+            }
+        }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -280,6 +324,95 @@ public sealed class ActualizarOrdenServicioAD(
             }
         };
     }
+
+    private static void AgregarCambioAuditoria(
+        List<(string Campo, string Anterior, string Nuevo)> cambios,
+        string campo,
+        string? anterior,
+        string? nuevo)
+    {
+        var valorAnterior = anterior ?? "<NULL>";
+        var valorNuevo = nuevo ?? "<NULL>";
+        if (!string.Equals(valorAnterior, valorNuevo, StringComparison.Ordinal))
+        {
+            cambios.Add((campo, valorAnterior, valorNuevo));
+        }
+    }
+
+    private static string FormatearServicios(IEnumerable<(int? ServicioId, decimal Cantidad)> lineas) =>
+        string.Join(",", lineas
+            .OrderBy(linea => linea.ServicioId)
+            .ThenBy(linea => linea.Cantidad)
+            .Select(linea => string.Create(
+                CultureInfo.InvariantCulture,
+                $"{linea.ServicioId}:{linea.Cantidad}")));
+
+    private static IEnumerable<string> DetallesAuditoriaCambio(
+        int ordenId,
+        string? numeroOrden,
+        string campo,
+        string anterior,
+        string nuevo)
+    {
+        // Cada registro conserva la identidad de la orden. Un cambio extenso
+        // genera varias filas consecutivas con un número de parte.
+        // Se conserva el número de orden para las búsquedas, sin comprometer el límite.
+        var numero = numeroOrden is { Length: > 0 and <= 30 }
+            ? $"Numero={numeroOrden};"
+            : string.Empty;
+        var prefijo = $"Entidad=Orden;OrdenID={ordenId};{numero}Campo={campo};";
+        var anteriorEscapado = EscaparAuditoria(anterior);
+        var nuevoEscapado = EscaparAuditoria(nuevo);
+        var detalle = $"{prefijo}Anterior={anteriorEscapado};Nuevo={nuevoEscapado}";
+
+        if (detalle.Length <= ReglasBitacoraAuditoria.LargoMaximoDetalle)
+        {
+            yield return detalle;
+            yield break;
+        }
+
+        foreach (var parte in DividirValorAuditoria(prefijo, "Anterior", anteriorEscapado))
+            yield return parte;
+
+        foreach (var parte in DividirValorAuditoria(prefijo, "Nuevo", nuevoEscapado))
+            yield return parte;
+    }
+
+    private static IEnumerable<string> DividirValorAuditoria(
+        string prefijo,
+        string etiqueta,
+        string valor)
+    {
+        var indice = 0;
+        var numeroParte = 1;
+        do
+        {
+            var encabezado = $"{prefijo}{etiqueta}Parte={numeroParte};Valor=";
+            var espacio = ReglasBitacoraAuditoria.LargoMaximoDetalle - encabezado.Length;
+            if (espacio <= 0)
+                throw new InvalidOperationException("No hay espacio disponible para el detalle de auditoría.");
+
+            var longitud = Math.Min(espacio, valor.Length - indice);
+            // No dividir un carácter Unicode representado por dos unidades UTF-16.
+            if (indice + longitud < valor.Length
+                && longitud > 1
+                && char.IsHighSurrogate(valor[indice + longitud - 1])
+                && char.IsLowSurrogate(valor[indice + longitud]))
+            {
+                longitud--;
+            }
+            yield return string.Concat(encabezado, valor.AsSpan(indice, longitud));
+            indice += longitud;
+            numeroParte++;
+        }
+        while (indice < valor.Length);
+    }
+
+    private static string EscaparAuditoria(string valor) => valor
+        .Replace("\\", "\\\\", StringComparison.Ordinal)
+        .Replace(";", "\\;", StringComparison.Ordinal)
+        .Replace("\r", "\\r", StringComparison.Ordinal)
+        .Replace("\n", "\\n", StringComparison.Ordinal);
 
     private static ResultadoActualizarOrdenServicio Invalida(string campo, string mensaje) =>
         new()

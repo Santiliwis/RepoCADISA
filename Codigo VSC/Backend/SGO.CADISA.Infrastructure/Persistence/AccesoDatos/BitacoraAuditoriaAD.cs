@@ -46,20 +46,20 @@ public sealed class BitacoraAuditoriaAD(CadisaDbContext dbContext) : IBitacoraAu
             consulta = consulta.Where(item => item.Event == evento);
         }
 
-        var topeLectura = (!string.IsNullOrWhiteSpace(filtro.Categoria) || !string.IsNullOrWhiteSpace(filtro.Busqueda))
-            ? Math.Max(limite * 5, 250)
-            : limite;
-
-        var filas = await consulta
-            .Take(topeLectura)
-            .ToListAsync(cancellationToken);
-
         var categoriaFiltro = filtro.Categoria?.Trim();
         var busquedaFiltro = filtro.Busqueda?.Trim();
 
+        // Sin filtros adicionales, SQL Server limita la lectura a los registros solicitados.
+        // Con categoría o búsqueda, no se corta la consulta antes de filtrar:
+        // una coincidencia antigua debe encontrarse aunque haya más de 250 eventos recientes.
+        // AsAsyncEnumerable evita cargar todo el historial en memoria y permite detener
+        // la lectura al alcanzar el límite de coincidencias.
+        if (string.IsNullOrWhiteSpace(categoriaFiltro) && string.IsNullOrWhiteSpace(busquedaFiltro))
+            consulta = consulta.Take(limite);
+
         var registros = new List<RegistroBitacoraAuditoria>(limite);
 
-        foreach (var fila in filas)
+        await foreach (var fila in consulta.AsAsyncEnumerable().WithCancellation(cancellationToken))
         {
             var (categoria, _) = ReglasBitacoraAuditoria.ClasificarEvento(fila.Event);
             if (!string.IsNullOrWhiteSpace(categoriaFiltro)
