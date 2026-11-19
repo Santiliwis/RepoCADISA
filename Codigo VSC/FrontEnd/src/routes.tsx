@@ -1,4 +1,3 @@
-
 import {
   redirect,
   type LoaderFunctionArgs,
@@ -36,6 +35,7 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { ServiciosPage } from "./pages/ServiciosPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
 import { UsersPage } from "./pages/UsersPage";
+import { ReportesPage } from "./pages/ReportesPage"; // <-- IMPORT NUEVO
 
 import EmpleadosPanel from "./components/EmpleadosPanel";
 
@@ -136,6 +136,18 @@ async function requireOperationsAccess() {
   const session = await requireSession();
 
   if (!["Administrador", "Operaciones"].includes(session.role)) {
+    throw redirect("/");
+  }
+
+  return session;
+}
+
+// FUNCIÓN NUEVA PARA REPORTES
+async function requireReportsAccess() {
+  const session = await requireSession();
+  const role = normalizarRol(session.role);
+
+  if (!["administrador", "gerente"].includes(role)) {
     throw redirect("/");
   }
 
@@ -259,6 +271,13 @@ export const routes: RouteObject[] = [
         element: <FacturacionPanel />,
       },
 
+      // RUTA NUEVA PARA REPORTES
+      {
+        path: "reportes",
+        loader: requireReportsAccess,
+        element: <ReportesPage />,
+      },
+
       {
         path: "agenda",
         loader: requireOperationsAccess,
@@ -295,6 +314,7 @@ export const routes: RouteObject[] = [
               "/servicios",
               "/ordenes",
               "/agenda",
+              "/reportes",
             ].includes(module.path)
         )
         .map((module) => ({
@@ -306,4 +326,3 @@ export const routes: RouteObject[] = [
     ],
   },
 ];
-

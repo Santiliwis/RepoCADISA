@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Link,
@@ -34,11 +33,13 @@ const navItems: NavItem[] = [
   { to: "/ordenes", label: "Órdenes", icon: "orders", roles: [...gestion, "Técnico"] },
   { to: "/agenda", label: "Agenda", icon: "calendar", roles: gestion },
 
-  // SPRINT 3: Agenda exclusiva del técnico.
+  
   { to: "/mi-agenda", label: "Mi agenda", icon: "calendar", roles: ["Técnico"] },
 
   { to: "/empleados", label: "Empleados", icon: "users", roles: gestion },
   { to: "/facturacion", label: "Facturación", icon: "orders", roles: ROLES_FACTURACION },
+
+  { to: "/reportes", label: "Reportes", icon: "status", roles: ["Administrador", "Gerente"] },
 ];
 
 const extraTitles: Record<string, string> = {
@@ -46,6 +47,7 @@ const extraTitles: Record<string, string> = {
   "/mi-cuenta": "Mi cuenta",
   "/usuarios/cambiar-contraseña": "Cambiar contraseña",
   "/facturacion": "Facturación",
+  "/reportes": "Reportes Operativos y Financieros",
 };
 
 const compactQuery = "(max-width: 900px)";
@@ -107,8 +109,6 @@ export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  // En Inicio la barra lateral empieza contraída.
-  // Se guarda la navegación en la que fue expandida.
   const [barraInicioExpandidaEn, setBarraInicioExpandidaEn] =
     useState<string | null>(null);
 
@@ -195,7 +195,7 @@ export function AppLayout() {
           actual ? "0" : "1"
         );
       } catch {
-        // La preferencia es opcional.
+        
       }
 
       return !actual;
