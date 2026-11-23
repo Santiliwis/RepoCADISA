@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SGO.CADISA.Api;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Api.ErrorHandling;
@@ -208,6 +209,12 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// RM-09-02: delegado de logging reutilizable (CA1848).
+var registrarErrorAuditoria = LoggerMessage.Define<string>(
+    LogLevel.Warning,
+    new EventId(902, "ErrorAuditoriaExportacion"),
+    "No se pudo auditar la exportación denegada en {Ruta}");
+
 app.UseExceptionHandler();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseHttpsRedirection();
@@ -219,53 +226,92 @@ app.Use(async (context, next) =>
 {
     await next();
 
-    if (context.Response.StatusCode ==
-            StatusCodes.Status403Forbidden
+    var estado = context.Response.StatusCode;
+
+    // Mantiene la auditoría previa para exportaciones de órdenes.
+    var esOrdenDenegada =
+        estado == StatusCodes.Status403Forbidden
         && context.Request.Path.StartsWithSegments(
-            "/api/ordenes", out var rest)
-        && rest.Value?.EndsWith(
-            "/exportar",
-            StringComparison.OrdinalIgnoreCase) == true)
+            "/api/ordenes", out var restoOrden)
+        && restoOrden.Value?.EndsWith(
+            "/exportar", StringComparison.OrdinalIgnoreCase) == true;
+
+    // RM-09-02: reconoce solo las rutas de exportación de reportes.
+    var perteneceAReportes = context.Request.Path.StartsWithSegments(
+        "/api/reportes", out var restoReporte);
+
+    var segmentosReporte = perteneceAReportes
+        ? restoReporte.Value?.Split(
+            '/', StringSplitOptions.RemoveEmptyEntries)
+        : null;
+
+    var esRutaExportacionReporte =
+        segmentosReporte is { Length: 3 }
+        && (string.Equals(segmentosReporte[0], "operativo",
+                StringComparison.OrdinalIgnoreCase)
+            || string.Equals(segmentosReporte[0], "financiero",
+                StringComparison.OrdinalIgnoreCase))
+        && string.Equals(segmentosReporte[1], "exportar",
+            StringComparison.OrdinalIgnoreCase)
+        && (string.Equals(segmentosReporte[2], "pdf",
+                StringComparison.OrdinalIgnoreCase)
+            || string.Equals(segmentosReporte[2], "excel",
+                StringComparison.OrdinalIgnoreCase));
+
+    var esReporteDenegado =
+        esRutaExportacionReporte
+        && (estado == StatusCodes.Status401Unauthorized
+            || estado == StatusCodes.Status403Forbidden);
+
+    if (!esOrdenDenegada && !esReporteDenegado)
     {
-        try
+        return;
+    }
+
+    try
+    {
+        using var scope = context.RequestServices.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CadisaDbContext>();
+
+        int? usuarioId = int.TryParse(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+            out var id) ? id : null;
+
+        var evento = esReporteDenegado
+            ? (usuarioId.HasValue
+                ? "ReporteExportacionDenegadaPermiso"
+                : "ReporteExportacionDenegadaNoAutenticado")
+            : (usuarioId.HasValue
+                ? "ExportacionDenegadaPermiso"
+                : "ExportacionDenegadaNoAutenticado");
+
+        var detalle = esReporteDenegado
+            ? $"Entidad=Reporte;Tipo={segmentosReporte![0]};" +
+              $"Formato={segmentosReporte[2]};" +
+              $"Ruta={context.Request.Path.Value};" +
+              $"IP={context.Connection.RemoteIpAddress}"
+            : $"Ruta={context.Request.Path.Value};" +
+              $"IP={context.Connection.RemoteIpAddress}";
+
+        db.SecurityAudits.Add(new SecurityAudit
         {
-            using var scope =
-                context.RequestServices.CreateScope();
+            UserId = usuarioId,
+            ActorUserId = usuarioId,
+            AttemptedEmail = context.User.FindFirstValue(ClaimTypes.Email),
+            Event = evento,
+            Detail = SGO.CADISA.Application.Objetos
+                .ReglasBitacoraAuditoria.NormalizarDetalle(detalle),
+            AtUtc = DateTime.UtcNow
+        });
 
-            var db = scope.ServiceProvider
-                .GetRequiredService<CadisaDbContext>();
-
-            int? userId = int.TryParse(
-                context.User.FindFirstValue(
-                    ClaimTypes.NameIdentifier),
-                out var id)
-                    ? id
-                    : null;
-
-            db.SecurityAudits.Add(new SecurityAudit
-            {
-                UserId = userId,
-
-                AttemptedEmail =
-                    context.User.FindFirstValue(
-                        ClaimTypes.Email),
-
-                Event = userId is null
-                    ? "ExportacionDenegadaNoAutenticado"
-                    : "ExportacionDenegadaPermiso",
-
-                Detail =
-                    $"Ruta={context.Request.Path.Value};" +
-                    $"IP={context.Connection.RemoteIpAddress}"
-            });
-
-            await db.SaveChangesAsync(
-                context.RequestAborted);
-        }
-        catch
-        {
-
-        }
+        await db.SaveChangesAsync(context.RequestAborted);
+    }
+    catch (Exception ex)
+    {
+        registrarErrorAuditoria(
+            app.Logger,
+            context.Request.Path.Value ?? string.Empty,
+            ex);
     }
 });
 

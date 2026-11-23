@@ -194,9 +194,10 @@ export function AppLayout() {
           collapsedKey,
           actual ? "0" : "1"
         );
-      } catch {
-        
-      }
+} catch {
+  // Si el navegador bloquea localStorage,
+  // el menú seguirá funcionando en memoria.
+}
 
       return !actual;
     });

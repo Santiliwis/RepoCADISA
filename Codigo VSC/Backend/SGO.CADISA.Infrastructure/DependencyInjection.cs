@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -93,6 +94,11 @@ public static class DependencyInjection
             ConsultarFacturacionAD>();
 
         services.AddScoped<IReportesAD, ReportesAD>();
+
+        //Exportación de reportes PDF y Excel.
+        services.AddSingleton<
+            IReporteExportador,
+            ReporteExportador>();
 
         return services;
     }
