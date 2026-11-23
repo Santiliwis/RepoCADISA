@@ -1,12 +1,13 @@
 namespace SGO.CADISA.Application.Objetos;
 
-// RQNF-013: contratos y clasificación para la bitácora y auditoría de acciones críticas.
 public sealed record FiltroBitacoraAuditoria
 {
     public string? Categoria { get; init; }
     public string? Evento { get; init; }
     public string? Busqueda { get; init; }
-    public int Limite { get; init; } = ReglasBitacoraAuditoria.LimitePredeterminado;
+
+    public int Limite { get; init; } =
+        ReglasBitacoraAuditoria.LimitePredeterminado;
 }
 
 public sealed record RegistroBitacoraAuditoria
@@ -25,8 +26,12 @@ public sealed record RegistroBitacoraAuditoria
 
 public sealed record BitacoraAuditoriaResponse
 {
-    public IReadOnlyList<RegistroBitacoraAuditoria> Registros { get; init; } = [];
-    public IReadOnlyList<string> CategoriasDisponibles { get; init; } = ReglasBitacoraAuditoria.Categorias;
+    public IReadOnlyList<RegistroBitacoraAuditoria> Registros
+        { get; init; } = [];
+
+    public IReadOnlyList<string> CategoriasDisponibles
+        { get; init; } = ReglasBitacoraAuditoria.Categorias;
+
     public int TotalMostrado { get; init; }
 }
 
@@ -47,16 +52,22 @@ public static class ReglasBitacoraAuditoria
         "Administración",
     ];
 
-    public static string? ValidarFiltro(FiltroBitacoraAuditoria? filtro)
+    public static string? ValidarFiltro(
+        FiltroBitacoraAuditoria? filtro)
     {
         if (filtro is null)
             return "Indique los parámetros de consulta de la bitácora.";
 
         if (filtro.Limite is < LimiteMinimo or > LimiteMaximo)
-            return $"El límite de registros debe estar entre {LimiteMinimo} y {LimiteMaximo}.";
+            return $"El límite de registros debe estar entre " +
+                   $"{LimiteMinimo} y {LimiteMaximo}.";
 
         if (!string.IsNullOrWhiteSpace(filtro.Categoria)
-            && !Categorias.Any(c => string.Equals(c, filtro.Categoria.Trim(), StringComparison.OrdinalIgnoreCase)))
+            && !Categorias.Any(c =>
+                string.Equals(
+                    c,
+                    filtro.Categoria.Trim(),
+                    StringComparison.OrdinalIgnoreCase)))
         {
             return "La categoría de auditoría indicada no es válida.";
         }
@@ -64,7 +75,8 @@ public static class ReglasBitacoraAuditoria
         return null;
     }
 
-    public static (string Categoria, string Entidad) ClasificarEvento(string? evento) =>
+    public static (string Categoria, string Entidad)
+        ClasificarEvento(string? evento) =>
         (evento?.Trim() ?? string.Empty) switch
         {
             "InicioSesion" or "AccesoRechazado" or "CierreSesion" =>
@@ -81,8 +93,15 @@ public static class ReglasBitacoraAuditoria
                 or "RolCambiado" =>
                 ("Acceso y seguridad", "Usuario"),
 
-            "ExportacionDenegadaNoAutenticado" or "ExportacionDenegadaPermiso" =>
+            // Exportaciones de órdenes existentes.
+            "ExportacionDenegadaNoAutenticado"
+                or "ExportacionDenegadaPermiso" =>
                 ("Acceso y seguridad", "Orden"),
+
+            // RM-09-02: Eventos específicos de reportes.
+            "ReporteExportacionDenegadaNoAutenticado"
+                or "ReporteExportacionDenegadaPermiso" =>
+                ("Acceso y seguridad", "Reporte"),
 
             "ClienteRegistrado" or "ClienteActualizado" =>
                 ("Clientes", "Cliente"),
@@ -113,18 +132,52 @@ public static class ReglasBitacoraAuditoria
             _ => ("Administración", "Sistema"),
         };
 
-    public static string ResolverEntidad(string? evento, string? detalle)
+    public static string ResolverEntidad(
+        string? evento,
+        string? detalle)
     {
         var (_, entidadBase) = ClasificarEvento(evento);
-        if (entidadBase != "Registro" || string.IsNullOrWhiteSpace(detalle))
-            return entidadBase;
 
-        if (detalle.Contains("Tipo=Usuario", StringComparison.OrdinalIgnoreCase))
+        // RM-09-02:
+        // Permite identificar exportaciones de reportes
+        // cuando Program.cs utiliza los eventos
+        // generales de exportación denegada.
+        if ((evento is
+                "ExportacionDenegadaNoAutenticado"
+                or "ExportacionDenegadaPermiso")
+            && detalle?.StartsWith(
+                "Entidad=Reporte;",
+                StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return "Reporte";
+        }
+
+        if (entidadBase != "Registro"
+            || string.IsNullOrWhiteSpace(detalle))
+        {
+            return entidadBase;
+        }
+
+        if (detalle.Contains(
+            "Tipo=Usuario",
+            StringComparison.OrdinalIgnoreCase))
+        {
             return "Usuario";
-        if (detalle.Contains("Tipo=Cliente", StringComparison.OrdinalIgnoreCase))
+        }
+
+        if (detalle.Contains(
+            "Tipo=Cliente",
+            StringComparison.OrdinalIgnoreCase))
+        {
             return "Cliente";
-        if (detalle.Contains("Tipo=Tecnico", StringComparison.OrdinalIgnoreCase))
+        }
+
+        if (detalle.Contains(
+            "Tipo=Tecnico",
+            StringComparison.OrdinalIgnoreCase))
+        {
             return "Empleado";
+        }
 
         return entidadBase;
     }
@@ -135,6 +188,7 @@ public static class ReglasBitacoraAuditoria
             return string.Empty;
 
         var limpio = detalle.Trim();
+
         return limpio.Length <= LargoMaximoDetalle
             ? limpio
             : limpio[..LargoMaximoDetalle];
