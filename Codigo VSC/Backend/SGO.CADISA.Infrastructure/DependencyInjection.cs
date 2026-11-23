@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -54,20 +53,16 @@ public static class DependencyInjection
             IExportarOrdenServicioAD,
             ExportarOrdenServicioAD>();
 
-        // PDF de órdenes desde la plantilla HTML;
-        // QuestPDF queda como respaldo sin navegador.
         services.AddSingleton<QuestPdfOrdenGenerator>();
 
         services.AddSingleton<
             IOrdenPdfGenerator,
             HtmlOrdenPdfGenerator>();
 
-        // RM-10-01, RM-10-02 y RQNF-013: importación desde Excel, activación/desactivación y consulta de bitácora.
         services.AddScoped<IImportacionClientesAD, ImportacionClientesAD>();
         services.AddScoped<IEstadoRegistroAD, EstadoRegistroAD>();
         services.AddScoped<IBitacoraAuditoriaAD, BitacoraAuditoriaAD>();
 
-        // PDF de facturas (RM-07-01) con la misma conversión HTML.
         services.AddSingleton<
             IFacturaPdfGenerator,
             HtmlFacturaPdfGenerator>();
@@ -96,6 +91,8 @@ public static class DependencyInjection
         services.AddScoped<
             IConsultarFacturacionAD,
             ConsultarFacturacionAD>();
+
+        services.AddScoped<IReportesAD, ReportesAD>();
 
         return services;
     }

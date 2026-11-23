@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SGO.CADISA.Api.Authorization;
 
@@ -22,9 +22,11 @@ public static class CadisaPolicies
     public const string TechnicianOnly =
         "Cadisa.TechnicianOnly";
 
-    // RM-07 y RM-08: facturas, pagos y estados de cuenta.
     public const string BillingManagement =
         "Cadisa.BillingManagement";
+
+    public const string ReportsManagement =
+        "Cadisa.ReportsManagement";
 
     public static IServiceCollection AddCadisaAuthorization(
         this IServiceCollection services)
@@ -58,9 +60,12 @@ public static class CadisaPolicies
             .AddPolicy(OrderManagement, policy =>
                 policy.RequireRole(
                     CadisaRoles.Administrador,
-                    CadisaRoles.Operaciones));
+                    CadisaRoles.Operaciones))
+            .AddPolicy(ReportsManagement, policy =>
+                policy.RequireRole(
+                    CadisaRoles.Administrador,
+                    CadisaRoles.Gerente));
 
         return services;
     }
 }
-

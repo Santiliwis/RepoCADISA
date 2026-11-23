@@ -1,4 +1,3 @@
-
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Security.Claims;
@@ -33,8 +32,6 @@ builder.Services.AddScoped<ExportarOrdenServicioLogica>();
 builder.Services.AddScoped<MostrarOrdenServicioLogica>();
 builder.Services.AddScoped<ModificarOrdenServicioLogica>();
 
-// SPRINT 3 - TAREA 2
-// Registrar la lógica de cambio de estado del técnico.
 builder.Services.AddScoped<CambiarEstadoOrdenTecnicoLogica>();
 
 builder.Logging.ClearProviders();
@@ -205,7 +202,8 @@ builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
         policy.WithOrigins(frontendOrigin)
             .AllowAnyHeader()
-            .AllowAnyMethod());
+            .AllowAnyMethod()
+            .AllowCredentials()); // <-- LÍNEA AGREGADA AQUÍ
 });
 
 var app = builder.Build();
@@ -266,8 +264,7 @@ app.Use(async (context, next) =>
         }
         catch
         {
-            // No alterar la respuesta 403
-            // por fallos de auditoría.
+
         }
     }
 });
@@ -306,6 +303,8 @@ app.MapAgendaEndpoints();
 app.MapEmpleadosEndpoints();
 app.MapFacturacionEndpoints();
 app.MapAdministracionEndpoints();
+
+app.MapReportesEndpoints();
 
 await AuthenticationEndpoints.BootstrapAdminAsync(
     app.Services,
