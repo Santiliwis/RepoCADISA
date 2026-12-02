@@ -35,7 +35,8 @@ jobs:
         run: |
           propietario="${GITHUB_REPOSITORY_OWNER,,}"
           rama="${GITHUB_REF_NAME//\//-}"
-          echo "imagen=ghcr.io/${propietario}/sgo-cadisa" >> "$GITHUB_OUTPUT"
+          repositorio="${GITHUB_REPOSITORY#*/}"
+          echo "imagen=ghcr.io/${propietario}/${repositorio,,}" >> "$GITHUB_OUTPUT"
           echo "rama=${rama,,}" >> "$GITHUB_OUTPUT"
 
       - name: Construir

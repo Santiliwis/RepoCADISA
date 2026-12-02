@@ -28,6 +28,8 @@ RUN dotnet publish Backend/SGO.CADISA.Api/SGO.CADISA.Api.csproj -c Release -o /a
 # La imagen base es Ubuntu 24.04, donde el paquete «chromium» solo existe como Snap (no funciona
 # en contenedores); por eso se instala el .deb oficial de Google Chrome.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+# Enlaza el paquete de GitHub Container Registry con el repositorio (permisos del flujo).
+LABEL org.opencontainers.image.source="https://github.com/Santiliwis/RepoCADISA"
 ADD https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb /tmp/google-chrome.deb
 RUN apt-get update \
     && apt-get install -y --no-install-recommends /tmp/google-chrome.deb fonts-dejavu-core fonts-liberation \
