@@ -18,7 +18,7 @@ GitHub (push) ─> Actions «Imagen de despliegue» ─> ghcr.io/sajmzrs/repocad
 
 En el portal de Azure → **Crear un recurso** → **SQL Database**:
 
-1. Grupo de recursos: `rg-sgo-cadisa` (nuevo). Región: la misma que se usará para App Service (por ejemplo *East US 2*).
+1. Grupo de recursos: `rg-sgo-cadisa` (nuevo). Región: **Central US** (en esta suscripción East US y East US 2 no permiten crear servidores SQL).
 2. Nombre de la base: `CADISADB`.
 3. Servidor: **Crear nuevo**, con nombre único (por ejemplo `sgo-cadisa-sql`), **autenticación SQL**, usuario administrador y contraseña propios. Guardar los dos datos en un lugar seguro; no se suben al repositorio.
 4. Proceso y almacenamiento: **Básico (5 DTU)**. No usar *sin servidor* (*serverless*): se pausa sola y la primera entrada tras la pausa falla o tarda cerca de un minuto, lo que en la revisión parece un error.
@@ -34,12 +34,14 @@ Resultado esperado: `Listo: CADISADB al día (5 usuarios; 5 clientes; 16 órdene
 
 ## 2. Imagen del contenedor
 
+La imagen se publica desde la copia del repositorio `sajmzrs/RepoCADISA` (fork): GitHub no permite que el flujo de un colaborador cree paquetes en la cuenta personal del dueño (`denied`). Cada cambio se sube también a esa copia (`git push fork Branch-Sebastian`).
+
 Cada push a `main` o a `Branch-Sebastian` que toque el código ejecuta **Actions → Imagen de despliegue**. El flujo construye la imagen, comprueba que arranca, que sirve la interfaz, que `/api` sin sesión responde `401` y que Chrome genera un PDF, y la publica como:
 
 - `ghcr.io/sajmzrs/repocadisa:main` o `:branch-sebastian` (según la rama);
 - `ghcr.io/sajmzrs/repocadisa:<commit>` (siete caracteres del commit).
 
-La imagen queda privada. Para que Azure la descargue se usa un token de GitHub de solo lectura: GitHub → **Settings → Developer settings → Personal access tokens (classic)** → permiso **`read:packages`**. Si Azure no puede descargarla con ese token, el dueño del repositorio puede volver pública la imagen en **Packages → repocadisa → Package settings → Change visibility** (no contiene secretos).
+El plan gratuito de GitHub solo admite 500 MB en paquetes privados y la imagen los supera (el push termina en `denied`), por eso el paquete `repocadisa` es **público** (no contiene secretos) y Azure lo descarga sin token. Si se usara un paquete privado, Azure necesitaría un token de GitHub de solo lectura: GitHub → **Settings → Developer settings → Personal access tokens (classic)** → permiso **`read:packages`**. Si Azure no puede descargarla con ese token, se puede volver pública la imagen en GitHub → perfil de sajmzrs → **Packages → repocadisa → Package settings → Change visibility** (no contiene secretos).
 
 ## 3. App Service
 
@@ -47,7 +49,7 @@ Portal → **Crear un recurso** → **Aplicación web**:
 
 1. Grupo de recursos `rg-sgo-cadisa`, nombre único (por ejemplo `sgo-cadisa`): la dirección será `https://sgo-cadisa.azurewebsites.net`.
 2. Publicar: **Contenedor**. Sistema operativo: **Linux**. Misma región que la base.
-3. Plan: **Básico B1**. El plan gratuito F1 limita el uso de CPU por día y puede detenerse durante la revisión.
+3. Región: **West US 3** (Central US no tiene cuota de instancias B1 en esta suscripción). Plan: **Básico B1**. El plan gratuito F1 limita el uso de CPU por día y puede detenerse durante la revisión.
 4. Pestaña **Contenedor**: origen **Otros registros de contenedor**, acceso **Privado**, servidor `https://ghcr.io`, usuario de GitHub, contraseña = token del paso 2, imagen y etiqueta `sajmzrs/repocadisa:branch-sebastian` (o `:main` cuando se integre).
 
 Después de crearla, en la aplicación web:
