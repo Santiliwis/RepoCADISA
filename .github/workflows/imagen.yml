@@ -40,7 +40,9 @@ jobs:
           echo "rama=${rama,,}" >> "$GITHUB_OUTPUT"
 
       - name: Construir
-        run: docker build -t sgo-cadisa:prueba .
+        run: |
+          # La etiqueta enlaza el paquete de GitHub Container Registry con el repositorio que lo publica.
+          docker build -t sgo-cadisa:prueba --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" .
 
       - name: Arranca y sirve la interfaz
         run: |

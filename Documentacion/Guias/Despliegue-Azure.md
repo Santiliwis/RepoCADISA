@@ -5,7 +5,7 @@ El sistema corre en **un solo contenedor** (API + interfaz) en **Azure App Servi
 ```
 Navegador ──HTTPS──> App Service (contenedor sgo-cadisa: API .NET + interfaz React + Google Chrome) ──> Azure SQL (CADISADB)
                               ▲
-GitHub (push) ─> Actions «Imagen de despliegue» ─> ghcr.io/santiliwis/repocadisa
+GitHub (push) ─> Actions «Imagen de despliegue» ─> ghcr.io/sajmzrs/repocadisa
 ```
 
 | Pieza | Archivo |
@@ -36,8 +36,8 @@ Resultado esperado: `Listo: CADISADB al día (5 usuarios; 5 clientes; 16 órdene
 
 Cada push a `main` o a `Branch-Sebastian` que toque el código ejecuta **Actions → Imagen de despliegue**. El flujo construye la imagen, comprueba que arranca, que sirve la interfaz, que `/api` sin sesión responde `401` y que Chrome genera un PDF, y la publica como:
 
-- `ghcr.io/santiliwis/repocadisa:main` o `:branch-sebastian` (según la rama);
-- `ghcr.io/santiliwis/repocadisa:<commit>` (siete caracteres del commit).
+- `ghcr.io/sajmzrs/repocadisa:main` o `:branch-sebastian` (según la rama);
+- `ghcr.io/sajmzrs/repocadisa:<commit>` (siete caracteres del commit).
 
 La imagen queda privada. Para que Azure la descargue se usa un token de GitHub de solo lectura: GitHub → **Settings → Developer settings → Personal access tokens (classic)** → permiso **`read:packages`**. Si Azure no puede descargarla con ese token, el dueño del repositorio puede volver pública la imagen en **Packages → repocadisa → Package settings → Change visibility** (no contiene secretos).
 
@@ -48,7 +48,7 @@ Portal → **Crear un recurso** → **Aplicación web**:
 1. Grupo de recursos `rg-sgo-cadisa`, nombre único (por ejemplo `sgo-cadisa`): la dirección será `https://sgo-cadisa.azurewebsites.net`.
 2. Publicar: **Contenedor**. Sistema operativo: **Linux**. Misma región que la base.
 3. Plan: **Básico B1**. El plan gratuito F1 limita el uso de CPU por día y puede detenerse durante la revisión.
-4. Pestaña **Contenedor**: origen **Otros registros de contenedor**, acceso **Privado**, servidor `https://ghcr.io`, usuario de GitHub, contraseña = token del paso 2, imagen y etiqueta `santiliwis/repocadisa:branch-sebastian` (o `:main` cuando se integre).
+4. Pestaña **Contenedor**: origen **Otros registros de contenedor**, acceso **Privado**, servidor `https://ghcr.io`, usuario de GitHub, contraseña = token del paso 2, imagen y etiqueta `sajmzrs/repocadisa:branch-sebastian` (o `:main` cuando se integre).
 
 Después de crearla, en la aplicación web:
 

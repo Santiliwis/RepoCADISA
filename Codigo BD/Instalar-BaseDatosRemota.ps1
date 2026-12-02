@@ -33,6 +33,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+if ($ConDatosDemo -and -not $ClaveDemo) {
+    $ClaveDemo = Read-Host "Clave para las cuentas de demostración (8+ caracteres, mayúscula, minúscula y número)"
+}
+
 if ($ConDatosDemo -and ($ClaveDemo.Length -lt 8 -or $ClaveDemo -notmatch '[A-Z]' -or $ClaveDemo -notmatch '[a-z]' -or $ClaveDemo -notmatch '[0-9]')) {
     throw "Con -ConDatosDemo indique -ClaveDemo: 8 o más caracteres con mayúscula, minúscula y número."
 }
