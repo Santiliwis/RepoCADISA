@@ -19,7 +19,7 @@ namespace SGO.CADISA.Api.Tests;
 // SCRUM-56 / RQNF-012: revisión arquitectónica automatizada (aislamiento de capas, contratos y seguridad por defecto).
 public sealed class RQNF012ArquitecturaTests : IClassFixture<CadisaApiFactory>
 {
-    private static readonly HashSet<string> EndpointsPublicosPermitidos = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> EndpointsPublicosPermitidos = new(StringComparer.OrdinalIgnoreCase)
     {
         "/api/auth/csrf",
         "/api/auth/login",

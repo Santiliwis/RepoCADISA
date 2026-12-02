@@ -1,5 +1,7 @@
 # RQNF-017 — Expiración de sesión e invalidación de tokens de recuperación
 
+> **Equivalencia:** este requisito es el **RQNF-004** del documento de requerimientos (`G03_SC603_L_Requerimientos`). Se implementó con el código RQNF-017, que se conserva en los nombres de las pruebas (`RQNF017_*`) y del reporte `Reporte-RQNF-017-Validacion.md`. Para la trazabilidad, RQNF-004 y RQNF-017 son el mismo requisito.
+
 ## Descripción
 
 La sesión deberá expirar después de **15 minutos de inactividad**. Los tokens de recuperación de contraseña serán de **un solo uso** y tendrán **vencimiento** (30 minutos después de su creación).
@@ -80,17 +82,18 @@ dotnet test --filter "RQNF017"
 
 Resultado esperado:
 - Todas las pruebas pasan
-- Se validar expiración de sesión a los 15 minutos
+- Se valida la expiración de sesión a los 15 minutos
 - Se valida que tokens no se puedan reutilizar
 - Se valida que tokens caducados se rechacen
 
 ## Auditoria (RQNF-013)
 
-Eventos registrados en `BitacoraSeguridad`:
+Eventos que el código registra en `BitacoraSeguridad` para este requisito:
 
-| Evento | Cuando | Detalles |
+| Evento | Cuándo | Detalles |
 |---|---|---|
-| `SesionExpirada` | Sesión inactiva por más de 15 minutos | IP de origen |
-| `TokenRecuperacionYaUtilizado` | Se intenta reutilizar un token de reset | UsuarioID (si aplica) |
-| `TokenRecuperacionVencido` | Se intenta usar un token expirado | UsuarioID (si aplica) |
+| `SolicitudResetContrasena` | Se solicita un enlace de recuperación | UsuarioID |
+| `ResetContrasenaFracaso` | El token no existe, ya se usó o venció | UsuarioID, si el token existe |
+| `ResetContrasenaExitoso` | La contraseña se restableció con un token válido | UsuarioID |
 
+La expiración de la sesión por inactividad no genera un evento: la cookie vencida deja de ser válida y la API responde `401`, y en la interfaz se vuelve a iniciar sesión. El cierre voluntario sí queda como `CierreSesion`.

@@ -15,6 +15,7 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
     private static readonly string[] ClientManagement  = [CadisaRoles.Administrador, CadisaRoles.Operaciones];
     private static readonly string[] OrderRead         = [CadisaRoles.Administrador, CadisaRoles.Operaciones, CadisaRoles.Tecnico];
     private static readonly string[] BillingManagement = [CadisaRoles.Administrador, CadisaRoles.Facturacion];
+    private static readonly string[] ReportsManagement = [CadisaRoles.Administrador, CadisaRoles.Gerente];
     private static readonly string[] AnyAuthenticated  = CadisaRoles.All;
 
     private readonly CadisaApiFactory _factory;
@@ -64,6 +65,12 @@ public sealed class PermissionMatrixTests : IClassFixture<CadisaApiFactory>
         { "GET",  "/api/facturacion/ordenes-por-facturar",         BillingManagement },
         { "POST", "/api/facturacion/ordenes/1/factura",            BillingManagement },
         { "POST", "/api/facturacion/facturas/1/pagos",             BillingManagement },
+
+        { "GET",  "/api/reportes/operativo?desde=2026-11-01&hasta=2026-11-30",                     ReportsManagement },
+        { "GET",  "/api/reportes/financiero?desde=2026-11-01&hasta=2026-11-30",                    ReportsManagement },
+        { "GET",  "/api/reportes/operativo/desglose/op.ordenes?desde=2026-11-01&hasta=2026-11-30", ReportsManagement },
+        { "GET",  "/api/reportes/financiero/exportar/pdf?desde=2026-11-01&hasta=2026-11-30",      ReportsManagement },
+        { "GET",  "/api/reportes/operativo/exportar/excel?desde=2026-11-01&hasta=2026-11-30",     ReportsManagement },
 
         { "GET",  "/api/auth/me",                                  AnyAuthenticated },
         { "POST", "/api/auth/logout",                              AnyAuthenticated },
