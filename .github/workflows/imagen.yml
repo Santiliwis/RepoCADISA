@@ -1,4 +1,4 @@
-# Construye la imagen de despliegue (Dockerfile), comprueba que arranca y que Chromium genera
+# Construye la imagen de despliegue (Dockerfile), comprueba que arranca y que Chrome genera
 # PDF, y la publica en GitHub Container Registry para que Azure App Service la descargue.
 # Guía: Documentacion/Guias/Despliegue-Azure.md
 name: Imagen de despliegue
@@ -56,10 +56,10 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/no-existe)" != "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/auth/me)" = "401"
 
-      - name: Chromium genera PDF dentro de la imagen
+      - name: Chrome genera PDF dentro de la imagen
         run: |
           docker exec sgo sh -c 'echo "<h1>CADISA ñ á</h1>" > /tmp/p.html && \
-            chromium --no-sandbox --disable-dev-shm-usage --headless=new --disable-gpu \
+            google-chrome --no-sandbox --disable-dev-shm-usage --headless=new --disable-gpu \
               --no-pdf-header-footer --user-data-dir=/tmp/perfil --print-to-pdf=/tmp/p.pdf file:///tmp/p.html; \
             test -s /tmp/p.pdf && head -c 5 /tmp/p.pdf'
 

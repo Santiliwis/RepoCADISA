@@ -24,11 +24,15 @@ COPY ["Codigo VSC/Backend/SGO.CADISA.Infrastructure/", "Backend/SGO.CADISA.Infra
 COPY ["Codigo VSC/Backend/Logicas/", "Backend/Logicas/"]
 RUN dotnet publish Backend/SGO.CADISA.Api/SGO.CADISA.Api.csproj -c Release -o /app --nologo
 
-# 3. Ejecución: runtime de ASP.NET + Chromium para los PDF de órdenes y facturas.
+# 3. Ejecución: runtime de ASP.NET + Google Chrome para los PDF de órdenes y facturas.
+# La imagen base es Ubuntu 24.04, donde el paquete «chromium» solo existe como Snap (no funciona
+# en contenedores); por eso se instala el .deb oficial de Google Chrome.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+ADD https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb /tmp/google-chrome.deb
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium fonts-dejavu-core fonts-liberation \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends /tmp/google-chrome.deb fonts-dejavu-core fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* /tmp/google-chrome.deb \
+    && google-chrome --version
 WORKDIR /app
 COPY --from=backend /app ./
 COPY --from=frontend /src/FrontEnd/dist ./wwwroot
@@ -36,7 +40,7 @@ COPY --from=frontend /src/FrontEnd/dist ./wwwroot
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
-    Pdf__Navegador=/usr/bin/chromium \
+    Pdf__Navegador=/usr/bin/google-chrome \
     TZ=America/Costa_Rica
 EXPOSE 8080
 USER app

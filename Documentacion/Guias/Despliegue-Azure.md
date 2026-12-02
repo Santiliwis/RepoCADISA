@@ -3,14 +3,14 @@
 El sistema corre en **un solo contenedor** (API + interfaz) en **Azure App Service para Linux**, con la base en **Azure SQL Database**. GitHub Actions construye la imagen y la publica en **GitHub Container Registry**; Azure la descarga desde ahí.
 
 ```
-Navegador ──HTTPS──> App Service (contenedor sgo-cadisa: API .NET + interfaz React + Chromium) ──> Azure SQL (CADISADB)
+Navegador ──HTTPS──> App Service (contenedor sgo-cadisa: API .NET + interfaz React + Google Chrome) ──> Azure SQL (CADISADB)
                               ▲
 GitHub (push) ─> Actions «Imagen de despliegue» ─> ghcr.io/santiliwis/sgo-cadisa
 ```
 
 | Pieza | Archivo |
 |---|---|
-| Imagen | `Dockerfile` (interfaz compilada en `wwwroot`, Chromium para los PDF, puerto 8080) |
+| Imagen | `Dockerfile` (interfaz compilada en `wwwroot`, Google Chrome para los PDF, puerto 8080) |
 | Construcción y prueba de la imagen | `.github/workflows/imagen.yml` |
 | Base de datos | `Codigo BD/Instalar-BaseDatosRemota.ps1` |
 
@@ -34,7 +34,7 @@ Resultado esperado: `Listo: CADISADB al día (5 usuarios; 5 clientes; 16 órdene
 
 ## 2. Imagen del contenedor
 
-Cada push a `main` o a `Branch-Sebastian` que toque el código ejecuta **Actions → Imagen de despliegue**. El flujo construye la imagen, comprueba que arranca, que sirve la interfaz, que `/api` sin sesión responde `401` y que Chromium genera un PDF, y la publica como:
+Cada push a `main` o a `Branch-Sebastian` que toque el código ejecuta **Actions → Imagen de despliegue**. El flujo construye la imagen, comprueba que arranca, que sirve la interfaz, que `/api` sin sesión responde `401` y que Chrome genera un PDF, y la publica como:
 
 - `ghcr.io/santiliwis/sgo-cadisa:main` o `:branch-sebastian` (según la rama);
 - `ghcr.io/santiliwis/sgo-cadisa:<commit>` (siete caracteres del commit).
