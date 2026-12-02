@@ -218,6 +218,17 @@ var registrarErrorAuditoria = LoggerMessage.Define<string>(
 app.UseExceptionHandler();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseHttpsRedirection();
+
+// Despliegue: la API sirve también el frontend compilado (wwwroot), así la interfaz y /api
+// comparten origen y la cookie de sesión y el token CSRF funcionan sin CORS. En desarrollo
+// no hay wwwroot y el frontend sigue en Vite.
+var sirveFrontend = File.Exists(Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html"));
+if (sirveFrontend)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -351,6 +362,14 @@ app.MapFacturacionEndpoints();
 app.MapAdministracionEndpoints();
 
 app.MapReportesEndpoints();
+
+if (sirveFrontend)
+{
+    // Rutas de la interfaz (por ejemplo /ordenes al recargar): devuelven index.html. Las rutas
+    // /api y /health que no existen siguen respondiendo 404 y no la página.
+    app.MapFallbackToFile("{*ruta:regex(^(?!api/|health/).*$):nonfile}", "index.html")
+        .AllowAnonymous();
+}
 
 await AuthenticationEndpoints.BootstrapAdminAsync(
     app.Services,

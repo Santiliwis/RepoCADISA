@@ -49,3 +49,7 @@ En la raíz solo quedan la guía, el inicio rápido y los archivos de configurac
 - API: `https://localhost:7043`
 - Salud de la API: `/health/live` y `/health/ready`
 - Estado integrado: `/api/system/status`
+
+## Despliegue
+
+Azure App Service (contenedor) + Azure SQL: [Documentacion/Guias/Despliegue-Azure.md](Documentacion/Guias/Despliegue-Azure.md).

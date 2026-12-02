@@ -29,15 +29,15 @@ Leyenda: ✅ autorizado · ❌ rechazo esperado (401 anónimo / 403 autenticado)
 | GET  /api/facturacion/ordenes-por-facturar | ✅        | ❌          | ❌      | ❌      | ✅          | ❌      |
 | POST /api/facturacion/ordenes/{id}/factura | ✅        | ❌          | ❌      | ❌      | ✅          | ❌      |
 | POST /api/facturacion/facturas/{id}/pagos | ✅         | ❌          | ❌      | ❌      | ✅          | ❌      |
+| GET  /api/reportes/{tipo}              | ✅            | ❌          | ❌      | ✅      | ❌          | ❌      |
+| GET  /api/reportes/{tipo}/desglose/{indicador} | ✅    | ❌          | ❌      | ✅      | ❌          | ❌      |
+| GET  /api/reportes/{tipo}/exportar/{formato}   | ✅    | ❌          | ❌      | ✅      | ❌          | ❌      |
 
 Las rutas de órdenes, servicios, agenda y empleados están en `PermissionMatrixTests.cs`, que es la fuente actualizada de esta matriz.
 
-## Roles sin operaciones asignadas (por diseño actual)
+## Rol Gerente
 
-El rol Gerente existe en el sistema (CadisaRoles) pero no tiene operaciones
-asignadas porque sus módulos aún no están implementados. La política por
-defecto es denegar. Técnico (Sprint 2 y 3) y Facturación (Sprint 3) ya tienen
-sus operaciones.
+El rol Gerente solo tiene acceso a Reportes (RM-09-01 y RM-09-02), con la política `Cadisa.ReportsManagement`. Las rutas de reportes se prueban en las dos variantes de tipo (`operativo` y `financiero`), el desglose y la exportación en PDF y Excel.
 
 ## Políticas declaradas
 
@@ -47,6 +47,7 @@ sus operaciones.
 - Cadisa.OrderRead         → Administrador, Operaciones, Técnico.
 - Cadisa.OrderManagement   → Administrador, Operaciones.
 - Cadisa.TechnicianOnly    → Técnico.
+- Cadisa.ReportsManagement → Administrador, Gerente (RM-09).
 - Cadisa.BillingManagement → Administrador, Facturación (RM-07 y RM-08). Ninguna ruta de facturación queda dentro de `/api/ordenes`, que admite al Técnico; una prueba lo comprueba.
 - La política de respaldo exige un usuario autenticado en todo endpoint sin excepción explícita.
 
@@ -55,6 +56,7 @@ sus operaciones.
 Estas rutas son excepciones intencionales y no forman parte del conjunto protegido:
 
 - `GET /api/auth/csrf`, `POST /api/auth/login` y `POST /api/auth/activate`.
+- `POST /api/auth/forgot-password` y `POST /api/auth/reset-password` (recuperación de contraseña, RM-01-04).
 - `GET /health/live` y `GET /health/ready`.
 - `GET /openapi/v1.json`, solo en Development.
 
@@ -64,7 +66,7 @@ Las pruebas verifican que los endpoints públicos no respondan `401` o `403` por
 
 Comando desde `Codigo VSC/Backend`: `dotnet test ".\SGO.CADISA.Api.Tests\SGO.CADISA.Api.Tests.csproj" --configuration Release --filter "FullyQualifiedName~PermissionMatrixTests"`
 
-Resultado esperado (11 de noviembre de 2026): 122 pruebas aprobadas.
+Resultado esperado (1 de diciembre de 2026): 155 pruebas aprobadas.
 
 Las pruebas están en `SGO.CADISA.Api.Tests/PermissionMatrixTests.cs`. Cada fila
 protegida se valida en 3 direcciones: (1) roles no autorizados deben recibir
@@ -76,4 +78,4 @@ recibir 401/403.
 1. Abrir la solución SGO.CADISA.slnx en Visual Studio.
 2. Abrir la terminal integrada (View > Terminal).
 3. Ejecutar el comando de la sección anterior desde `Codigo VSC/Backend`.
-4. Resultado esperado: 122 pruebas correctas y 0 errores.
+4. Resultado esperado: 155 pruebas correctas y 0 errores.

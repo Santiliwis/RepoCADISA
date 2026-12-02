@@ -92,6 +92,14 @@ public static class ConversorHtmlPdf
                 inicio.ArgumentList.Add(argumento);
             }
 
+            // En el contenedor de despliegue (Docker) Chromium no puede crear su sandbox sin
+            // privilegios extra y /dev/shm es pequeño. Solo abre el HTML que genera el sistema.
+            if (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true")
+            {
+                inicio.ArgumentList.Insert(0, "--no-sandbox");
+                inicio.ArgumentList.Insert(1, "--disable-dev-shm-usage");
+            }
+
             using var proceso = Process.Start(inicio)
                 ?? throw new InvalidOperationException("No se pudo iniciar el navegador.");
             // Se leen las salidas para que el proceso no se bloquee si escribe mucho.
