@@ -1,0 +1,78 @@
+# Construye la imagen de despliegue (Dockerfile), comprueba que arranca y que Chromium genera
+# PDF, y la publica en GitHub Container Registry para que Azure App Service la descargue.
+# Guía: Documentacion/Guias/Despliegue-Azure.md
+name: Imagen de despliegue
+
+on:
+  push:
+    branches: [main, Branch-Sebastian]
+    paths:
+      - "Codigo VSC/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "Directory.Build.props"
+      - ".github/workflows/imagen.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: imagen-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imagen:
+    name: Construir, probar y publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nombre de la imagen
+        id: nombre
+        run: |
+          propietario="${GITHUB_REPOSITORY_OWNER,,}"
+          rama="${GITHUB_REF_NAME//\//-}"
+          echo "imagen=ghcr.io/${propietario}/sgo-cadisa" >> "$GITHUB_OUTPUT"
+          echo "rama=${rama,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Construir
+        run: docker build -t sgo-cadisa:prueba .
+
+      - name: Arranca y sirve la interfaz
+        run: |
+          docker run -d --name sgo -p 8080:8080 \
+            -e ConnectionStrings__CadisaDb="Server=noexiste;Database=x;User Id=x;Password=x;Encrypt=True;TrustServerCertificate=True;Connect Timeout=2" \
+            sgo-cadisa:prueba
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8080/health/live && break
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/health/live
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:8080/ordenes | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/no-existe)" != "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/auth/me)" = "401"
+
+      - name: Chromium genera PDF dentro de la imagen
+        run: |
+          docker exec sgo sh -c 'echo "<h1>CADISA ñ á</h1>" > /tmp/p.html && \
+            chromium --no-sandbox --disable-dev-shm-usage --headless=new --disable-gpu \
+              --no-pdf-header-footer --user-data-dir=/tmp/perfil --print-to-pdf=/tmp/p.pdf file:///tmp/p.html; \
+            test -s /tmp/p.pdf && head -c 5 /tmp/p.pdf'
+
+      - name: Registro del contenedor si algo falla
+        if: failure()
+        run: docker logs sgo || true
+
+      - name: Publicar en GitHub Container Registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          imagen="${{ steps.nombre.outputs.imagen }}"
+          docker tag sgo-cadisa:prueba "$imagen:${{ steps.nombre.outputs.rama }}"
+          docker tag sgo-cadisa:prueba "$imagen:${GITHUB_SHA::7}"
+          docker push "$imagen:${{ steps.nombre.outputs.rama }}"
+          docker push "$imagen:${GITHUB_SHA::7}"
+          echo "Publicada: $imagen:${{ steps.nombre.outputs.rama }} y $imagen:${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"

@@ -8,6 +8,7 @@ using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.Objetos;
 using SGO.CADISA.Infrastructure.Servicios;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace SGO.CADISA.Api.Tests;
@@ -317,5 +318,54 @@ public sealed class RM09ReportesEndpointsTests : IClassFixture<CadisaApiFactory>
             Consultas.Add($"Desglose {codigoIndicador} {tipo} {desde:yyyy-MM-dd} {hasta:yyyy-MM-dd}");
             return Task.FromResult(DatosReportes.Desglose(codigoIndicador));
         }
+    }
+}
+
+// RM-09-01: los indicadores operativos se calculan con los estados que usa el sistema.
+public sealed class RM0901IndicadoresOperativosTests
+{
+    [Fact]
+    public async Task LasOrdenesCompletadasSonLasFinalizadasOTerminadas()
+    {
+        await using var db = new SGO.CADISA.Infrastructure.Persistence.CadisaDbContext(
+            new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<SGO.CADISA.Infrastructure.Persistence.CadisaDbContext>()
+                .UseInMemoryDatabase($"Reportes_{Guid.NewGuid()}")
+                .Options);
+        string[] estados = ["Finalizada", "Terminada", "Pendiente", "Asignada", "Cancelada"];
+        for (var i = 0; i < estados.Length; i++)
+        {
+            db.Estados.Add(new Estado { EstadoID = i + 1, CategoriaEstadoID = 1, NombreEstado = estados[i] });
+        }
+        // Dos finalizadas, una terminada, una pendiente, una asignada, una cancelada y una fuera del rango.
+        int[] estadoPorOrden = [1, 1, 2, 3, 4, 5];
+        for (var i = 0; i < estadoPorOrden.Length; i++)
+        {
+            db.OrdenesCompletas.Add(new OrdenCompleta
+            {
+                OrdenCompletaID = i + 1,
+                NumeroOrden = $"ORD-{i + 1:000000}",
+                EstadoID = estadoPorOrden[i],
+                Fecha = new DateTime(2026, 11, 10 + i),
+            });
+        }
+        db.OrdenesCompletas.Add(new OrdenCompleta { OrdenCompletaID = 99, EstadoID = 1, Fecha = new DateTime(2026, 10, 1) });
+        await db.SaveChangesAsync();
+
+        var ad = new SGO.CADISA.Infrastructure.Persistence.AccesoDatos.ReportesAD(db);
+        var reporte = await ad.GenerarAsync(
+            new ReporteFiltro { Tipo = TipoReporte.Operativo, FechaInicio = DatosReportes.Desde, FechaFin = DatosReportes.Hasta },
+            CancellationToken.None);
+        var valores = reporte.Indicadores.ToDictionary(indicador => indicador.Codigo, indicador => indicador.Valor);
+
+        Assert.Equal(6m, valores["op.ordenes"]);
+        Assert.Equal(3m, valores["op.ordenesCompletadas"]);
+        Assert.Equal(1m, valores["op.ordenesPendientes"]);
+
+        var desglose = await ad.ObtenerDesgloseAsync(
+            "op.ordenesCompletadas", DatosReportes.Desde, DatosReportes.Hasta, TipoReporte.Operativo, CancellationToken.None);
+        Assert.Equal("op.ordenesCompletadas", desglose!.IndicadorCodigo);
+        Assert.Equal(
+            ["ORD-000001", "ORD-000002", "ORD-000003"],
+            desglose.Registros.Cast<OrdenDesgloseItem>().Select(orden => orden.NumeroOrden));
     }
 }

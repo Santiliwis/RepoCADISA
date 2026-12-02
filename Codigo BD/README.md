@@ -2,6 +2,8 @@
 
 Cómo crear y actualizar la base: sección 2 de [GUIA_INICIO.md](../GUIA_INICIO.md). En resumen, `1-Esquema/CrearBaseDatos.sql` se ejecuta una vez y después, con cada `git pull`, se ejecuta `Actualizar-BaseDatos.ps1`.
 
+Para una base remota (Azure SQL), donde no se permiten `CREATE DATABASE` ni `USE`, se usa `Instalar-BaseDatosRemota.ps1`: aplica el esquema, las actualizaciones y, con `-ConDatosDemo`, los datos ficticios y una cuenta por rol. Ver [Despliegue-Azure.md](../Documentacion/Guias/Despliegue-Azure.md).
+
 ## Carpetas
 
 | Carpeta | Para qué | ¿Se repite? |

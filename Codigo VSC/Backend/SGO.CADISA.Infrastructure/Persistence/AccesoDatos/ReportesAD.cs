@@ -40,11 +40,13 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
         ).ToListAsync(ct);
 
         int Cant(string estado) => porEstado.FirstOrDefault(x => x.Estado == estado)?.Cantidad ?? 0;
+        // Una orden completada es la que terminó el trabajo: los mismos estados que se facturan.
+        var completadas = porEstado.Where(x => EstadosOrden.EsFacturable(x.Estado)).Sum(x => x.Cantidad);
 
         var indicadores = new List<IndicadorReporte>
         {
             new() { Codigo = OpOrdenes,     Nombre = "Órdenes en el período", Valor = total,              CantidadRegistros = total,              TieneDesglose = true },
-            new() { Codigo = OpCompletadas, Nombre = "Órdenes completadas",    Valor = Cant("Completada"), CantidadRegistros = Cant("Completada"), TieneDesglose = Cant("Completada") > 0 },
+            new() { Codigo = OpCompletadas, Nombre = "Órdenes completadas",    Valor = completadas,        CantidadRegistros = completadas,        TieneDesglose = completadas > 0 },
             new() { Codigo = OpPendientes,  Nombre = "Órdenes pendientes",     Valor = Cant("Pendiente"),  CantidadRegistros = Cant("Pendiente"),  TieneDesglose = Cant("Pendiente") > 0 },
         };
 
@@ -118,21 +120,21 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
             FinFacturado => await DesgloseFacturasAsync(d, h, soloConSaldo: false, ct),
             FinPendiente => await DesgloseFacturasAsync(d, h, soloConSaldo: true, ct),
             FinCobrado => await DesglosePagosAsync(d, h, ct),
-            OpOrdenes => await DesgloseOrdenesAsync(d, h, null, ct),
-            OpCompletadas => await DesgloseOrdenesAsync(d, h, "Completada", ct),
-            OpPendientes => await DesgloseOrdenesAsync(d, h, "Pendiente", ct),
+            OpOrdenes => await DesgloseOrdenesAsync(d, h, OpOrdenes, null, ct),
+            OpCompletadas => await DesgloseOrdenesAsync(d, h, OpCompletadas, EstadosOrden.Facturables, ct),
+            OpPendientes => await DesgloseOrdenesAsync(d, h, OpPendientes, ["Pendiente"], ct),
             _ => null
         };
     }
 
     private async Task<DesgloseResponse> DesgloseOrdenesAsync(
-        DateTime desde, DateTime hasta, string? estadoNombre, CancellationToken ct)
+        DateTime desde, DateTime hasta, string codigo, string[]? estados, CancellationToken ct)
     {
         var q = from o in db.OrdenesCompletas.AsNoTracking()
                 where o.Fecha != null && o.Fecha >= desde && o.Fecha < hasta
                 join e in db.Estados.AsNoTracking() on o.EstadoID equals (int?)e.EstadoID into eg
                 from e in eg.DefaultIfEmpty()
-                where estadoNombre == null || (e != null && e.NombreEstado == estadoNombre)
+                where estados == null || (e != null && estados.Contains(e.NombreEstado))
                 join c in db.Clientes.AsNoTracking() on o.ClienteID equals (int?)c.ClienteID into cg
                 from c in cg.DefaultIfEmpty()
                 join p in db.Personas.AsNoTracking() on c.Cedula equals p.Cedula into pg
@@ -147,12 +149,7 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
         var items = await q.ToListAsync(ct);
         return new DesgloseResponse
         {
-            IndicadorCodigo = estadoNombre switch
-            {
-                null => OpOrdenes,
-                "Completada" => OpCompletadas,
-                _ => OpPendientes
-            },
+            IndicadorCodigo = codigo,
             Total = items.Sum(i => i.Monto),
             Registros = items.Cast<object>().ToList()
         };
