@@ -4,7 +4,7 @@ import { getCsrfToken } from "./authApi";
 
 export type TipoRegistro = "usuario" | "cliente" | "tecnico";
 
-export type EstadoFilaImportacion = "valida" | "duplicada" | "error";
+export type EstadoFilaImportacion = "valida" | "duplicada" | "error" | "advertencia";
 
 export type ErrorCampoImportacion = {
   fila: number;

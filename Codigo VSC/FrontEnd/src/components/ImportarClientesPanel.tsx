@@ -13,12 +13,14 @@ const ETIQUETA_ESTADO_FILA: Record<EstadoFilaImportacion, string> = {
   valida: "Válida",
   duplicada: "Duplicada",
   error: "Con error",
+  advertencia: "Con advertencia",
 };
 
 const CLASE_ESTADO_FILA: Record<EstadoFilaImportacion, string> = {
   valida: "status-pill status-active",
   duplicada: "status-pill status-pending",
   error: "status-pill status-inactive",
+  advertencia: "status-pill status-pending",
 };
 
 // RM-10-01: importación de clientes históricos desde Excel (.xlsx) con prevalidación y reporte.

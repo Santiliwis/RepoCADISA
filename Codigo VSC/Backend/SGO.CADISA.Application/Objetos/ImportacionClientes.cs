@@ -13,6 +13,7 @@ public enum EstadoFilaImportacion
     Valida,
     Duplicada,
     Error,
+    Advertencia,
 }
 
 public sealed record ErrorCampoImportacion(
@@ -311,6 +312,7 @@ public static class ReglasImportacionClientes
             var condicionPago = Celda("CondicionPago");
 
             var erroresFila = new List<ErrorCampoImportacion>();
+            var advertenciasFila = new List<string>();
 
             var tipoClienteId = InterpretarTipoCliente(tipoTexto);
             if (tipoClienteId is null)
@@ -451,7 +453,7 @@ public static class ReglasImportacionClientes
                     "Ingrese un correo electrónico válido (máximo 150 caracteres)."));
             }
 
-            var distritoId = ResolverDistrito(provincia, canton, distrito, catalogos.Distritos, numeroFila, erroresFila);
+            var distritoId = ResolverDistrito(provincia, canton, distrito, catalogos.Distritos, numeroFila, erroresFila, advertenciasFila);
 
             if (!ValidacionesCliente.EsTextoObligatorioValido(direccionExacta, ValidacionesCliente.LongitudMaxDireccion)
                 || IniciaConFormula(direccionExacta))
@@ -530,9 +532,16 @@ public static class ReglasImportacionClientes
 
             vistasEnArchivo[identificacionLimpia] = numeroFila;
 
+            var estadoFinal = advertenciasFila.Count > 0
+                ? EstadoFilaImportacion.Advertencia
+                : EstadoFilaImportacion.Valida;
+            var detalleFinal = advertenciasFila.Count > 0
+                ? string.Join(" ", advertenciasFila)
+                : "Lista para importar.";
+
             filasResultado.Add(new FilaImportacionCliente(
                 numeroFila,
-                EstadoFilaImportacion.Valida,
+                estadoFinal,
                 tipoMostrar,
                 identificacionLimpia,
                 nombreMostrar,
@@ -540,7 +549,7 @@ public static class ReglasImportacionClientes
                 correo,
                 ubicacionMostrar,
                 tipoPagoMatch!.Descripcion,
-                "Lista para importar."));
+                detalleFinal));
 
             filasParaInsertar.Add(new FilaClienteParaInsertar(
                 numeroFila,
@@ -557,7 +566,8 @@ public static class ReglasImportacionClientes
                 tipoPagoMatch.TipoPagoId));
         }
 
-        var validas = filasResultado.Count(f => f.Estado == EstadoFilaImportacion.Valida);
+        var validas = filasResultado.Count(f =>
+            f.Estado is EstadoFilaImportacion.Valida or EstadoFilaImportacion.Advertencia);
         var duplicadas = filasResultado.Count(f => f.Estado == EstadoFilaImportacion.Duplicada);
         var conError = filasResultado.Count(f => f.Estado == EstadoFilaImportacion.Error);
         var tieneErroresCriticos = conError > 0;
@@ -617,7 +627,8 @@ public static class ReglasImportacionClientes
         string distrito,
         IReadOnlyList<DistritoCatalogoImportacion> catalogo,
         int numeroFila,
-        List<ErrorCampoImportacion> erroresFila)
+        List<ErrorCampoImportacion> erroresFila,
+        List<string> advertenciasFila)
     {
         if (string.IsNullOrWhiteSpace(provincia))
         {
@@ -656,24 +667,19 @@ public static class ReglasImportacionClientes
             .ToList();
         if (enCanton.Count == 0)
         {
-            erroresFila.Add(new ErrorCampoImportacion(
-                numeroFila,
-                "Canton",
-                canton,
-                $"El cantón «{canton}» no pertenece a la provincia «{provincia}»."));
-            return null;
+            var cantonFallback = enProvincia[0].Canton;
+            enCanton = enProvincia.Where(d => d.Canton == cantonFallback).ToList();
+            advertenciasFila.Add(
+                $"El cantón «{canton}» no pertenece a la provincia «{provincia}»; se asignó «{cantonFallback}».");
         }
 
         var distNorm = NormalizarClave(distrito);
         var encontrado = enCanton.FirstOrDefault(d => NormalizarClave(d.Distrito) == distNorm);
         if (encontrado is null)
         {
-            erroresFila.Add(new ErrorCampoImportacion(
-                numeroFila,
-                "Distrito",
-                distrito,
-                $"El distrito «{distrito}» no pertenece al cantón «{canton}»."));
-            return null;
+            encontrado = enCanton[0];
+            advertenciasFila.Add(
+                $"El distrito «{distrito}» no pertenece al cantón «{encontrado.Canton}»; se asignó «{encontrado.Distrito}».");
         }
 
         return encontrado.DistritoId;
