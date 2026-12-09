@@ -36,10 +36,10 @@ Resultado esperado: `Listo: CADISADB al día (5 usuarios; 5 clientes; 16 órdene
 
 La imagen se publica desde la copia del repositorio `sajmzrs/RepoCADISA` (fork): GitHub no permite que el flujo de un colaborador cree paquetes en la cuenta personal del dueño (`denied`). Cada cambio se sube también a esa copia (`git push fork Branch-Sebastian`).
 
-Cada push a `main` o a `Branch-Sebastian` que toque el código ejecuta **Actions → Imagen de despliegue**. El flujo construye la imagen, comprueba que arranca, que sirve la interfaz, que `/api` sin sesión responde `401` y que Chrome genera un PDF, y la publica como:
+Cada push o merge aprobado en la rama protegida `produccion` que toque el código ejecuta **Actions → Imagen de despliegue**. El flujo construye la imagen, comprueba que arranca, que sirve la interfaz, que `/api` sin sesión responde `401` y que Chrome genera un PDF, y la publica como:
 
-- `ghcr.io/sajmzrs/repocadisa:main` o `:branch-sebastian` (según la rama);
-- `ghcr.io/sajmzrs/repocadisa:<commit>` (siete caracteres del commit).
+- `ghcr.io/santiliwis/repocadisa:produccion` (rama de producción conectada a Azure);
+- `ghcr.io/santiliwis/repocadisa:<commit>` (siete caracteres del commit).
 
 El plan gratuito de GitHub solo admite 500 MB en paquetes privados y la imagen los supera (el push termina en `denied`), por eso el paquete `repocadisa` es **público** (no contiene secretos) y Azure lo descarga sin token. Si se usara un paquete privado, Azure necesitaría un token de GitHub de solo lectura: GitHub → **Settings → Developer settings → Personal access tokens (classic)** → permiso **`read:packages`**. Si Azure no puede descargarla con ese token, se puede volver pública la imagen en GitHub → perfil de sajmzrs → **Packages → repocadisa → Package settings → Change visibility** (no contiene secretos).
 
@@ -50,7 +50,7 @@ Portal → **Crear un recurso** → **Aplicación web**:
 1. Grupo de recursos `rg-sgo-cadisa`, nombre único (por ejemplo `sgo-cadisa`): la dirección será `https://sgo-cadisa.azurewebsites.net`.
 2. Publicar: **Contenedor**. Sistema operativo: **Linux**. Misma región que la base.
 3. Región: **West US 3** (Central US no tiene cuota de instancias B1 en esta suscripción). Plan: **Básico B1**. El plan gratuito F1 limita el uso de CPU por día y puede detenerse durante la revisión.
-4. Pestaña **Contenedor**: origen **Otros registros de contenedor**, acceso **Privado**, servidor `https://ghcr.io`, usuario de GitHub, contraseña = token del paso 2, imagen y etiqueta `sajmzrs/repocadisa:branch-sebastian` (o `:main` cuando se integre).
+4. Pestaña **Contenedor**: origen **Otros registros de contenedor**, acceso **Público** (o **Privado** con token `read:packages`), servidor `https://ghcr.io`, imagen y etiqueta **`santiliwis/repocadisa:produccion`**.
 
 Después de crearla, en la aplicación web:
 
@@ -82,9 +82,9 @@ La imagen ya trae `ASPNETCORE_ENVIRONMENT=Production` y `ASPNETCORE_FORWARDEDHEA
 
 ## 5. Publicar una nueva versión
 
-1. Push a la rama (o integrar el PR en `main`).
-2. Esperar que **Imagen de despliegue** termine en verde.
-3. En App Service → **Reiniciar** (descarga de nuevo la etiqueta). Para que lo haga solo: **Centro de implementación → Implementación continua → Activado**, y registrar el webhook que muestra Azure en GitHub (lo hace el dueño del repositorio).
+1. Integrar el PR revisado y con pruebas en verde en la rama protegida `produccion`.
+2. Esperar que **Imagen de despliegue** termine en verde y publique `:produccion`.
+3. En App Service → **Reiniciar** (descarga de nuevo la etiqueta `:produccion`). Para que lo haga solo: **Centro de implementación → Implementación continua → Activado**, y registrar el webhook que muestra Azure en GitHub (lo hace el dueño del repositorio).
 
 ## 6. Problemas frecuentes
 

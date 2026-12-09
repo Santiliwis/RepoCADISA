@@ -5,7 +5,7 @@ name: Imagen de despliegue
 
 on:
   push:
-    branches: [main, Branch-Sebastian]
+    branches: [produccion]
     paths:
       - "Codigo VSC/**"
       - "Dockerfile"

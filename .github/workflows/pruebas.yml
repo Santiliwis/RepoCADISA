@@ -4,9 +4,9 @@ name: Pruebas
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, produccion]
   push:
-    branches: [main]
+    branches: [main, produccion]
   workflow_dispatch:
 
 concurrency:
