@@ -62,6 +62,12 @@ public sealed class ActualizarOrdenServicioAD(
             return Invalida("horaInicio", "La hora debe estar dentro del día.");
         }
 
+        if (orden.Fecha?.Date != request.FechaServicio.Date
+            && FeriadosCostaRica.ObtenerFeriado(DateOnly.FromDateTime(request.FechaServicio)) is { } feriado)
+        {
+            return Invalida("fechaServicio", $"No se pueden programar órdenes en días feriados ({feriado}).");
+        }
+
         var errores = new Dictionary<string, string[]>();
         var clienteId = orden.ClienteID;
         var direccionPertenece = clienteId.HasValue

@@ -30,8 +30,27 @@ export function ImportarClientesPanel() {
 
   function seleccionarArchivo(evento: ChangeEvent<HTMLInputElement>) {
     const nuevo = evento.target.files?.[0] ?? null;
-    setArchivo(nuevo);
     setResultado(null);
+
+    if (!nuevo) {
+      setArchivo(null);
+      setErrorGeneral("");
+      return;
+    }
+
+    if (!nuevo.name.toLowerCase().endsWith(".xlsx")) {
+      setArchivo(null);
+      setErrorGeneral("Seleccione únicamente archivos de Excel con extensión .xlsx.");
+      return;
+    }
+
+    if (nuevo.size > 5 * 1024 * 1024) {
+      setArchivo(null);
+      setErrorGeneral("El archivo supera el tamaño máximo permitido de 5 MB.");
+      return;
+    }
+
+    setArchivo(nuevo);
     setErrorGeneral("");
   }
 
@@ -143,7 +162,7 @@ export function ImportarClientesPanel() {
             type="button"
             className="primary-button"
             onClick={() => void manejarImportacion()}
-            disabled={!archivo || ocupado || (resultado !== null && !resultado.puedeImportar && resultado.resumen !== null)}
+            disabled={!archivo || ocupado || (resultado !== null && !resultado.puedeImportar)}
           >
             {procesando === "importando"
               ? "Importando..."

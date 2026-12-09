@@ -103,8 +103,15 @@ public sealed class ObservacionOrdenAD(CadisaDbContext dbContext)
                 }).ToList()
         };
 
-        // Guardar observación y fotografías juntas.
+        // Guardar observación, fotografías y rastro en bitácora (RQNF-013).
         dbContext.OrderObservations.Add(observacion);
+        dbContext.SecurityAudits.Add(new SecurityAudit
+        {
+            ActorUserId = usuarioId,
+            Event = "ObservacionOrdenRegistrada",
+            Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                $"OrdenId={ordenCompletaId};Fotos={observacion.Fotos.Count}"),
+        });
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

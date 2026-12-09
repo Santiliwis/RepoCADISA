@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { MOSTRAR_HORA_FIN_ESTIMADA } from "../utils/funcionalidades";
 import { obtenerOpcionesAgenda, type TecnicoEspecialidades } from "../api/agendaApi";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
+import { MenuAcciones, type AccionMenu } from "./MenuAcciones";
 import { OrdenAcciones } from "./OrdenAcciones";
 import { Paginacion } from "./Paginacion";
 import { claseEstadoOrden, esEstadoCerrado } from "../utils/estadosOrden";
@@ -10,6 +11,7 @@ import { dineroLegible, fechaLegible } from "../utils/formato";
 
 import {
   asignarTecnico,
+  descargarPdfOrden,
   obtenerDetalleSeguimientoOrden,
   obtenerEstadosOrden,
   obtenerOrdenesServicio,
@@ -513,43 +515,49 @@ export function ListadoOrdenesPanel({
                       <span className={claseEstadoOrden(orden.estado)}>{orden.estado}</span>
                     </td>
                     <td className="data-list-actions">
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        onClick={() => void abrirDetalle(orden)}
-                      >
-                        Ver detalle
-                      </button>
-
-                      {puedeAsignarTecnico(orden) && (
-                        esReasignacion(orden) ? (
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={() => void abrirModalAsignar(orden)}
-                          >
-                            Reasignar
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="primary-button"
-                            onClick={() => void abrirModalAsignar(orden)}
-                          >
-                            Asignar técnico
-                          </button>
-                        )
-                      )}
-
-                      {puedeGestionar && (
-                        <button
-                          type="button"
-                          className="secondary-button"
-                          onClick={() => onModificar(orden.numeroOrden)}
-                        >
-                          Modificar
-                        </button>
-                      )}
+                      <MenuAcciones
+                        etiquetaMenu={`Más acciones para ${orden.numeroOrden}`}
+                        acciones={[
+                          {
+                            etiqueta: "Ver detalle",
+                            onClick: () => void abrirDetalle(orden),
+                          },
+                          ...(puedeAsignarTecnico(orden)
+                            ? [
+                                {
+                                  etiqueta: esReasignacion(orden) ? "Reasignar" : "Asignar técnico",
+                                  primaria: !esReasignacion(orden),
+                                  onClick: () => void abrirModalAsignar(orden),
+                                },
+                              ]
+                            : []),
+                          ...(puedeGestionar
+                            ? [
+                                {
+                                  etiqueta: "Modificar",
+                                  onClick: () => onModificar(orden.numeroOrden),
+                                },
+                              ]
+                            : []),
+                          ...(puedeExportar
+                            ? [
+                                {
+                                  etiqueta: "Exportar PDF",
+                                  onClick: () =>
+                                    void descargarPdfOrden(orden.ordenCompletaID, orden.numeroOrden).catch((err) =>
+                                      setError(err instanceof Error ? err.message : "No fue posible exportar el PDF."),
+                                    ),
+                                },
+                                {
+                                  etiqueta: "Imprimir",
+                                  onClick: () => {
+                                    window.open(`/ordenes/${orden.ordenCompletaID}/imprimir`, "_blank", "noopener,noreferrer");
+                                  },
+                                },
+                              ]
+                            : []),
+                        ] satisfies AccionMenu[]}
+                      />
                     </td>
                   </tr>
                 ))}

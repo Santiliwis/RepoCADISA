@@ -15,8 +15,22 @@ public static class EstadosOrden
     // Estados con los que una orden se puede facturar (RM-07-01).
     public static readonly string[] Facturables = ["Finalizada", "Terminada"];
 
+    // Estados operativos aún abiertos (pendientes de concluir).
+    public static readonly string[] Pendientes =
+    [
+        "Pendiente",
+        "Asignada",
+        "En Proceso",
+        "En progreso",
+        "Reprogramada",
+    ];
+
     public static bool EsFacturable(string? estado) =>
         Facturables.Contains(estado?.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    public static bool EsPendiente(string? estado) =>
+        !string.IsNullOrWhiteSpace(estado)
+        && Pendientes.Contains(estado.Trim(), StringComparer.OrdinalIgnoreCase);
 
     public static bool EsFinal(string? estado) =>
         !string.IsNullOrWhiteSpace(estado)

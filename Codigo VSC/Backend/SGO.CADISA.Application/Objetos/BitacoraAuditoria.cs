@@ -114,8 +114,12 @@ public static class ReglasBitacoraAuditoria
                 or "TecnicoAsignado"
                 or "TecnicoReasignado"
                 or "EstadoOrdenCambiado"
+                or "ObservacionOrdenRegistrada"
                 or "OrdenExportada" =>
                 ("Órdenes", "Orden"),
+
+            "ReporteExportado" =>
+                ("Administración", "Reporte"),
 
             "FacturaGenerada" =>
                 ("Facturación y pagos", "Factura"),
@@ -131,6 +135,25 @@ public static class ReglasBitacoraAuditoria
 
             _ => ("Administración", "Sistema"),
         };
+
+    public static string ResolverCategoria(
+        string? evento,
+        string? detalle)
+    {
+        var (categoriaBase, _) = ClasificarEvento(evento);
+
+        if ((evento is "RegistroDesactivado" or "RegistroReactivado")
+            && !string.IsNullOrWhiteSpace(detalle))
+        {
+            if (detalle.Contains("Tipo=Cliente", StringComparison.OrdinalIgnoreCase))
+                return "Clientes";
+
+            if (detalle.Contains("Tipo=Usuario", StringComparison.OrdinalIgnoreCase))
+                return "Acceso y seguridad";
+        }
+
+        return categoriaBase;
+    }
 
     public static string ResolverEntidad(
         string? evento,

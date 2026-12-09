@@ -10,8 +10,17 @@ import {
 } from "../api/agendaApi";
 import { claseEstado } from "../utils/estadosOrden";
 
-// Un color por técnico (tonos de la marca y vecinos), para reconocerlo en toda la semana.
+// Un color por técnico (tonos de la marca y vecinos), combinado con código textual (T1, T2...)
+// y estado visible para que el calendario nunca dependa únicamente del color.
 const COLORES = ["#2d6bb4", "#638300", "#9a8f12", "#7a4fb0", "#c0632b", "#1f8a83", "#a12a6b", "#4a5a63"];
+
+function inicialesTecnico(nombre: string, indice: number): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length >= 2) {
+    return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
+  }
+  return `T${indice + 1}`;
+}
 
 function comoFecha(fecha: Date): string {
   return [
@@ -50,8 +59,10 @@ export function CalendarioTecnicos() {
   const tecnicos = useMemo(() => datos?.tecnicos ?? [], [datos]);
 
   const eventos = useMemo<EventInput[]>(() => {
+    const indiceDe = (empleadoId: number) =>
+      Math.max(0, tecnicos.findIndex((t) => t.empleadoId === empleadoId));
     const colorDe = (empleadoId: number) =>
-      COLORES[Math.max(0, tecnicos.findIndex((t) => t.empleadoId === empleadoId)) % COLORES.length];
+      COLORES[indiceDe(empleadoId) % COLORES.length];
     const nombreDe = (empleadoId: number) =>
       tecnicos.find((t) => t.empleadoId === empleadoId)?.nombre ?? `Técnico #${empleadoId}`;
 
@@ -62,18 +73,23 @@ export function CalendarioTecnicos() {
         const inicio = hora(a.horaInicio);
         const fin = hora(a.horaFin);
         const horario = inicio ? (fin ? `${inicio}–${fin}` : inicio) : "Sin hora";
+        const idx = indiceDe(a.empleadoId);
+        const nombreTecnico = nombreDe(a.empleadoId);
+        const codigoTecnico = inicialesTecnico(nombreTecnico, idx);
         return {
           id: `${a.ordenCompletaId}-${a.empleadoId}`,
-          title: `${a.numeroOrden} · ${nombreDe(a.empleadoId)}`,
+          title: `${a.numeroOrden} · ${nombreTecnico}`,
           start: inicio ? `${dia}T${inicio}` : dia,
           // Sin duración estimada se muestra una hora para que la orden se vea en el día.
           end: inicio ? `${dia}T${fin ?? inicio}` : undefined,
           allDay: !inicio,
           backgroundColor: colorDe(a.empleadoId),
           borderColor: colorDe(a.empleadoId),
+          classNames: [`agenda-event-slot-${idx % COLORES.length}`],
           extendedProps: {
             numeroOrden: a.numeroOrden,
-            tecnico: nombreDe(a.empleadoId),
+            tecnico: nombreTecnico,
+            codigoTecnico,
             estado: a.estado,
             horario,
           },
@@ -82,12 +98,16 @@ export function CalendarioTecnicos() {
   }, [datos, tecnicoId, tecnicos]);
 
   function contenidoEvento(arg: EventContentArg) {
-    const { numeroOrden, tecnico, estado, horario } = arg.event.extendedProps as {
-      numeroOrden: string; tecnico: string; estado: string | null; horario: string;
+    const { numeroOrden, tecnico, codigoTecnico, estado, horario } = arg.event.extendedProps as {
+      numeroOrden: string; tecnico: string; codigoTecnico: string; estado: string | null; horario: string;
     };
+    const resumen = `${numeroOrden} · ${tecnico} (${codigoTecnico}) · ${horario}${estado ? ` · Estado: ${estado}` : ""}`;
     return (
-      <div className="agenda-event" title={`${numeroOrden} · ${tecnico}${estado ? ` · ${estado}` : ""}`}>
-        <span className="agenda-event-time">{horario}</span>
+      <div className="agenda-event" title={resumen} aria-label={resumen}>
+        <div className="agenda-event-top">
+          <span className="agenda-event-badge" aria-hidden="true">{codigoTecnico}</span>
+          <span className="agenda-event-time">{horario}</span>
+        </div>
         <span className="agenda-event-tech">{tecnico}</span>
         <span className="agenda-event-order">{numeroOrden}</span>
         {estado && <span className={claseEstado(estado)}>{estado}</span>}
@@ -109,6 +129,19 @@ export function CalendarioTecnicos() {
         </label>
         {cargando && <span role="status" className="agenda-calendar-loading">Cargando calendario...</span>}
       </div>
+
+      {tecnicos.length > 0 && (
+        <ul className="agenda-legend" aria-label="Leyenda de técnicos del calendario">
+          {tecnicos.map((t, idx) => (
+            <li key={t.empleadoId} className="agenda-legend-item">
+              <span className={`agenda-legend-code agenda-tech-swatch-${idx % COLORES.length}`}>
+                {inicialesTecnico(t.nombre, idx)}
+              </span>
+              <span>{t.nombre}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {error && <div className="inline-error" role="alert">{error}</div>}
 

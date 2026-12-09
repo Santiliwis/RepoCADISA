@@ -197,6 +197,11 @@ public static class ReglasImportacionClientes
     {
         var nombreLimpio = string.IsNullOrWhiteSpace(nombreArchivo) ? "clientes.xlsx" : Path.GetFileName(nombreArchivo);
 
+        if (!nombreLimpio.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            return ErrorArchivo(nombreLimpio, "Archivo", "El archivo debe tener extensión .xlsx.");
+        }
+
         if (contenido.IsEmpty)
         {
             return ErrorArchivo(nombreLimpio, "Archivo", "El archivo está vacío.");
@@ -334,6 +339,14 @@ public static class ReglasImportacionClientes
                     identificacionTexto,
                     $"La cédula de persona física debe tener {ValidacionesCliente.LongitudCedulaFisica} dígitos."));
             }
+            else if (tipoClienteId == 1 && (identificacionLimpia[0] == '0' || TodosDigitosIguales(identificacionLimpia)))
+            {
+                erroresFila.Add(new ErrorCampoImportacion(
+                    numeroFila,
+                    "Identificacion",
+                    identificacionTexto,
+                    "La cédula de persona física no es válida (no puede iniciar con 0 ni repetir el mismo dígito)."));
+            }
             else if (tipoClienteId == 2 && identificacionLimpia.Length != ValidacionesCliente.LongitudCedulaJuridica)
             {
                 erroresFila.Add(new ErrorCampoImportacion(
@@ -342,58 +355,91 @@ public static class ReglasImportacionClientes
                     identificacionTexto,
                     $"La cédula jurídica debe tener {ValidacionesCliente.LongitudCedulaJuridica} dígitos."));
             }
+            else if (tipoClienteId == 2 && (identificacionLimpia[0] != '3' || TodosDigitosIguales(identificacionLimpia)))
+            {
+                erroresFila.Add(new ErrorCampoImportacion(
+                    numeroFila,
+                    "Identificacion",
+                    identificacionTexto,
+                    "La cédula jurídica de Costa Rica debe iniciar con 3 y no repetir el mismo dígito."));
+            }
 
             if (tipoClienteId == 1)
             {
-                if (!ValidacionesCliente.EsTextoObligatorioValido(nombre, ValidacionesCliente.LongitudMaxNombre))
+                if (!ValidacionesCliente.EsTextoObligatorioValido(nombre, ValidacionesCliente.LongitudMaxNombre)
+                    || !EsNombrePersonaValido(nombre))
                 {
                     erroresFila.Add(new ErrorCampoImportacion(
                         numeroFila,
                         "Nombre",
                         nombre,
-                        $"El nombre es obligatorio y no puede exceder {ValidacionesCliente.LongitudMaxNombre} caracteres."));
+                        $"El nombre es obligatorio, no admite números ni fórmulas y no puede exceder {ValidacionesCliente.LongitudMaxNombre} caracteres."));
                 }
 
-                if (!ValidacionesCliente.EsTextoObligatorioValido(primerApellido, ValidacionesCliente.LongitudMaxApellido))
+                if (!ValidacionesCliente.EsTextoObligatorioValido(primerApellido, ValidacionesCliente.LongitudMaxApellido)
+                    || !EsNombrePersonaValido(primerApellido))
                 {
                     erroresFila.Add(new ErrorCampoImportacion(
                         numeroFila,
                         "PrimerApellido",
                         primerApellido,
-                        $"El primer apellido es obligatorio y no puede exceder {ValidacionesCliente.LongitudMaxApellido} caracteres."));
+                        $"El primer apellido es obligatorio, no admite números ni fórmulas y no puede exceder {ValidacionesCliente.LongitudMaxApellido} caracteres."));
                 }
 
-                if (!ValidacionesCliente.EsTextoOpcionalValido(segundoApellido, ValidacionesCliente.LongitudMaxApellido))
+                if (!ValidacionesCliente.EsTextoOpcionalValido(segundoApellido, ValidacionesCliente.LongitudMaxApellido)
+                    || (!string.IsNullOrWhiteSpace(segundoApellido) && !EsNombrePersonaValido(segundoApellido)))
                 {
                     erroresFila.Add(new ErrorCampoImportacion(
                         numeroFila,
                         "SegundoApellido",
                         segundoApellido,
-                        $"El segundo apellido no puede exceder {ValidacionesCliente.LongitudMaxApellido} caracteres."));
+                        $"El segundo apellido no admite números ni fórmulas y no puede exceder {ValidacionesCliente.LongitudMaxApellido} caracteres."));
                 }
-            }
-            else if (tipoClienteId == 2)
-            {
-                if (!ValidacionesCliente.EsTextoObligatorioValido(razonSocial, ValidacionesCliente.LongitudMaxRazonSocial))
+
+                if (!string.IsNullOrWhiteSpace(razonSocial))
                 {
                     erroresFila.Add(new ErrorCampoImportacion(
                         numeroFila,
                         "RazonSocial",
                         razonSocial,
-                        $"La razón social es obligatoria y no puede exceder {ValidacionesCliente.LongitudMaxRazonSocial} caracteres."));
+                        "Una persona física no debe incluir razón social."));
+                }
+            }
+            else if (tipoClienteId == 2)
+            {
+                if (!ValidacionesCliente.EsTextoObligatorioValido(razonSocial, ValidacionesCliente.LongitudMaxRazonSocial)
+                    || IniciaConFormula(razonSocial))
+                {
+                    erroresFila.Add(new ErrorCampoImportacion(
+                        numeroFila,
+                        "RazonSocial",
+                        razonSocial,
+                        $"La razón social es obligatoria, no puede iniciar con caracteres de fórmula y no puede exceder {ValidacionesCliente.LongitudMaxRazonSocial} caracteres."));
+                }
+
+                if (!string.IsNullOrWhiteSpace(nombre)
+                    || !string.IsNullOrWhiteSpace(primerApellido)
+                    || !string.IsNullOrWhiteSpace(segundoApellido))
+                {
+                    erroresFila.Add(new ErrorCampoImportacion(
+                        numeroFila,
+                        "Nombre",
+                        string.Join(" ", new[] { nombre, primerApellido, segundoApellido }.Where(s => !string.IsNullOrWhiteSpace(s))),
+                        "Una persona jurídica no debe incluir nombre ni apellidos personales; use únicamente Razón Social."));
                 }
             }
 
             var telefonoLimpio = LimpiarGuionesYEspacios(telefonoTexto);
             if (string.IsNullOrEmpty(telefonoLimpio)
                 || !telefonoLimpio.All(char.IsDigit)
-                || telefonoLimpio.Length != ValidacionesCliente.LongitudTelefono)
+                || telefonoLimpio.Length != ValidacionesCliente.LongitudTelefono
+                || !EsTelefonoCostaRicaValido(telefonoLimpio))
             {
                 erroresFila.Add(new ErrorCampoImportacion(
                     numeroFila,
                     "Telefono",
                     telefonoTexto,
-                    $"El teléfono debe tener {ValidacionesCliente.LongitudTelefono} dígitos."));
+                    $"El teléfono debe tener {ValidacionesCliente.LongitudTelefono} dígitos e iniciar con 2, 4, 5, 6, 7 u 8."));
             }
 
             if (!ValidacionesCliente.EsCorreoValido(correo) || correo.Length > LongitudMaxCorreoTabla)
@@ -407,13 +453,14 @@ public static class ReglasImportacionClientes
 
             var distritoId = ResolverDistrito(provincia, canton, distrito, catalogos.Distritos, numeroFila, erroresFila);
 
-            if (!ValidacionesCliente.EsTextoObligatorioValido(direccionExacta, ValidacionesCliente.LongitudMaxDireccion))
+            if (!ValidacionesCliente.EsTextoObligatorioValido(direccionExacta, ValidacionesCliente.LongitudMaxDireccion)
+                || IniciaConFormula(direccionExacta))
             {
                 erroresFila.Add(new ErrorCampoImportacion(
                     numeroFila,
                     "DireccionExacta",
                     direccionExacta,
-                    $"La dirección exacta es obligatoria y no puede exceder {ValidacionesCliente.LongitudMaxDireccion} caracteres."));
+                    $"La dirección exacta es obligatoria, no puede iniciar con caracteres de fórmula y no puede exceder {ValidacionesCliente.LongitudMaxDireccion} caracteres."));
             }
 
             var tipoPagoMatch = ResolverTipoPago(condicionPago, catalogos.TiposPago);
@@ -658,6 +705,22 @@ public static class ReglasImportacionClientes
         => valor.Replace("-", string.Empty, StringComparison.Ordinal)
                 .Replace(" ", string.Empty, StringComparison.Ordinal)
                 .Trim();
+
+    private static bool TodosDigitosIguales(string digitos)
+        => digitos.Length > 0 && digitos.All(ch => ch == digitos[0]);
+
+    private static bool EsTelefonoCostaRicaValido(string telefono)
+        => telefono.Length == ValidacionesCliente.LongitudTelefono
+           && telefono[0] is '2' or '4' or '5' or '6' or '7' or '8'
+           && !TodosDigitosIguales(telefono);
+
+    private static bool IniciaConFormula(string valor)
+        => valor.Length > 0 && valor[0] is '=' or '+' or '-' or '@';
+
+    private static bool EsNombrePersonaValido(string valor)
+        => !string.IsNullOrWhiteSpace(valor)
+           && !IniciaConFormula(valor)
+           && valor.All(ch => char.IsLetter(ch) || ch is ' ' or '-' or '\'' or '.' or '’');
 
     private static Dictionary<string, int> MapearColumnas(IReadOnlyList<string> encabezados)
     {

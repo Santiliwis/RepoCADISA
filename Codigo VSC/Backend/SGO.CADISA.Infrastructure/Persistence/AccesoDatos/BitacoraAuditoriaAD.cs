@@ -61,7 +61,7 @@ public sealed class BitacoraAuditoriaAD(CadisaDbContext dbContext) : IBitacoraAu
 
         await foreach (var fila in consulta.AsAsyncEnumerable().WithCancellation(cancellationToken))
         {
-            var (categoria, _) = ReglasBitacoraAuditoria.ClasificarEvento(fila.Event);
+            var categoria = ReglasBitacoraAuditoria.ResolverCategoria(fila.Event, fila.Detail);
             if (!string.IsNullOrWhiteSpace(categoriaFiltro)
                 && !string.Equals(categoria, categoriaFiltro, StringComparison.OrdinalIgnoreCase))
             {

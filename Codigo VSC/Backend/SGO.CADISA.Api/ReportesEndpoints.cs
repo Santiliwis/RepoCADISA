@@ -1,4 +1,6 @@
 
+using System.Globalization;
+using System.Security.Claims;
 using SGO.CADISA.Api.Authorization;
 using SGO.CADISA.Application.InterfazAD;
 using SGO.CADISA.Application.InterfazServicios;
@@ -92,6 +94,7 @@ public static class ReportesEndpoints
             string formato,
             DateOnly desde,
             DateOnly hasta,
+            HttpContext http,
             IReportesAD ad,
             IReporteExportador exportador,
             CancellationToken ct) =>
@@ -154,6 +157,13 @@ public static class ReportesEndpoints
             var datos = new DatosExportacionReporte(
                 reporte,
                 detalles);
+
+            var actorId = int.TryParse(
+                http.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                CultureInfo.InvariantCulture,
+                out var uid) ? uid : (int?)null;
+
+            await ad.RegistrarExportacionAsync(actorId, tipoReporte, formato, desde, hasta, ct);
 
             var nombre =
                 $"cadisa-reporte-{tipo}-{desde:yyyyMMdd}-{hasta:yyyyMMdd}";

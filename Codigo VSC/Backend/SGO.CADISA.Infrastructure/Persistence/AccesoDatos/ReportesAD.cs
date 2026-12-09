@@ -39,15 +39,16 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
             select new { Estado = g.Key, Cantidad = g.Count() }
         ).ToListAsync(ct);
 
-        int Cant(string estado) => porEstado.FirstOrDefault(x => x.Estado == estado)?.Cantidad ?? 0;
         // Una orden completada es la que terminó el trabajo: los mismos estados que se facturan.
         var completadas = porEstado.Where(x => EstadosOrden.EsFacturable(x.Estado)).Sum(x => x.Cantidad);
+        // Una orden pendiente es toda orden abierta que aún no concluye ni se canceló.
+        var pendientes = porEstado.Where(x => EstadosOrden.EsPendiente(x.Estado)).Sum(x => x.Cantidad);
 
         var indicadores = new List<IndicadorReporte>
         {
-            new() { Codigo = OpOrdenes,     Nombre = "Órdenes en el período", Valor = total,              CantidadRegistros = total,              TieneDesglose = true },
-            new() { Codigo = OpCompletadas, Nombre = "Órdenes completadas",    Valor = completadas,        CantidadRegistros = completadas,        TieneDesglose = completadas > 0 },
-            new() { Codigo = OpPendientes,  Nombre = "Órdenes pendientes",     Valor = Cant("Pendiente"),  CantidadRegistros = Cant("Pendiente"),  TieneDesglose = Cant("Pendiente") > 0 },
+            new() { Codigo = OpOrdenes,     Nombre = "Órdenes en el período", Valor = total,       CantidadRegistros = total,       TieneDesglose = true },
+            new() { Codigo = OpCompletadas, Nombre = "Órdenes completadas",    Valor = completadas, CantidadRegistros = completadas, TieneDesglose = completadas > 0 },
+            new() { Codigo = OpPendientes,  Nombre = "Órdenes pendientes",     Valor = pendientes,  CantidadRegistros = pendientes,  TieneDesglose = pendientes > 0 },
         };
 
         return new ReporteResponse
@@ -122,7 +123,7 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
             FinCobrado => await DesglosePagosAsync(d, h, ct),
             OpOrdenes => await DesgloseOrdenesAsync(d, h, OpOrdenes, null, ct),
             OpCompletadas => await DesgloseOrdenesAsync(d, h, OpCompletadas, EstadosOrden.Facturables, ct),
-            OpPendientes => await DesgloseOrdenesAsync(d, h, OpPendientes, ["Pendiente"], ct),
+            OpPendientes => await DesgloseOrdenesAsync(d, h, OpPendientes, EstadosOrden.Pendientes, ct),
             _ => null
         };
     }
@@ -139,11 +140,15 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
                 from c in cg.DefaultIfEmpty()
                 join p in db.Personas.AsNoTracking() on c.Cedula equals p.Cedula into pg
                 from p in pg.DefaultIfEmpty()
+                join emp in db.Empresas.AsNoTracking() on c.EmpresaID equals (int?)emp.EmpresaID into empg
+                from emp in empg.DefaultIfEmpty()
                 orderby o.Fecha
                 select new OrdenDesgloseItem(
                     o.OrdenCompletaID, o.NumeroOrden, o.Fecha!.Value,
                     o.ClienteID,
-                    p == null ? null : (p.Nombre + " " + p.Apellido1 + " " + p.Apellido2),
+                    emp != null
+                        ? emp.RazonSocial
+                        : p == null ? null : (p.Nombre + " " + p.Apellido1 + " " + p.Apellido2),
                     o.MontoEstimado ?? 0m);
 
         var items = await q.ToListAsync(ct);
@@ -169,6 +174,8 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
             from c in cg.DefaultIfEmpty()
             join p in db.Personas.AsNoTracking() on c.Cedula equals p.Cedula into pg
             from p in pg.DefaultIfEmpty()
+            join emp in db.Empresas.AsNoTracking() on c.EmpresaID equals (int?)emp.EmpresaID into empg
+            from emp in empg.DefaultIfEmpty()
             orderby f.FechaEmision
             select new
             {
@@ -179,7 +186,9 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
                 f.Estado,
                 f.Total,
                 f.SaldoPendiente,
-                Nombre = p == null ? null : (p.Nombre + " " + p.Apellido1 + " " + p.Apellido2)
+                Nombre = emp != null
+                    ? emp.RazonSocial
+                    : p == null ? null : (p.Nombre + " " + p.Apellido1 + " " + p.Apellido2)
             }
         ).ToListAsync(ct);
 
@@ -214,5 +223,23 @@ public sealed class ReportesAD(CadisaDbContext db) : IReportesAD
             Total = items.Sum(i => i.Monto),
             Registros = items.Cast<object>().ToList()
         };
+    }
+
+    public async Task RegistrarExportacionAsync(
+        int? actorUsuarioId,
+        TipoReporte tipo,
+        string formato,
+        DateOnly desde,
+        DateOnly hasta,
+        CancellationToken ct)
+    {
+        db.SecurityAudits.Add(new SecurityAudit
+        {
+            ActorUserId = actorUsuarioId,
+            Event = "ReporteExportado",
+            Detail = ReglasBitacoraAuditoria.NormalizarDetalle(
+                $"Tipo={tipo};Formato={formato.ToUpperInvariant()};Desde={desde:yyyy-MM-dd};Hasta={hasta:yyyy-MM-dd}"),
+        });
+        await db.SaveChangesAsync(ct);
     }
 }

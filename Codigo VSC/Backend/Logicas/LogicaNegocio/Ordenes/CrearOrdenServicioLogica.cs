@@ -52,6 +52,13 @@ public sealed class CrearOrdenServicioLogica(
                 "La fecha del servicio no puede ser anterior a la fecha actual."
             ];
         }
+        else if (FeriadosCostaRica.ObtenerFeriado(DateOnly.FromDateTime(request.FechaServicio)) is { } feriado)
+        {
+            errores["fechaServicio"] =
+            [
+                $"No se pueden programar órdenes en días feriados ({feriado})."
+            ];
+        }
 
         // 4. PRIORIDAD
         if (string.IsNullOrWhiteSpace(request.Prioridad))

@@ -359,7 +359,7 @@ public sealed class RM0901IndicadoresOperativosTests
 
         Assert.Equal(6m, valores["op.ordenes"]);
         Assert.Equal(3m, valores["op.ordenesCompletadas"]);
-        Assert.Equal(1m, valores["op.ordenesPendientes"]);
+        Assert.Equal(2m, valores["op.ordenesPendientes"]);
 
         var desglose = await ad.ObtenerDesgloseAsync(
             "op.ordenesCompletadas", DatosReportes.Desde, DatosReportes.Hasta, TipoReporte.Operativo, CancellationToken.None);
@@ -367,5 +367,12 @@ public sealed class RM0901IndicadoresOperativosTests
         Assert.Equal(
             ["ORD-000001", "ORD-000002", "ORD-000003"],
             desglose.Registros.Cast<OrdenDesgloseItem>().Select(orden => orden.NumeroOrden));
+
+        var desglosePendientes = await ad.ObtenerDesgloseAsync(
+            "op.ordenesPendientes", DatosReportes.Desde, DatosReportes.Hasta, TipoReporte.Operativo, CancellationToken.None);
+        Assert.Equal("op.ordenesPendientes", desglosePendientes!.IndicadorCodigo);
+        Assert.Equal(
+            ["ORD-000004", "ORD-000005"],
+            desglosePendientes.Registros.Cast<OrdenDesgloseItem>().Select(orden => orden.NumeroOrden));
     }
 }

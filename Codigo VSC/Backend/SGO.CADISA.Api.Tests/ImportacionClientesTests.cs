@@ -116,6 +116,43 @@ public sealed class ImportacionClientesTests
         Assert.Equal("Archivo", evaluacion.Resultado.Errores[0].Campo);
     }
 
+    [Fact]
+    public void RechazaExtensionDistintaAXlsx()
+    {
+        var plantilla = ReglasImportacionClientes.GenerarPlantillaExcel();
+
+        var evaluacion = ReglasImportacionClientes.Evaluar("clientes.csv", plantilla, CatalogosBase());
+
+        Assert.True(evaluacion.Resultado.TieneErroresCriticos);
+        Assert.False(evaluacion.Resultado.PuedeImportar);
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Campo == "Archivo" && e.Mensaje.Contains(".xlsx"));
+    }
+
+    [Fact]
+    public void RechazaCamposCruzadosCedulasInvalidasTelefonosInvalidosYNombresConNumeros()
+    {
+        var excel = ConstruirExcelConSharedStrings(
+            [.. ReglasImportacionClientes.ColumnasObligatorias],
+            // Fila 2: física con cédula ceros, nombre con números, razón social llena y teléfono que empieza en 1
+            ["Persona física", "000000000", "Juan123", "=Mora", "Solís", "Empresa Indebida", "12345678", "juan@ejemplo.cr", "San José", "Central", "Carmen", "Av 1", "Contado"],
+            // Fila 3: jurídica con cédula que no inicia en 3 y nombre personal lleno
+            ["Persona jurídica", "4101555666", "Ana", "Pérez", "", "Servicios CR S.A.", "88888888", "servicios@ejemplo.cr", "Heredia", "Central", "Heredia", "Bodega 2", "Crédito"]);
+
+        var evaluacion = ReglasImportacionClientes.Evaluar("invalido.xlsx", excel, CatalogosBase());
+
+        Assert.True(evaluacion.Resultado.TieneErroresCriticos);
+        Assert.False(evaluacion.Resultado.PuedeImportar);
+        Assert.Equal(2, evaluacion.Resultado.FilasConError);
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 2 && e.Campo == "Identificacion");
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 2 && e.Campo == "Nombre");
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 2 && e.Campo == "PrimerApellido");
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 2 && e.Campo == "RazonSocial");
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 2 && e.Campo == "Telefono");
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 3 && e.Campo == "Identificacion");
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 3 && e.Campo == "Nombre");
+        Assert.Contains(evaluacion.Resultado.Errores, e => e.Fila == 3 && e.Campo == "Telefono");
+    }
+
     private static byte[] ConstruirExcelConSharedStrings(params string[][] filas)
     {
         XNamespace nsMain = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

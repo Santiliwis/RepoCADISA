@@ -18,8 +18,6 @@ import { normalizarRol, puedeFacturar } from "./utils/roles";
 
 import FacturacionPanel from "./components/FacturacionPanel";
 
-import { modules } from "./modules";
-
 import { ActivatePage } from "./pages/ActivatePage";
 import { AgendaPage } from "./pages/AgendaPage";
 import { MiAgendaTecnicoPage } from "./pages/MiAgendaTecnicoPage";
@@ -28,7 +26,6 @@ import { ClientesPage } from "./pages/ClientesPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
-import { ModulePage } from "./pages/ModulePage";
 import { OrdenesPage } from "./pages/OrdenesPage";
 import OrdenImprimirPage from "./pages/OrdenImprimirPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
@@ -304,25 +301,23 @@ export const routes: RouteObject[] = [
         element: <SystemStatusPage />,
       },
 
-      ...modules
-        .filter(
-          (module) =>
-            ![
-              "/usuarios",
-              "/clientes",
-              "/empleados",
-              "/servicios",
-              "/ordenes",
-              "/agenda",
-              "/reportes",
-            ].includes(module.path)
-        )
-        .map((module) => ({
-          path: module.path.slice(1),
-          element: (
-            <ModulePage module={module} />
-          ),
-        })),
+      // Rutas heredadas redirigidas a los módulos reales (sin pantallas «próximamente»).
+      {
+        path: "tecnicos",
+        loader: () => redirect("/empleados"),
+      },
+      {
+        path: "cuentas-por-cobrar",
+        loader: () => redirect("/facturacion"),
+      },
+      {
+        path: "administracion",
+        loader: () => redirect("/estado"),
+      },
+      {
+        path: "*",
+        loader: () => redirect("/"),
+      },
     ],
   },
 ];

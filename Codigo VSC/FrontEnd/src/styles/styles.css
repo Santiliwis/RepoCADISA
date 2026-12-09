@@ -2725,3 +2725,55 @@ input[readonly] {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Menú de tres puntos (⋮) para filas con más de 3 acciones */
+.menu-acciones {
+  position: relative;
+  display: inline-flex;
+}
+
+.menu-acciones-boton {
+  min-width: 36px;
+  padding: 6px 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.menu-acciones-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgb(20 30 40 / .16);
+}
+
+.menu-acciones-item {
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-acciones-item:hover:not(:disabled),
+.menu-acciones-item:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+.menu-acciones-item:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}

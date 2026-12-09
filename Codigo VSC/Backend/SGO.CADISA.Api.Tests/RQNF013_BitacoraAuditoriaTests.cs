@@ -37,7 +37,9 @@ public sealed class RQNF013BitacoraAuditoriaTests : IClassFixture<CadisaApiFacto
     [InlineData("TecnicoAsignado", "Órdenes", "Orden")]
     [InlineData("TecnicoReasignado", "Órdenes", "Orden")]
     [InlineData("EstadoOrdenCambiado", "Órdenes", "Orden")]
+    [InlineData("ObservacionOrdenRegistrada", "Órdenes", "Orden")]
     [InlineData("OrdenExportada", "Órdenes", "Orden")]
+    [InlineData("ReporteExportado", "Administración", "Reporte")]
     [InlineData("FacturaGenerada", "Facturación y pagos", "Factura")]
     [InlineData("PagoRegistrado", "Facturación y pagos", "Pago")]
     [InlineData("ImportacionClientes", "Administración", "Cliente")]
@@ -66,6 +68,20 @@ public sealed class RQNF013BitacoraAuditoriaTests : IClassFixture<CadisaApiFacto
         string entidadEsperada)
     {
         Assert.Equal(entidadEsperada, ReglasBitacoraAuditoria.ResolverEntidad(evento, detalle));
+    }
+
+    [Theory]
+    [InlineData("RegistroDesactivado", "Tipo=Cliente;Id=9;Motivo=Inactivo", "Clientes")]
+    [InlineData("RegistroReactivado", "Tipo=Cliente;Id=9", "Clientes")]
+    [InlineData("RegistroDesactivado", "Tipo=Usuario;Id=4;Motivo=Fin de contrato", "Acceso y seguridad")]
+    [InlineData("RegistroDesactivado", "Tipo=Tecnico;Id=2;Motivo=Incapacidad", "Administración")]
+    [InlineData("ClienteRegistrado", "ClienteID=5", "Clientes")]
+    public void ResuelveCategoriaEspecificaParaDesactivacionYReactivacion(
+        string evento,
+        string detalle,
+        string categoriaEsperada)
+    {
+        Assert.Equal(categoriaEsperada, ReglasBitacoraAuditoria.ResolverCategoria(evento, detalle));
     }
 
     [Fact]
