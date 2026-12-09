@@ -30,7 +30,7 @@ RUN dotnet publish Backend/SGO.CADISA.Api/SGO.CADISA.Api.csproj -c Release -o /a
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 ADD https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb /tmp/google-chrome.deb
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends /tmp/google-chrome.deb fonts-dejavu-core fonts-liberation \
+    && apt-get install -y --no-install-recommends /tmp/google-chrome.deb fonts-dejavu-core fonts-liberation tzdata \
     && rm -rf /var/lib/apt/lists/* /tmp/google-chrome.deb \
     && google-chrome --version
 WORKDIR /app

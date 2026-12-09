@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import {
   redirect,
   type LoaderFunctionArgs,
@@ -16,23 +17,14 @@ import { AppLoading } from "./components/AppLoading";
 
 import { normalizarRol, puedeFacturar } from "./utils/roles";
 
-import FacturacionPanel from "./components/FacturacionPanel";
-
 import { ActivatePage } from "./pages/ActivatePage";
-import { AgendaPage } from "./pages/AgendaPage";
-import { MiAgendaTecnicoPage } from "./pages/MiAgendaTecnicoPage";
-import { MiOrdenTecnicoDetallePage } from "./pages/MiOrdenTecnicoDetallePage";
-import { ClientesPage } from "./pages/ClientesPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ErrorPage } from "./pages/ErrorPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
-import { OrdenesPage } from "./pages/OrdenesPage";
-import OrdenImprimirPage from "./pages/OrdenImprimirPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
-import { ServiciosPage } from "./pages/ServiciosPage";
 import { SystemStatusPage } from "./pages/SystemStatusPage";
 import { UsersPage } from "./pages/UsersPage";
-import { ReportesPage } from "./pages/ReportesPage"; // <-- IMPORT NUEVO
 
 import EmpleadosPanel from "./components/EmpleadosPanel";
 
@@ -40,6 +32,34 @@ import {
   CambiarContrasenaPage,
   Usuario,
 } from "./pages/Usuario";
+
+const AgendaPage = lazy(() =>
+  import("./pages/AgendaPage").then((m) => ({ default: m.AgendaPage }))
+);
+const ClientesPage = lazy(() =>
+  import("./pages/ClientesPage").then((m) => ({ default: m.ClientesPage }))
+);
+const FacturacionPanel = lazy(() => import("./components/FacturacionPanel"));
+const MiAgendaTecnicoPage = lazy(() =>
+  import("./pages/MiAgendaTecnicoPage").then((m) => ({ default: m.MiAgendaTecnicoPage }))
+);
+const MiOrdenTecnicoDetallePage = lazy(() =>
+  import("./pages/MiOrdenTecnicoDetallePage").then((m) => ({ default: m.MiOrdenTecnicoDetallePage }))
+);
+const OrdenImprimirPage = lazy(() => import("./pages/OrdenImprimirPage"));
+const OrdenesPage = lazy(() =>
+  import("./pages/OrdenesPage").then((m) => ({ default: m.OrdenesPage }))
+);
+const ReportesPage = lazy(() =>
+  import("./pages/ReportesPage").then((m) => ({ default: m.ReportesPage }))
+);
+const ServiciosPage = lazy(() =>
+  import("./pages/ServiciosPage").then((m) => ({ default: m.ServiciosPage }))
+);
+
+function conCarga(vista: ReactNode) {
+  return <Suspense fallback={<AppLoading />}>{vista}</Suspense>;
+}
 
 import type {
   SystemStatusResult,
@@ -204,13 +224,15 @@ export const routes: RouteObject[] = [
   {
     path: "/ordenes/:id/imprimir",
     loader: requireAdmin,
-    element: <OrdenImprimirPage />,
+    element: conCarga(<OrdenImprimirPage />),
+    errorElement: <ErrorPage />,
   },
 
   {
     id: "app",
     loader: requireSession,
     element: <AppLayout />,
+    errorElement: <ErrorPage />,
     HydrateFallback: AppLoading,
 
     children: [
@@ -241,7 +263,7 @@ export const routes: RouteObject[] = [
       {
         path: "clientes",
         loader: requireClientAccess,
-        element: <ClientesPage />,
+        element: conCarga(<ClientesPage />),
       },
 
       {
@@ -253,46 +275,43 @@ export const routes: RouteObject[] = [
       {
         path: "servicios",
         loader: requireServiceAccess,
-        element: <ServiciosPage />,
+        element: conCarga(<ServiciosPage />),
       },
 
       {
         path: "ordenes",
         loader: requireOrderAccess,
-        element: <OrdenesPage />,
+        element: conCarga(<OrdenesPage />),
       },
 
       {
         path: "facturacion",
         loader: requireBillingAccess,
-        element: <FacturacionPanel />,
+        element: conCarga(<FacturacionPanel />),
       },
 
-      // RUTA NUEVA PARA REPORTES
       {
         path: "reportes",
         loader: requireReportsAccess,
-        element: <ReportesPage />,
+        element: conCarga(<ReportesPage />),
       },
 
       {
         path: "agenda",
         loader: requireOperationsAccess,
-        element: <AgendaPage />,
+        element: conCarga(<AgendaPage />),
       },
 
-      // SPRINT 3: Agenda exclusiva del técnico.
       {
         path: "mi-agenda",
         loader: requireTechnicianAccess,
-        element: <MiAgendaTecnicoPage />,
+        element: conCarga(<MiAgendaTecnicoPage />),
       },
 
-      // SPRINT 3: Detalle móvil de una orden.
       {
         path: "mi-agenda/:id",
         loader: requireTechnicianAccess,
-        element: <MiOrdenTecnicoDetallePage />,
+        element: conCarga(<MiOrdenTecnicoDetallePage />),
       },
 
       {

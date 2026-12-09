@@ -256,28 +256,9 @@ export function ReportesPage() {
         descripcion="Consulte los indicadores operativos y financieros del período seleccionado."
       />
 
-      <section
-        className="data-list"
-        style={{
-          padding: "24px",
-          marginBottom: "24px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            gap: "20px",
-            alignItems: "flex-end",
-            flexWrap: "wrap",
-          }}
-        >
-          <div
-            className="form-field"
-            style={{
-              margin: 0,
-              minWidth: "180px",
-            }}
-          >
+      <section className="data-list reportes-filtros-panel">
+        <div className="reportes-filtros-fila">
+          <div className="form-field reportes-campo-tipo">
             <label htmlFor="tipo-reporte">
               Tipo de reporte
             </label>
@@ -299,10 +280,7 @@ export function ReportesPage() {
             </select>
           </div>
 
-          <div
-            className="form-field"
-            style={{ margin: 0 }}
-          >
+          <div className="form-field reportes-campo-fecha">
             <label htmlFor="fecha-desde">
               Desde
             </label>
@@ -317,10 +295,7 @@ export function ReportesPage() {
             />
           </div>
 
-          <div
-            className="form-field"
-            style={{ margin: 0 }}
-          >
+          <div className="form-field reportes-campo-fecha">
             <label htmlFor="fecha-hasta">
               Hasta
             </label>
@@ -337,10 +312,9 @@ export function ReportesPage() {
 
           <button
             type="button"
-            className="primary-button"
+            className="primary-button reportes-boton-generar"
             onClick={generarReporte}
             disabled={cargando}
-            style={{ height: "42px" }}
           >
             {cargando
               ? "Generando..."
@@ -350,9 +324,8 @@ export function ReportesPage() {
 
         {errorValidacion && (
           <div
-            className="inline-error separado"
+            className="inline-error separado reportes-alerta"
             role="alert"
-            style={{ marginTop: "20px" }}
           >
             {errorValidacion}
           </div>
@@ -360,9 +333,8 @@ export function ReportesPage() {
 
         {errorServidor && (
           <div
-            className="inline-error separado"
+            className="inline-error separado reportes-alerta"
             role="alert"
-            style={{ marginTop: "20px" }}
           >
             {errorServidor}
           </div>
@@ -373,20 +345,10 @@ export function ReportesPage() {
 
       {datos && (
         <section className="data-list">
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: "12px",
-              flexWrap: "wrap",
-              marginBottom: "16px",
-            }}
-          >
+          <div className="reportes-encabezado">
             <p
-              className="list-summary"
+              className="list-summary sin-margen"
               role="status"
-              style={{ margin: 0 }}
             >
               <strong>
                 Filtros aplicados:
@@ -407,13 +369,7 @@ export function ReportesPage() {
 
             {/* BOTONES RM-09-02 */}
 
-            <div
-              style={{
-                display: "flex",
-                gap: "10px",
-                flexWrap: "wrap",
-              }}
-            >
+            <div className="reportes-exportar">
               <button
                 type="button"
                 className="secondary-button"
@@ -453,56 +409,18 @@ export function ReportesPage() {
               </p>
             </div>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fill, minmax(280px, 1fr))",
-                gap: "20px",
-                paddingBottom: "24px",
-              }}
-            >
+            <div className="reportes-grid">
               {datos.indicadores.map((ind) => (
                 <div
                   key={ind.codigo}
-                  className="data-list-table"
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent:
-                      "space-between",
-                    border:
-                      "1px solid #e5e5e5",
-                    borderRadius: "8px",
-                    background: "#fff",
-                  }}
+                  className="data-list-table reportes-tarjeta"
                 >
                   <div>
-                    <h4
-                      style={{
-                        margin:
-                          "0 0 16px 0",
-                        color: "#444",
-                        fontSize: "13px",
-                        textTransform:
-                          "uppercase",
-                        letterSpacing:
-                          "0.5px",
-                      }}
-                    >
+                    <h4 className="reportes-tarjeta-titulo">
                       {ind.nombre}
                     </h4>
 
-                    <p
-                      style={{
-                        fontSize: "32px",
-                        fontWeight: "bold",
-                        margin:
-                          "0 0 24px 0",
-                        color: "#2e7d32",
-                      }}
-                    >
+                    <p className="reportes-tarjeta-valor">
                       {ind.codigo.startsWith("fin.")
                         ? formatearColones(ind.valor)
                         : ind.valor}
@@ -511,13 +429,12 @@ export function ReportesPage() {
 
                   <button
                     type="button"
-                    className="secondary-button"
+                    className="secondary-button reportes-boton-desglose"
                     onClick={() =>
                       void abrirDesglose(
                         ind.codigo
                       )
                     }
-                    style={{ width: "100%" }}
                   >
                     Ver Desglose
                   </button>
@@ -538,21 +455,17 @@ export function ReportesPage() {
           }
         >
           <div
-            className="modal-panel"
+            className="modal-panel reportes-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-desglose"
             onClick={(e) =>
               e.stopPropagation()
             }
-            style={{
-              maxWidth: "800px",
-              width: "100%",
-            }}
           >
             <h3
               id="titulo-desglose"
-              style={{ marginTop: 0 }}
+              className="reportes-modal-titulo"
             >
               Detalle del Indicador
             </h3>
@@ -564,12 +477,7 @@ export function ReportesPage() {
             ) : (
               desglose && (
                 <>
-                  <div
-                    className="order-detail-facts estado-cuenta-resumen"
-                    style={{
-                      marginBottom: "20px",
-                    }}
-                  >
+                  <div className="order-detail-facts estado-cuenta-resumen reportes-modal-resumen">
                     <div>
                       <span>
                         Total de Registros
@@ -597,13 +505,7 @@ export function ReportesPage() {
                     </div>
                   </div>
 
-                  <div
-                    className="data-list-scroll"
-                    style={{
-                      maxHeight: "400px",
-                      overflowY: "auto",
-                    }}
-                  >
+                  <div className="data-list-scroll reportes-modal-tabla">
                     <table className="data-list-table">
                       <thead>
                         <tr>
@@ -645,15 +547,7 @@ export function ReportesPage() {
                     </table>
                   </div>
 
-                  <div
-                    className="modal-acciones"
-                    style={{
-                      marginTop: "20px",
-                      display: "flex",
-                      justifyContent:
-                        "flex-end",
-                    }}
-                  >
+                  <div className="modal-acciones">
                     <button
                       type="button"
                       className="primary-button"

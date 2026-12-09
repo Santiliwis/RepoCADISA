@@ -53,7 +53,7 @@ Se aplican en la API (políticas de `CadisaPolicies.cs`), no solo ocultando opci
 | Usuarios y roles | Todo | — | — | — | — |
 | Bitácora y estado del sistema | Ver | — | — | — | — |
 
-El rol Gerente existe pero todavía no tiene pantallas; no ve datos personales.
+El rol Gerente accede exclusivamente al módulo de **Reportes** (`/reportes`, política `ReportsManagement`), donde consulta indicadores agregados y desgloses operativos/financieros con el nombre del cliente, sin acceso a expedientes completos, contacto personal, teléfonos, correos ni administración de usuarios.
 
 Hoy las observaciones y fotografías solo las consulta el técnico de la orden (rutas con la política `TechnicianOnly`). Si Operaciones necesita revisarlas, debe agregarse una ruta de lectura con su política; queda como pendiente.
 

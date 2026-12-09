@@ -4,7 +4,9 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SGO.CADISA.Api;
@@ -65,6 +67,39 @@ builder.Services.AddScoped<IUsuarioLN, ComprobarUsuario>();
 builder.Services.AddScoped<CambiarContraseña>();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Persistencia de claves de Data Protection en contenedor Linux (Azure App Service /home)
+// para que las sesiones y tokens CSRF sobrevivan a reinicios del servicio.
+var rutaClaves = builder.Configuration["DataProtection:KeysPath"];
+if (string.IsNullOrWhiteSpace(rutaClaves)
+    && Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+    && Directory.Exists("/home"))
+{
+    rutaClaves = "/home/sgo-cadisa-keys";
+}
+
+if (!string.IsNullOrWhiteSpace(rutaClaves))
+{
+    Directory.CreateDirectory(rutaClaves);
+    builder.Services.AddDataProtection()
+        .SetApplicationName("SGO-CADISA")
+        .PersistKeysToFileSystem(new DirectoryInfo(rutaClaves));
+}
+
+// Reenvío de encabezados detrás del proxy inverso de Azure App Service
+// para que HTTPS, cookies seguras, bitácora y rate limiting usen la IP y protocolo reales.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 2;
+
+    if (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true")
+    {
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
+});
 
 builder.Services.AddAntiforgery(options =>
 {
@@ -215,8 +250,40 @@ var registrarErrorAuditoria = LoggerMessage.Define<string>(
     new EventId(902, "ErrorAuditoriaExportacion"),
     "No se pudo auditar la exportación denegada en {Ruta}");
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseMiddleware<ErrorHandlingMiddleware>();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+// Cabeceras defensivas HTTP en todas las respuestas.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+    if (!app.Environment.IsDevelopment())
+    {
+        context.Response.Headers["Content-Security-Policy"] =
+            "default-src 'self'; " +
+            "script-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data: blob:; " +
+            "font-src 'self' data:; " +
+            "connect-src 'self'; " +
+            "frame-ancestors 'none'; " +
+            "base-uri 'self'; " +
+            "form-action 'self'";
+    }
+
+    await next();
+});
+
 app.UseHttpsRedirection();
 
 // Despliegue: la API sirve también el frontend compilado (wwwroot), así la interfaz y /api

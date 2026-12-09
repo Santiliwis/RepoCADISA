@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from "react";
-import Swal from "sweetalert2";
 
 import {
   actualizarOrdenServicio,
@@ -317,25 +316,11 @@ if (formulario && orden) {
       setFormulario((actual) => actual
         ? { ...actual, motivoReprogramacion: "" }
         : actual);
-      setMensajeExito(respuesta.mensaje);
+      setMensajeExito(respuesta.mensaje || "Orden actualizada correctamente.");
       setCambiosRegistrados(respuesta.cambios.map((cambio) =>
         `${cambio.campo}: ${cambio.valorAnterior} → ${cambio.valorNuevo}`
       ));
-      await Swal.fire({
-        icon: "success",
-        title: "Guardado correctamente",
-        confirmButtonText: "Aceptar",
-      });
-      onVolver?.();
     } catch (error) {
-      void Swal.fire({
-        icon: "error",
-        title: "No se pudo cambiar",
-        text: error instanceof Error
-          ? error.message
-          : "No fue posible actualizar la orden de servicio.",
-        confirmButtonText: "Aceptar",
-      });
       if (error instanceof OrdenValidationError) {
         const erroresBackend: Record<string, string> = {};
         Object.entries(error.errores).forEach(([campo, mensajes]) => {
@@ -613,6 +598,16 @@ if (formulario && orden) {
                     >
                       {guardando ? "Guardando cambios..." : "Guardar cambios"}
                     </button>
+                    {onVolver && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={onVolver}
+                        disabled={guardando}
+                      >
+                        Volver al listado
+                      </button>
+                    )}
                   </div>
                 </form>
               </>

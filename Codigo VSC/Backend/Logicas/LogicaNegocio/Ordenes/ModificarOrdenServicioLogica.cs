@@ -28,7 +28,7 @@ public sealed class ModificarOrdenServicioLogica(
         {
             errores["fechaServicio"] = ["Indique la fecha del servicio."];
         }
-        else if (request.FechaServicio.Date < DateTime.Today)
+        else if (request.FechaServicio.Date < RelojCostaRica.Hoy())
         {
             errores["fechaServicio"] = ["La fecha no puede ser anterior a hoy."];
         }

@@ -45,7 +45,7 @@ public sealed class CrearOrdenServicioLogica(
                 "Debe indicar la fecha del servicio."
             ];
         }
-        else if (request.FechaServicio.Date < DateTime.Today)
+        else if (request.FechaServicio.Date < RelojCostaRica.Hoy())
         {
             errores["fechaServicio"] =
             [
