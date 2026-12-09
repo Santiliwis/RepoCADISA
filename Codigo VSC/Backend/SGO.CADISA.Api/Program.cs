@@ -68,11 +68,11 @@ builder.Services.AddScoped<CambiarContraseña>();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Persistencia de claves de Data Protection en contenedor Linux (Azure App Service /home)
-// para que las sesiones y tokens CSRF sobrevivan a reinicios del servicio.
+// Persistencia de claves de Data Protection en Azure App Service Linux (/home)
+// o mediante DataProtection:KeysPath, con respaldo seguro si la ruta no es escribible.
 var rutaClaves = builder.Configuration["DataProtection:KeysPath"];
 if (string.IsNullOrWhiteSpace(rutaClaves)
-    && Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+    && !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"))
     && Directory.Exists("/home"))
 {
     rutaClaves = "/home/sgo-cadisa-keys";
@@ -80,10 +80,21 @@ if (string.IsNullOrWhiteSpace(rutaClaves)
 
 if (!string.IsNullOrWhiteSpace(rutaClaves))
 {
-    Directory.CreateDirectory(rutaClaves);
-    builder.Services.AddDataProtection()
-        .SetApplicationName("SGO-CADISA")
-        .PersistKeysToFileSystem(new DirectoryInfo(rutaClaves));
+    try
+    {
+        Directory.CreateDirectory(rutaClaves);
+        builder.Services.AddDataProtection()
+            .SetApplicationName("SGO-CADISA")
+            .PersistKeysToFileSystem(new DirectoryInfo(rutaClaves));
+    }
+    catch (UnauthorizedAccessException)
+    {
+        // En contenedores de prueba donde /home pertenece a root, usar el almacenamiento por defecto.
+    }
+    catch (IOException)
+    {
+        // Respaldo seguro si la carpeta de claves no está disponible al arrancar.
+    }
 }
 
 // Reenvío de encabezados detrás del proxy inverso de Azure App Service
