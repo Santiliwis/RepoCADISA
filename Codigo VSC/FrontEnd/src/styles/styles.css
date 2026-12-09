@@ -1670,6 +1670,10 @@ input[readonly] {
     .data-list-table .data-list-actions > button {
       flex: 1 1 auto;
     }
+
+    .data-list-table .data-list-actions > * + * {
+      margin-left: 0;
+    }
 }
 
 .status-pill {
@@ -1704,10 +1708,12 @@ input[readonly] {
   .estado-otro { border-color: var(--line); color: var(--muted); background: #f6f8f6; }
 
 .data-list-actions {
-  display: flex;
-  gap: 7px;
   white-space: nowrap;
 }
+
+  .data-list-actions > * + * {
+    margin-left: 7px;
+  }
 
   .data-list-actions .secondary-button {
     min-height: 36px;

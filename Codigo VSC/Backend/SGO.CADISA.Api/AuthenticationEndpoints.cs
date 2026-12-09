@@ -49,7 +49,9 @@ public static class AuthenticationEndpoints
         var users = endpoints.MapGroup("/api/users").WithTags("Usuarios")
             .RequireAuthorization(CadisaPolicies.AdministratorOnly);
         users.MapGet("", ListUsersAsync);
+        users.MapGet("/{id:int}", GetUserDetailAsync);
         users.MapPost("", CreateUserAsync);
+        users.MapPut("/{id:int}", UpdateUserAsync);
         users.MapPut("/{id:int}/role", AssignRoleAsync);
         users.MapPost("/{id:int}/activation", RenewActivationAsync);
         return endpoints;
@@ -353,6 +355,185 @@ public static class AuthenticationEndpoints
             .Select(u => new UserSummary(u.Id, u.Name, u.Email, u.Role.Name, u.State.NombreEstado))
             .ToListAsync(cancellationToken);
         return Results.Ok(users);
+    }
+
+    private static async Task<Persona?> BuscarPersonaDeUsuarioAsync(
+        CadisaDbContext db, SecurityUser user, bool soloLectura, CancellationToken ct)
+    {
+        if (user.EmployeeId.HasValue)
+        {
+            var cedulaEmpleado = await db.Empleados.AsNoTracking()
+                .Where(e => e.EmpleadoId == user.EmployeeId.Value)
+                .Select(e => e.Cedula)
+                .FirstOrDefaultAsync(ct);
+
+            if (!string.IsNullOrWhiteSpace(cedulaEmpleado))
+            {
+                var consulta = soloLectura ? db.Personas.AsNoTracking() : db.Personas.AsQueryable();
+                return await consulta.FirstOrDefaultAsync(p => p.Cedula == cedulaEmpleado, ct);
+            }
+        }
+
+        var cedulasPorCorreo = await (
+                from p in db.Personas.AsNoTracking()
+                join c in db.Correos.AsNoTracking() on p.CorreoID equals (int?)c.CorreoId
+                where c.Email == user.Email
+                select p.Cedula)
+            .Take(2)
+            .ToListAsync(ct);
+
+        if (cedulasPorCorreo.Count == 1)
+        {
+            var consulta = soloLectura ? db.Personas.AsNoTracking() : db.Personas.AsQueryable();
+            return await consulta.FirstOrDefaultAsync(p => p.Cedula == cedulasPorCorreo[0], ct);
+        }
+
+        return null;
+    }
+
+    private static (string Nombre, string Apellido1, string Apellido2) SepararNombreCompleto(string fullName)
+    {
+        var partes = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return partes.Length switch
+        {
+            0 => (string.Empty, string.Empty, string.Empty),
+            1 => (partes[0], string.Empty, string.Empty),
+            2 => (partes[0], partes[1], string.Empty),
+            _ => (string.Join(' ', partes[..^2]), partes[^2], partes[^1])
+        };
+    }
+
+    private static async Task<IResult> GetUserDetailAsync(
+        int id, CadisaDbContext db, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.AsNoTracking().Include(u => u.Role).Include(u => u.State)
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null) return Results.NotFound();
+
+        var persona = await BuscarPersonaDeUsuarioAsync(db, user, soloLectura: true, cancellationToken);
+        var (nombre, apellido1, apellido2) = persona is not null
+            ? (persona.Nombre, persona.Apellido1, persona.Apellido2)
+            : SepararNombreCompleto(user.Name);
+
+        return Results.Ok(new UserDetail(
+            user.Id,
+            user.Name,
+            user.Email,
+            user.Role.Name,
+            user.State.NombreEstado,
+            persona?.Cedula ?? string.Empty,
+            nombre,
+            apellido1,
+            apellido2,
+            persona is not null));
+    }
+
+    private static async Task<IResult> UpdateUserAsync(
+        int id, UpdateUserRequest request, HttpContext http, IAntiforgery antiforgery,
+        CadisaDbContext db, ClaimsPrincipal principal, CancellationToken cancellationToken)
+    {
+        if (!await antiforgery.IsRequestValidAsync(http)) return Results.BadRequest();
+
+        var cedula = request.Cedula?.Trim() ?? string.Empty;
+        var nombre = request.Nombre?.Trim() ?? string.Empty;
+        var apellido1 = request.Apellido1?.Trim() ?? string.Empty;
+        var apellido2 = request.Apellido2?.Trim() ?? string.Empty;
+        var email = request.Email?.Trim() ?? string.Empty;
+        var fullName = string.Join(' ', new[] { nombre, apellido1, apellido2 }.Where(p => !string.IsNullOrWhiteSpace(p)));
+
+        var errores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (cedula.Length > 30) errores["cedula"] = "La cédula no puede superar 30 caracteres.";
+        if (string.IsNullOrWhiteSpace(nombre) || nombre.Length > 100) errores["nombre"] = "Ingrese un nombre válido.";
+        if (string.IsNullOrWhiteSpace(apellido1) || apellido1.Length > 100) errores["apellido1"] = "Ingrese el primer apellido.";
+        if (apellido2.Length > 100) errores["apellido2"] = "El segundo apellido no puede superar 100 caracteres.";
+        if (!ValidacionesUsuario.EsNombreValido(fullName)) errores["nombre"] = "El nombre completo excede la longitud permitida.";
+        if (!ValidacionesUsuario.EsCorreoValido(email)) errores["email"] = "Ingrese un correo válido.";
+        if (!ValidacionesUsuario.EsRolValido(request.Role, AllowedRoles)) errores["role"] = "Seleccione un rol válido.";
+        if (errores.Count > 0) return Results.BadRequest(new { mensaje = "Revise los datos.", errores });
+
+        var user = await db.Users.Include(u => u.Role).Include(u => u.State)
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null) return Results.NotFound();
+
+        var normalizedEmail = email.ToUpperInvariant();
+        if (await db.Users.AnyAsync(u => u.Id != id && u.NormalizedEmail == normalizedEmail, cancellationToken))
+            return Results.Conflict(new { mensaje = "Ese correo ya está registrado en otra cuenta." });
+
+        var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken);
+        if (role is null) return Results.BadRequest(new { mensaje = "Rol inválido." });
+
+        var activeId = await StateIdAsync(db, "Activo", cancellationToken);
+        if (user.RoleId != role.Id &&
+            user.Role.Name == CadisaRoles.Administrador &&
+            role.Name != CadisaRoles.Administrador &&
+            !await db.Users.AnyAsync(u => u.Id != id && u.Role.Name == CadisaRoles.Administrador &&
+                u.StateId == activeId, cancellationToken))
+        {
+            return Results.Conflict(new { mensaje = "Debe quedar al menos un administrador activo." });
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var persona = await BuscarPersonaDeUsuarioAsync(db, user, soloLectura: false, cancellationToken);
+            if (persona is not null)
+            {
+                persona.Nombre = nombre;
+                persona.Apellido1 = apellido1;
+                persona.Apellido2 = apellido2;
+
+                var correo = await db.Correos.FirstOrDefaultAsync(c => c.Email == email, cancellationToken);
+                if (correo is null)
+                {
+                    correo = new Correo { Email = email, TipoCorreo = "Personal" };
+                    db.Correos.Add(correo);
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                persona.CorreoID = correo.CorreoId;
+            }
+            else if (!string.IsNullOrWhiteSpace(cedula))
+            {
+                persona = await AsegurarPersonaAsync(db, cedula, nombre, apellido1, apellido2, email, cancellationToken);
+            }
+
+            if (role.Name == CadisaRoles.Tecnico && user.EmployeeId is null)
+            {
+                if (persona is null)
+                    throw new InvalidOperationException("Ingrese la cédula para vincular al usuario como técnico.");
+
+                var estadoEmpleado = await ObtenerEstadoEmpleadoActivoAsync(db, cancellationToken)
+                    ?? throw new InvalidOperationException("Falta configurar un estado Activo único de empleados.");
+                var employeeId = await AsegurarEmpleadoAsync(db, persona.Cedula, estadoEmpleado, cancellationToken);
+                if (await db.Users.AnyAsync(u => u.Id != id && u.EmployeeId == employeeId, cancellationToken))
+                    throw new InvalidOperationException("El empleado ya está vinculado a otro usuario.");
+                user.EmployeeId = employeeId;
+            }
+
+            user.Name = fullName;
+            user.Email = email;
+            user.RoleId = role.Id;
+
+            db.SecurityAudits.Add(new SecurityAudit
+            {
+                UserId = user.Id,
+                ActorUserId = int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!, CultureInfo.InvariantCulture),
+                Event = "UsuarioActualizado",
+                Detail = $"Entidad=Usuario;Correo={email};Rol={role.Name}"
+            });
+
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Results.Conflict(new { mensaje = ex.Message });
+        }
+        catch (DbUpdateException)
+        {
+            return Results.Conflict(new { mensaje = "No se pudo actualizar el usuario; verifique los datos y relaciones." });
+        }
+
+        return Results.Ok(new UserSummary(user.Id, user.Name, user.Email, role.Name, user.State.NombreEstado));
     }
 
     // Reutiliza las entidades Persona, Correo y Empleado existentes.
@@ -716,7 +897,9 @@ public sealed record ActivateRequest(string? Token, string? Password);
 public sealed record ForgotPasswordRequest(string? Email);
 public sealed record ResetPasswordRequest(string? Token, string? Password);
 public sealed record CreateUserRequest(string? Cedula, string? Nombre, string? Apellido1, string? Apellido2, string? Email, string? Role);
+public sealed record UpdateUserRequest(string? Cedula, string? Nombre, string? Apellido1, string? Apellido2, string? Email, string? Role);
 public sealed record AssignRoleRequest(string? Role);
 public sealed record UserSummary(int Id, string Name, string Email, string Role, string Status);
+public sealed record UserDetail(int Id, string Name, string Email, string Role, string Status, string Cedula, string Nombre, string Apellido1, string Apellido2, bool TienePersona);
 
 

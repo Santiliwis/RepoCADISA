@@ -90,6 +90,7 @@ public static class ReglasBitacoraAuditoria
                 or "ResetContrasenaExitoso"
                 or "ResetContrasenaFracaso"
                 or "ContrasenaCambiada"
+                or "UsuarioActualizado"
                 or "RolCambiado" =>
                 ("Acceso y seguridad", "Usuario"),
 
@@ -132,6 +133,9 @@ public static class ReglasBitacoraAuditoria
 
             "RegistroDesactivado" or "RegistroReactivado" =>
                 ("Administración", "Registro"),
+
+            "EmpleadoActualizado" =>
+                ("Administración", "Empleado"),
 
             _ => ("Administración", "Sistema"),
         };

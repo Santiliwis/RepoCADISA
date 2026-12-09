@@ -15,6 +15,8 @@ public sealed class EmpleadoDto
 
     public string? Correo { get; set; }
 
+    public decimal? Salario { get; set; }
+
     public int EstadoId { get; set; }
 
     public string? EstadoNombre { get; set; }

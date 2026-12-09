@@ -81,6 +81,7 @@ public sealed class EmpleadoAD(CadisaDbContext dbContext) : IEmpleadoAD
                 Apellido1 = persona.Apellido1,
                 Apellido2 = persona.Apellido2,
                 Correo = correo != null ? correo.Email : null,
+                Salario = empleado.Salario,
                 EstadoId = empleado.EstadoId,
                 EstadoNombre = estado != null
                     ? estado.NombreEstado

@@ -9,8 +9,12 @@ import {
 import {
   assignRole,
   createUser,
+  getUserDetail,
   renewActivation,
+  updateUser,
+  type ActualizarUsuario,
   type Session,
+  type UserDetail,
   type UserSummary,
   type RegistrarUsuario,
 } from "../api/authApi";
@@ -46,7 +50,9 @@ export function UsersPage() {
   const [cambioEstado, setCambioEstado] = useState<UserSummary | null>(null);
   const session = useRouteLoaderData("app") as Session | undefined;
   const [copiado, setCopiado] = useState(false);
-  const [modo, setModo] = useState<"listado" | "registrar">("listado");
+  const [modo, setModo] = useState<"listado" | "registrar" | "editar">("listado");
+  const [usuarioEditando, setUsuarioEditando] = useState<UserDetail | null>(null);
+  const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [filtros, setFiltros] = useState<FiltrosUsuarios>(filtrosVacios);
 
   const [activationCode, setActivationCode] =
@@ -207,16 +213,107 @@ export function UsersPage() {
     }
   }
 
+  async function abrirEdicion(id: number) {
+    setError("");
+    setAviso("");
+    setErroresCampos({});
+    setCargandoDetalle(true);
+    try {
+      const detalle = await getUserDetail(id);
+      setUsuarioEditando(detalle);
+      setModo("editar");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "No se pudieron cargar los datos del usuario."
+      );
+    } finally {
+      setCargandoDetalle(false);
+    }
+  }
+
+  async function guardarEdicion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!usuarioEditando) return;
+
+    const form = new FormData(event.currentTarget);
+    const datos: ActualizarUsuario = {
+      cedula: usuarioEditando.tienePersona
+        ? usuarioEditando.cedula
+        : String(form.get("cedula") ?? "").trim(),
+      nombre: String(form.get("nombre") ?? "").trim(),
+      apellido1: String(form.get("apellido1") ?? "").trim(),
+      apellido2: String(form.get("apellido2") ?? "").trim(),
+      email: String(form.get("email") ?? "").trim(),
+      role: String(form.get("role") ?? "").trim(),
+    };
+
+    const errores: Record<string, string> = {};
+    if (datos.cedula.length > 30) {
+      errores.cedula = "La cédula no puede superar 30 caracteres.";
+    }
+    if (!datos.nombre) {
+      errores.nombre = "Ingrese el nombre.";
+    }
+    if (!datos.apellido1) {
+      errores.apellido1 = "Ingrese el primer apellido.";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.email)) {
+      errores.email = "Ingrese un correo válido.";
+    }
+    if (!roles.includes(datos.role)) {
+      errores.role = "Seleccione un rol válido.";
+    }
+
+    if (Object.keys(errores).length > 0) {
+      setErroresCampos(errores);
+      setError("Revise los datos ingresados.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setAviso("");
+    setErroresCampos({});
+
+    try {
+      await updateUser(usuarioEditando.id, datos);
+      setAviso("Usuario actualizado correctamente.");
+      setUsuarioEditando(null);
+      setModo("listado");
+      revalidator.revalidate();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "No se pudo actualizar el usuario."
+      );
+      if (cause instanceof Error && "errores" in cause) {
+        const validacion = cause as Error & { errores?: Record<string, string> };
+        setErroresCampos(validacion.errores ?? {});
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function Campo({
     nombre,
     etiqueta,
     tipo = "text",
     maxLength = 100,
+    defaultValue,
+    required = true,
+    readOnly = false,
   }: {
     nombre: string;
     etiqueta: string;
     tipo?: string;
     maxLength?: number;
+    defaultValue?: string;
+    required?: boolean;
+    readOnly?: boolean;
   }) {
     return (
       <div className="form-field">
@@ -227,7 +324,9 @@ export function UsersPage() {
           name={nombre}
           type={tipo}
           maxLength={maxLength}
-          required
+          defaultValue={defaultValue}
+          required={required}
+          readOnly={readOnly}
         />
 
         {erroresCampos[nombre] && (
@@ -255,11 +354,41 @@ export function UsersPage() {
       <PageHeading
         etiqueta="ADMINISTRACIÓN"
         titulo="Usuarios"
-        descripcion="Consulte las cuentas, cambie su rol y registre usuarios nuevos."
-        volver={modo === "registrar" ? { titulo: "Registrar usuario", onVolver: () => setModo("listado") } : undefined}
+        descripcion="Consulte las cuentas, edite sus datos, cambie su rol y registre usuarios nuevos."
+        volver={
+          modo === "registrar"
+            ? {
+                titulo: "Registrar usuario",
+                onVolver: () => {
+                  setError("");
+                  setErroresCampos({});
+                  setModo("listado");
+                },
+              }
+            : modo === "editar"
+              ? {
+                  titulo: "Editar usuario",
+                  onVolver: () => {
+                    setError("");
+                    setErroresCampos({});
+                    setUsuarioEditando(null);
+                    setModo("listado");
+                  },
+                }
+              : undefined
+        }
         acciones={
           modo === "listado" ? (
-            <button type="button" className="primary-button" onClick={() => setModo("registrar")}>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                setError("");
+                setAviso("");
+                setErroresCampos({});
+                setModo("registrar");
+              }}
+            >
               Registrar usuario
             </button>
           ) : undefined
@@ -373,6 +502,94 @@ export function UsersPage() {
           </form>
         </section>
         </>
+      ) : modo === "editar" && usuarioEditando ? (
+        <section className="client-panel">
+          <form
+            key={usuarioEditando.id}
+            className="form-grid"
+            onSubmit={guardarEdicion}
+            noValidate
+          >
+            <Campo
+              nombre="cedula"
+              etiqueta="Cédula"
+              maxLength={30}
+              defaultValue={usuarioEditando.cedula}
+              required={false}
+              readOnly={usuarioEditando.tienePersona}
+            />
+
+            <Campo
+              nombre="nombre"
+              etiqueta="Nombre"
+              defaultValue={usuarioEditando.nombre}
+            />
+
+            <Campo
+              nombre="apellido1"
+              etiqueta="Primer apellido"
+              defaultValue={usuarioEditando.apellido1}
+            />
+
+            <Campo
+              nombre="apellido2"
+              etiqueta="Segundo apellido"
+              defaultValue={usuarioEditando.apellido2}
+              required={false}
+            />
+
+            <Campo
+              nombre="email"
+              etiqueta="Correo electrónico"
+              tipo="email"
+              maxLength={254}
+              defaultValue={usuarioEditando.email}
+            />
+
+            <div className="form-field">
+              <label htmlFor="role">Rol</label>
+
+              <select
+                id="role"
+                name="role"
+                defaultValue={usuarioEditando.role}
+                required
+              >
+                {roles.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+              {erroresCampos.role && (
+                <small className="field-error">{erroresCampos.role}</small>
+              )}
+            </div>
+
+            <div className="form-actions">
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={busy}
+              >
+                {busy ? "Guardando..." : "Guardar cambios"}
+              </button>
+              <button
+                className="secondary-button"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setError("");
+                  setErroresCampos({});
+                  setUsuarioEditando(null);
+                  setModo("listado");
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </section>
       ) : (
         <section className="data-list" aria-label="Listado de usuarios">
           <BarraFiltros
@@ -471,6 +688,15 @@ export function UsersPage() {
                         <span className={claseEstado(user.status)}>{user.status}</span>
                       </td>
                       <td className="data-list-actions">
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={busy || cargandoDetalle}
+                          aria-label={`Editar a ${user.name}`}
+                          onClick={() => void abrirEdicion(user.id)}
+                        >
+                          Editar
+                        </button>
                         {user.status === "Pendiente" ? (
                           <button
                             type="button"
@@ -490,9 +716,7 @@ export function UsersPage() {
                           >
                             {user.status === "Activo" ? "Desactivar" : "Reactivar"}
                           </button>
-                        ) : (
-                          <span className="data-list-sin-acciones">—</span>
-                        )}
+                        ) : null}
                       </td>
                     </tr>
                   ))}

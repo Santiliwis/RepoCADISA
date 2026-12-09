@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouteLoaderData } from "react-router-dom";
-import type { Session } from "../api/authApi";
+import { getCsrfToken, type Session } from "../api/authApi";
 import { claseEstado } from "../utils/estadosOrden";
 import { BarraFiltros, CampoFiltro } from "./BarraFiltros";
 import { CambiarEstadoRegistro } from "./CambiarEstadoRegistro";
@@ -13,6 +13,7 @@ interface Empleado {
   apellido1: string;
   apellido2: string;
   correo: string | null;
+  salario: number | null;
   estadoId: number;
   estadoNombre: string | null;
 }
@@ -33,6 +34,9 @@ export default function EmpleadosPanel() {
   const session = useRouteLoaderData("app") as Session | undefined;
   const esAdministrador = session?.role === "Administrador";
   const [cambioEstado, setCambioEstado] = useState<Empleado | null>(null);
+  const [editando, setEditando] = useState<Empleado | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [erroresCampos, setErroresCampos] = useState<Record<string, string>>({});
   const [aviso, setAviso] = useState("");
   const [version, setVersion] = useState(0);
 
@@ -82,14 +86,178 @@ export default function EmpleadosPanel() {
   const estados = [...new Set(empleados.map((e) => e.estadoNombre).filter((n): n is string => Boolean(n)))].sort();
   const hayFiltros = texto !== "" || estado !== "";
 
+  async function guardarEdicion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editando) return;
+
+    const form = new FormData(event.currentTarget);
+    const nombre = String(form.get("nombre") ?? "").trim();
+    const apellido1 = String(form.get("apellido1") ?? "").trim();
+    const apellido2 = String(form.get("apellido2") ?? "").trim();
+    const correo = String(form.get("correo") ?? "").trim();
+    const salarioTexto = String(form.get("salario") ?? "").trim();
+
+    const errores: Record<string, string> = {};
+    if (!nombre) errores.nombre = "Ingrese el nombre.";
+    if (!apellido1) errores.apellido1 = "Ingrese el primer apellido.";
+    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) {
+      errores.correo = "Ingrese un correo válido.";
+    }
+    let salario: number | null = null;
+    if (salarioTexto !== "") {
+      const parsed = Number(salarioTexto);
+      if (Number.isNaN(parsed) || parsed < 0) {
+        errores.salario = "Ingrese un salario válido.";
+      } else {
+        salario = parsed;
+      }
+    }
+
+    if (Object.keys(errores).length > 0) {
+      setErroresCampos(errores);
+      setError("Revise los datos ingresados.");
+      return;
+    }
+
+    setGuardando(true);
+    setError("");
+    setAviso("");
+    setErroresCampos({});
+
+    try {
+      const token = await getCsrfToken();
+      const response = await fetch(`/api/empleados/${editando.empleadoId}`, {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-TOKEN": token,
+        },
+        body: JSON.stringify({
+          nombre,
+          apellido1,
+          apellido2,
+          correo: correo || null,
+          salario,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          mensaje?: string;
+          errores?: Record<string, string>;
+        } | null;
+        if (body?.errores) setErroresCampos(body.errores);
+        throw new Error(body?.mensaje ?? "No se pudo actualizar el empleado.");
+      }
+
+      setAviso("Empleado actualizado correctamente.");
+      setEditando(null);
+      setVersion((actual) => actual + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo actualizar el empleado.");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   return (
     <div className="content">
       <PageHeading
         etiqueta="OPERACIONES"
         titulo="Empleados"
-        descripcion="Consulte el personal registrado y su estado."
+        descripcion={
+          esAdministrador
+            ? "Consulte el personal registrado, edite sus datos y gestione su estado."
+            : "Consulte el personal registrado y su estado."
+        }
+        volver={
+          editando
+            ? {
+                titulo: "Editar empleado",
+                onVolver: () => {
+                  setError("");
+                  setErroresCampos({});
+                  setEditando(null);
+                },
+              }
+            : undefined
+        }
       />
 
+      {editando ? (
+        <>
+          {error && <div className="inline-error" role="alert">{error}</div>}
+          <section className="client-panel">
+            <form
+              key={editando.empleadoId}
+              className="form-grid"
+              onSubmit={guardarEdicion}
+              noValidate
+            >
+              <div className="form-field">
+                <label htmlFor="emp-cedula">Cédula</label>
+                <input id="emp-cedula" name="cedula" type="text" defaultValue={editando.cedula} readOnly />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="emp-nombre">Nombre</label>
+                <input id="emp-nombre" name="nombre" type="text" maxLength={100} defaultValue={editando.nombre} required />
+                {erroresCampos.nombre && <small className="field-error">{erroresCampos.nombre}</small>}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="emp-apellido1">Primer apellido</label>
+                <input id="emp-apellido1" name="apellido1" type="text" maxLength={100} defaultValue={editando.apellido1} required />
+                {erroresCampos.apellido1 && <small className="field-error">{erroresCampos.apellido1}</small>}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="emp-apellido2">Segundo apellido</label>
+                <input id="emp-apellido2" name="apellido2" type="text" maxLength={100} defaultValue={editando.apellido2} />
+                {erroresCampos.apellido2 && <small className="field-error">{erroresCampos.apellido2}</small>}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="emp-correo">Correo electrónico</label>
+                <input id="emp-correo" name="correo" type="email" maxLength={254} defaultValue={editando.correo ?? ""} />
+                {erroresCampos.correo && <small className="field-error">{erroresCampos.correo}</small>}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="emp-salario">Salario</label>
+                <input
+                  id="emp-salario"
+                  name="salario"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={editando.salario ?? ""}
+                />
+                {erroresCampos.salario && <small className="field-error">{erroresCampos.salario}</small>}
+              </div>
+
+              <div className="form-actions">
+                <button className="primary-button" type="submit" disabled={guardando}>
+                  {guardando ? "Guardando..." : "Guardar cambios"}
+                </button>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={guardando}
+                  onClick={() => {
+                    setError("");
+                    setErroresCampos({});
+                    setEditando(null);
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </section>
+        </>
+      ) : (
       <section className="data-list" aria-label="Listado de empleados">
         <BarraFiltros
           etiqueta="Filtrar empleados"
@@ -168,6 +336,19 @@ export default function EmpleadosPanel() {
                         </td>
                         {esAdministrador && (
                           <td className="data-list-actions">
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() => {
+                                setError("");
+                                setAviso("");
+                                setErroresCampos({});
+                                setEditando(empleado);
+                              }}
+                              aria-label={`Editar a ${nombreCompleto(empleado)}`}
+                            >
+                              Editar
+                            </button>
                             {empleado.estadoNombre === "Activo" || empleado.estadoNombre === "Inactivo" ? (
                               <button
                                 type="button"
@@ -177,9 +358,7 @@ export default function EmpleadosPanel() {
                               >
                                 {empleado.estadoNombre === "Activo" ? "Desactivar" : "Reactivar"}
                               </button>
-                            ) : (
-                              <span className="data-list-sin-acciones">—</span>
-                            )}
+                            ) : null}
                           </td>
                         )}
                       </tr>
@@ -191,6 +370,7 @@ export default function EmpleadosPanel() {
           </>
         )}
       </section>
+      )}
 
       {cambioEstado && (
         <CambiarEstadoRegistro

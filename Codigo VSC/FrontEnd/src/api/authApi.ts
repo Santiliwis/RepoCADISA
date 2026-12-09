@@ -10,6 +10,23 @@ export interface UserSummary extends Session {
   status: string;
 }
 
+export interface UserDetail extends UserSummary {
+  cedula: string;
+  nombre: string;
+  apellido1: string;
+  apellido2: string;
+  tienePersona: boolean;
+}
+
+export interface ActualizarUsuario {
+  cedula: string;
+  nombre: string;
+  apellido1: string;
+  apellido2: string;
+  email: string;
+  role: string;
+}
+
 export interface CreatedUser extends Session {
   activationToken: string;
 }
@@ -189,6 +206,27 @@ export function createUser(
   datos: RegistrarUsuario
 ): Promise<CreatedUser> {
   return request("/api/users", "POST", datos);
+}
+
+export async function getUserDetail(
+  id: number
+): Promise<UserDetail> {
+  const response = await fetch(`/api/users/${id}`, {
+    credentials: "same-origin",
+  });
+
+  if (!response.ok) {
+    throw new Error("No se pudieron cargar los datos del usuario.");
+  }
+
+  return (await response.json()) as UserDetail;
+}
+
+export function updateUser(
+  id: number,
+  datos: ActualizarUsuario
+): Promise<UserSummary> {
+  return request(`/api/users/${id}`, "PUT", datos);
 }
 
 export function assignRole(
