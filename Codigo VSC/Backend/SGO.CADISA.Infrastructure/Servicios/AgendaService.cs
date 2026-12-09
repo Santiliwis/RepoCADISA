@@ -55,8 +55,17 @@ public sealed class AgendaService(CadisaDbContext dbContext) : IAgendaService
             return EstadoActualizarEspecialidades.CategoriaInvalida;
         }
 
-        var tecnicoExiste = await ObtenerTecnicosActivosQuery()
-            .AnyAsync(tecnico => tecnico.EmpleadoId == empleadoId, cancellationToken);
+        var tecnicoExiste = await (
+                from empleado in dbContext.Empleados.AsNoTracking()
+                join estado in dbContext.Estados.AsNoTracking()
+                    on empleado.EstadoId equals estado.EstadoID
+                join categoriaEstado in dbContext.StateCategories.AsNoTracking()
+                    on estado.CategoriaEstadoID equals categoriaEstado.Id
+                where empleado.EmpleadoId == empleadoId
+                    && estado.NombreEstado == EstadoActivo
+                    && categoriaEstado.Name == CategoriaEmpleados
+                select empleado.EmpleadoId)
+            .AnyAsync(cancellationToken);
         if (!tecnicoExiste)
         {
             return EstadoActualizarEspecialidades.TecnicoNoEncontrado;
