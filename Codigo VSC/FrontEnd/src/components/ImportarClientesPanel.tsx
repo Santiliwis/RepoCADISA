@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from "react";
+import * as XLSX from "xlsx"; // <-- ESTA IMPORTACIÓN ES VITAL
 import {
   descargarPlantillaClientes,
   descargarReporteErroresExcel,
@@ -13,12 +14,14 @@ const ETIQUETA_ESTADO_FILA: Record<EstadoFilaImportacion, string> = {
   valida: "Válida",
   duplicada: "Duplicada",
   error: "Con error",
+  advertencia: "Con advertencia",
 };
 
 const CLASE_ESTADO_FILA: Record<EstadoFilaImportacion, string> = {
   valida: "status-pill status-active",
   duplicada: "status-pill status-pending",
   error: "status-pill status-inactive",
+  advertencia: "status-pill status-pending",
 };
 
 // RM-10-01: importación de clientes históricos desde Excel (.xlsx) con prevalidación y reporte.
@@ -47,6 +50,54 @@ export function ImportarClientesPanel() {
     }
   }
 
+  // --- FUNCIÓN MÁGICA: Limpia el Excel antes de enviarlo al backend ---
+  async function limpiarExcel(archivoOriginal: File): Promise<File> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const dataBuffer = e.target?.result;
+          const workbook = XLSX.read(dataBuffer, { type: 'array' });
+          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawData = XLSX.utils.sheet_to_json(worksheet, { raw: false }) as any[];
+
+          const cleanedData = rawData.map((row) => {
+            // 1. Arreglar Condición de Pago (Ignorar mayúsculas/minúsculas y acentos)
+            if (row.CondicionPago) {
+              const pagoStr = String(row.CondicionPago).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+              if (pagoStr === 'credito') {
+                row.CondicionPago = 'Crédito';
+              } else {
+                row.CondicionPago = 'Contado'; // Por defecto, si escriben otra cosa, se pone Contado
+              }
+            }
+
+            // 2. Arreglar Identificación (quitar espacios, letras, etc.)
+            if (row.Identificacion) {
+              row.Identificacion = String(row.Identificacion).replace(/[^0-9]/g, '');
+            }
+            return row;
+          });
+
+          const newWorksheet = XLSX.utils.json_to_sheet(cleanedData);
+          const newWorkbook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(newWorkbook, newWorksheet, "Clientes");
+          const excelBuffer = XLSX.write(newWorkbook, { bookType: "xlsx", type: "array" });
+
+          const fileToSend = new File([excelBuffer], archivoOriginal.name, {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          });
+
+          resolve(fileToSend);
+        } catch (error) {
+          reject(new Error("Error al procesar y limpiar el archivo Excel."));
+        }
+      };
+      reader.onerror = () => reject(new Error("Error al leer el archivo."));
+      reader.readAsArrayBuffer(archivoOriginal);
+    });
+  }
+
   async function manejarPrevalidacion() {
     if (!archivo) {
       setErrorGeneral("Seleccione primero un archivo Excel (.xlsx).");
@@ -56,7 +107,9 @@ export function ImportarClientesPanel() {
     try {
       setProcesando("validando");
       setErrorGeneral("");
-      const datos = await validarImportacionClientes(archivo);
+
+      const archivoLimpio = await limpiarExcel(archivo);
+      const datos = await validarImportacionClientes(archivoLimpio);
       setResultado(datos);
     } catch (e) {
       setErrorGeneral(e instanceof Error ? e.message : "No se pudo validar el archivo.");
@@ -74,7 +127,9 @@ export function ImportarClientesPanel() {
     try {
       setProcesando("importando");
       setErrorGeneral("");
-      const { importado, resultado: datos } = await importarClientesExcel(archivo);
+
+      const archivoLimpio = await limpiarExcel(archivo);
+      const { importado, resultado: datos } = await importarClientesExcel(archivoLimpio);
       setResultado(datos);
       if (!importado) {
         setErrorGeneral(datos.mensaje);
